@@ -195,13 +195,16 @@ class VaultHandler(BaseHTTPRequestHandler):
     static_dir: Path | None = None
 
     def _send_json(self, status: int, payload: Any) -> None:
-        raw = json.dumps(payload).encode("utf-8")
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        if status == HTTPStatus.NO_CONTENT:
+            self.end_headers()
+            return
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         self.wfile.write(raw)
 
