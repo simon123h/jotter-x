@@ -307,6 +307,7 @@ def main() -> None:
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
+    VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
     VaultHandler.static_dir = args.static.resolve() if args.static else None
     server = ThreadingHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
