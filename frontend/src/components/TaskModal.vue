@@ -289,7 +289,8 @@ textarea {
 }
 textarea {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  resize: vertical;
+  resize: both;
+  max-width: 100%;
 }
 .checklist-preview {
   background: var(--theme-bg-column);
