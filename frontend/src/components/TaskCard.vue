@@ -1,0 +1,113 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Calendar, CheckSquare } from 'lucide-vue-next'
+import type { Task } from '../stores/vault'
+
+const props = defineProps<{ task: Task }>()
+const emit = defineEmits<{
+  (e: 'open', task: Task): void
+  (e: 'dragstart', task: Task): void
+}>()
+
+const checklistStats = computed(() => {
+  const lines = props.task.body.split('\n')
+  let total = 0
+  let done = 0
+  for (const line of lines) {
+    if (/^\s*- \[[ xX]\] /.test(line)) {
+      total++
+      if (/^\s*- \[[xX]\] /.test(line)) done++
+    }
+  }
+  return total > 0 ? { done, total } : null
+})
+</script>
+
+<template>
+  <article
+    class="card"
+    draggable="true"
+    @dragstart="emit('dragstart', task)"
+    @click="emit('open', task)"
+  >
+    <div class="card-header">
+      <span class="card-title">{{ task.title }}</span>
+      <span v-if="task.priority !== 'none'" class="priority" :class="task.priority">
+        {{ task.priority }}
+      </span>
+    </div>
+
+    <div v-if="task.due_date || checklistStats || task.tags.length" class="card-meta">
+      <span v-if="task.due_date" class="meta-pill">
+        <Calendar :size="12" /> {{ task.due_date }}
+      </span>
+      <span v-if="checklistStats" class="meta-pill">
+        <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }}
+      </span>
+      <span v-for="tag in task.tags" :key="tag" class="tag">#{{ tag }}</span>
+    </div>
+  </article>
+</template>
+
+<style scoped>
+.card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+  cursor: pointer;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+.card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.card-title {
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: #0f172a;
+  line-height: 1.35;
+}
+.priority {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.priority.urgent { background: #fee2e2; color: #b91c1c; }
+.priority.high { background: #ffedd5; color: #c2410c; }
+.priority.medium { background: #fef9c3; color: #a16207; }
+.priority.low { background: #dbeafe; color: #1d4ed8; }
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+  align-items: center;
+}
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #475569;
+  background: #f1f5f9;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+}
+.tag {
+  font-size: 0.75rem;
+  color: #6366f1;
+  background: #eef2ff;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+}
+</style>

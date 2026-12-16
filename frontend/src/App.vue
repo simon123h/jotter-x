@@ -1,10 +1,46 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useVaultStore } from './stores/vault'
+import { onKeyStroke } from '@vueuse/core'
+import { Folder, Plus, Search } from 'lucide-vue-next'
+import KanbanBoard from './components/KanbanBoard.vue'
+import TaskModal from './components/TaskModal.vue'
+import { useVaultStore, type Task } from './stores/vault'
 
 const store = useVaultStore()
 const filterText = ref('')
 const newProjectTitle = ref('')
+const selectedTask = ref<Task | null>(null)
+const searchInputRef = ref<HTMLInputElement | null>(null)
+const boardRef = ref<InstanceType<typeof KanbanBoard> | null>(null)
+
+onMounted(() => {
+  store.loadProjects()
+})
+
+function isTypingInInput(e: KeyboardEvent) {
+  const tag = (e.target as HTMLElement | null)?.tagName
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
+}
+
+onKeyStroke('q', (e) => {
+  if (isTypingInInput(e) || selectedTask.value) return
+  e.preventDefault()
+  boardRef.value?.focusQuickAdd()
+})
+
+onKeyStroke('/', (e) => {
+  if (isTypingInInput(e) || selectedTask.value) return
+  e.preventDefault()
+  searchInputRef.value?.focus()
+})
+
+onKeyStroke('Escape', () => {
+  if (selectedTask.value) {
+    selectedTask.value = null
+  } else if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur()
+  }
+})
 
 async function addProject() {
   const title = newProjectTitle.value.trim()
@@ -13,68 +49,106 @@ async function addProject() {
   newProjectTitle.value = ''
 }
 
-onMounted(() => {
-  store.loadProjects()
-})
-
-const activeProject = computed(() =>
-  store.projects.find((p) => p.id === store.activeProjectId) ?? null,
+const activeProject = computed(
+  () => store.projects.find((p) => p.id === store.activeProjectId) ?? null,
 )
 
 const filteredTasks = computed(() => {
   const q = filterText.value.trim().toLowerCase()
   if (!q) return store.tasks
-  return store.tasks.filter(
-    (t) =>
-      t.title.toLowerCase().includes(q) ||
-      t.body.toLowerCase().includes(q) ||
-      t.tags.some((tag) => `#${tag}`.includes(q)),
+  const tokens = q.split(/\s+/)
+  return store.tasks.filter((t) =>
+    tokens.every((tok) => {
+      if (tok.startsWith('#')) {
+        return t.tags.some((tag) => tag.includes(tok.slice(1)))
+      }
+      if (tok.startsWith('!')) {
+        return t.priority === tok.slice(1)
+      }
+      return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
+    }),
   )
 })
+
+async function handleCreateTask(_bucket: string, payload: Partial<Task>) {
+  if (!activeProject.value) return
+  await store.createTask(activeProject.value.id, payload)
+}
+
+async function handleMoveTask(task: Task, targetBucket: string) {
+  if (!activeProject.value) return
+  await store.updateTask(activeProject.value.id, task.id, { status: targetBucket })
+}
+
+async function handleSaveTask(updates: Partial<Task>) {
+  if (!activeProject.value || !selectedTask.value) return
+  const updated = await store.updateTask(activeProject.value.id, selectedTask.value.id, updates)
+  selectedTask.value = updated
+}
+
+async function handleDeleteTask() {
+  if (!activeProject.value || !selectedTask.value) return
+  await store.deleteTask(activeProject.value.id, selectedTask.value.id)
+  selectedTask.value = null
+}
 </script>
 
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <h1>my-notes</h1>
+      <div class="brand">my-notes</div>
       <form class="new-project" @submit.prevent="addProject">
         <input v-model="newProjectTitle" type="text" placeholder="New project..." />
-        <button type="submit">+</button>
+        <button type="submit" title="Create project">
+          <Plus :size="16" />
+        </button>
       </form>
-      <ul>
+      <ul class="project-list">
         <li
           v-for="p in store.projects"
           :key="p.id"
           :class="{ active: p.id === store.activeProjectId }"
           @click="store.selectProject(p.id)"
         >
-          {{ p.title }}
+          <Folder :size="15" />
+          <span>{{ p.title }}</span>
         </li>
       </ul>
     </aside>
+
     <main class="board-area">
       <header class="topbar">
-        <h2>{{ activeProject?.title ?? 'Select a project' }}</h2>
-        <input v-model="filterText" type="search" placeholder="Filter tasks or #tags..." />
+        <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
+        <div class="search-box">
+          <Search :size="15" class="search-icon" />
+          <input
+            ref="searchInputRef"
+            v-model="filterText"
+            type="search"
+            placeholder="Filter (text, #tag, !priority) — press /"
+          />
+        </div>
       </header>
-      <div v-if="activeProject" class="board">
-        <section v-for="bucket in activeProject.buckets" :key="bucket" class="column">
-          <h3>{{ bucket }}</h3>
-          <div class="cards">
-            <article
-              v-for="task in filteredTasks.filter((t) => t.status === bucket)"
-              :key="task.id"
-              class="card"
-            >
-              <div class="card-title">{{ task.title }}</div>
-              <div v-if="task.tags.length" class="tags">
-                <span v-for="tag in task.tags" :key="tag">#{{ tag }}</span>
-              </div>
-            </article>
-          </div>
-        </section>
-      </div>
+
+      <KanbanBoard
+        v-if="activeProject"
+        ref="boardRef"
+        :project="activeProject"
+        :tasks="filteredTasks"
+        @create="handleCreateTask"
+        @move="handleMoveTask"
+        @open="selectedTask = $event"
+      />
     </main>
+
+    <TaskModal
+      v-if="selectedTask && activeProject"
+      :task="selectedTask"
+      :buckets="activeProject.buckets"
+      @close="selectedTask = null"
+      @save="handleSaveTask"
+      @delete="handleDeleteTask"
+    />
   </div>
 </template>
 
@@ -82,41 +156,79 @@ const filteredTasks = computed(() => {
 .layout {
   display: flex;
   height: 100vh;
-  font-family: system-ui, sans-serif;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  color: #0f172a;
+  background: #ffffff;
 }
 .sidebar {
-  width: 220px;
+  width: 240px;
+  background: #f8fafc;
   border-right: 1px solid #e2e8f0;
   padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
-.sidebar ul {
-  list-style: none;
-  padding: 0;
+.brand {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #1e293b;
 }
 .new-project {
   display: flex;
   gap: 0.35rem;
-  margin-bottom: 0.75rem;
 }
 .new-project input {
   flex: 1;
   min-width: 0;
-  padding: 0.35rem 0.5rem;
-}
-.sidebar li {
-  padding: 0.4rem 0.6rem;
+  padding: 0.38rem 0.55rem;
+  border: 1px solid #cbd5e1;
   border-radius: 6px;
+  font-size: 0.85rem;
+}
+.new-project button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #4f46e5;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0 0.55rem;
   cursor: pointer;
 }
-.sidebar li.active {
+.project-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.project-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #334155;
+}
+.project-list li:hover {
   background: #e2e8f0;
+}
+.project-list li.active {
+  background: #e0e7ff;
+  color: #3730a3;
   font-weight: 600;
 }
 .board-area {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 1rem;
+  padding: 1rem 1.25rem;
   overflow: hidden;
 }
 .topbar {
@@ -124,35 +236,29 @@ const filteredTasks = computed(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1rem;
-}
-.board {
-  display: flex;
   gap: 1rem;
-  overflow-x: auto;
-  flex: 1;
 }
-.column {
-  min-width: 260px;
-  background: #f8fafc;
-  border-radius: 8px;
-  padding: 0.75rem;
+.topbar h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
 }
-.cards {
+.search-box {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  align-items: center;
 }
-.card {
-  background: #fff;
-  border: 1px solid #e2e8f0;
+.search-icon {
+  position: absolute;
+  left: 0.6rem;
+  color: #94a3b8;
+  pointer-events: none;
+}
+.search-box input {
+  width: 280px;
+  padding: 0.4rem 0.6rem 0.4rem 2rem;
+  border: 1px solid #cbd5e1;
   border-radius: 6px;
-  padding: 0.6rem;
-}
-.tags {
-  display: flex;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: #64748b;
-  margin-top: 0.3rem;
+  font-size: 0.85rem;
 }
 </style>
