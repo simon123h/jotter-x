@@ -130,16 +130,26 @@ async function handleDeleteTask() {
 
     <main class="board-area">
       <header class="topbar">
-        <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
-        <div class="search-box">
-          <Search :size="15" class="search-icon" />
-          <input
-            ref="searchInputRef"
-            v-model="filterText"
-            type="search"
-            placeholder="Filter (text, #tag, !priority) — press /"
-          />
+        <div class="topbar-left">
+          <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
+          <div class="search-box">
+            <Search :size="15" class="search-icon" />
+            <input
+              ref="searchInputRef"
+              v-model="filterText"
+              type="search"
+              placeholder="Filter (text, #tag, !priority) — press /"
+            />
+          </div>
         </div>
+        <button
+          v-if="activeProject"
+          class="add-task-btn"
+          title="Add task (q)"
+          @click="boardRef?.focusQuickAdd()"
+        >
+          <Plus :size="16" /> Add task
+        </button>
       </header>
 
       <KanbanBoard
@@ -268,6 +278,24 @@ async function handleDeleteTask() {
   align-items: center;
   margin-bottom: 1rem;
   gap: 1rem;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.add-task-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #4f46e5;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
 }
 .topbar h2 {
   margin: 0;
