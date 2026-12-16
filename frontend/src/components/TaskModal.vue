@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { Trash2, X } from 'lucide-vue-next'
+import { Archive, Check, Trash2, X } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{
@@ -186,9 +186,27 @@ function submit() {
       </label>
 
       <footer class="modal-footer">
-        <button v-if="task" class="btn-danger" @click="emit('delete')">
-          <Trash2 :size="15" /> Delete
-        </button>
+        <div v-if="task" class="actions">
+          <button class="btn-danger" @click="emit('delete')">
+            <Trash2 :size="15" /> Delete
+          </button>
+          <button
+            v-if="task.status !== 'done'"
+            type="button"
+            class="btn-secondary"
+            @click="emit('save', { status: 'done' }); emit('close')"
+          >
+            <Check :size="15" /> Done
+          </button>
+          <button
+            v-if="task.status !== 'archive'"
+            type="button"
+            class="btn-secondary"
+            @click="emit('save', { status: 'archive' }); emit('close')"
+          >
+            <Archive :size="15" /> Archive
+          </button>
+        </div>
         <span v-else />
         <div class="actions">
           <button class="btn-secondary" @click="emit('close')">Cancel</button>
@@ -326,6 +344,9 @@ button {
   background: var(--theme-bg-column);
   color: var(--theme-text-main);
   border-color: var(--theme-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 .btn-danger {
   background: #fef2f2;
