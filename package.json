@@ -1,6 +1,9 @@
 {
   "name": "my-tasks",
   "private": true,
+  "workspaces": [
+    "frontend"
+  ],
   "engines": {
     "node": ">=20.0.0"
   },
