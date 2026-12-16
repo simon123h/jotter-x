@@ -34,6 +34,15 @@ const dueDate = ref(props.task?.due_date ?? '')
 const plannedDate = ref(props.task?.planned_date ?? '')
 const tagsText = ref(props.task?.tags.join(', ') ?? '')
 const body = ref(props.task?.body ?? '')
+const newChecklistItem = ref('')
+
+function addChecklistItem() {
+  const text = newChecklistItem.value.trim()
+  if (!text) return
+  const line = `- [ ] ${text}`
+  body.value = body.value ? `${body.value.replace(/\n+$/, '')}\n${line}` : line
+  newChecklistItem.value = ''
+}
 
 onMounted(() => {
   titleInputRef.value?.focus()
@@ -116,6 +125,16 @@ function submit() {
           @keydown.ctrl.space.prevent="toggleCurrentLine"
         />
       </label>
+
+      <div class="add-checklist">
+        <input
+          v-model="newChecklistItem"
+          type="text"
+          placeholder="Add checklist item"
+          @keydown.enter.prevent="addChecklistItem"
+        />
+        <button type="button" class="btn-secondary" @click="addChecklistItem">Add</button>
+      </div>
 
       <div class="fields">
         <label>
@@ -334,5 +353,12 @@ button {
 }
 .color-dot.active {
   box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
+}
+.add-checklist {
+  display: flex;
+  gap: 0.4rem;
+}
+.add-checklist input {
+  flex: 1;
 }
 </style>
