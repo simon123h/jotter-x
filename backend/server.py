@@ -397,16 +397,17 @@ def load_dotenv(path: Path = Path(".env")) -> None:
 def main() -> None:
     load_dotenv()
     default_vault = os.environ.get("VAULT_PATH") or os.environ.get("JOTTER_VAULT") or "./vault"
+    default_static = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, default=Path(default_vault), help="Path to the vault")
-    parser.add_argument("--static", type=Path, default=None, help="Optional static dist directory")
+    parser.add_argument("--static", type=Path, default=default_static, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8421)
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
     VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
-    VaultHandler.static_dir = args.static.resolve() if args.static else None
+    VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
     server = ThreadingHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
     server.serve_forever()
