@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { Trash2, X } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
@@ -53,26 +53,29 @@ watch(
   },
 )
 
-const checklistItems = computed(() =>
-  body.value
-    .split('\n')
-    .map((line, idx) => {
-      const m = line.match(/^(\s*)- \[([ xX])\] (.*)$/)
-      if (!m) return null
-      return { idx, checked: m[2].toLowerCase() === 'x', text: m[3] }
-    })
-    .filter((x): x is { idx: number; checked: boolean; text: string } => x !== null),
-)
+function toggleCurrentLine(e: KeyboardEvent) {
+  const el = e.target as HTMLTextAreaElement
+  const pos = el.selectionStart
+  const text = body.value
+  const lineStart = text.lastIndexOf('\n', pos - 1) + 1
+  const lineEndIdx = text.indexOf('\n', pos)
+  const lineEnd = lineEndIdx === -1 ? text.length : lineEndIdx
+  const line = text.slice(lineStart, lineEnd)
 
-function toggleChecklist(lineIdx: number) {
-  const lines = body.value.split('\n')
-  const line = lines[lineIdx]
-  if (!line) return
-  lines[lineIdx] = line.replace(/^(\s*- )\[([ xX])\]/, (_m, prefix, state) =>
-    state.toLowerCase() === 'x' ? `${prefix}[ ]` : `${prefix}[x]`,
-  )
-  body.value = lines.join('\n')
-  emit('save', { body: body.value })
+  let nextLine = line
+  if (/^(\s*- )\[ \]/.test(line)) {
+    nextLine = line.replace(/^(\s*- )\[ \]/, '$1[x]')
+  } else if (/^(\s*- )\[[xX]\]/.test(line)) {
+    nextLine = line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')
+  } else {
+    nextLine = `- [ ] ${line}`
+  }
+
+  body.value = text.slice(0, lineStart) + nextLine + text.slice(lineEnd)
+  requestAnimationFrame(() => {
+    const delta = nextLine.length - line.length
+    el.selectionStart = el.selectionEnd = Math.max(lineStart, pos + delta)
+  })
 }
 
 function submit() {
@@ -104,21 +107,14 @@ function submit() {
         </button>
       </header>
 
-      <div v-if="checklistItems.length" class="checklist-preview">
-        <div class="section-label">Checklist</div>
-        <label v-for="item in checklistItems" :key="item.idx" class="check-row">
-          <input
-            type="checkbox"
-            :checked="item.checked"
-            @change="toggleChecklist(item.idx)"
-          />
-          <span :class="{ done: item.checked }">{{ item.text }}</span>
-        </label>
-      </div>
-
       <label class="full">
-        Notes (Markdown)
-        <textarea v-model="body" rows="8" placeholder="Write notes or - [ ] checklist items..." />
+        Notes (Markdown — Ctrl+Space to toggle checklist)
+        <textarea
+          v-model="body"
+          rows="8"
+          placeholder="Write notes or - [ ] checklist items..."
+          @keydown.ctrl.space.prevent="toggleCurrentLine"
+        />
       </label>
 
       <div class="fields">
