@@ -306,6 +306,10 @@ const filteredTasks = computed(() => {
       if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]))
       const reviewMatch = tok.match(/^review:(\d+)d$/)
       if (reviewMatch) return t.status === 'done' && withinDays(t.updated_at, Number(reviewMatch[1]))
+      if (tok === 'due:today') return t.due_date === new Date().toISOString().slice(0, 10)
+      if (tok === 'due:overdue') {
+        return !!t.due_date && t.status !== 'done' && t.due_date < new Date().toISOString().slice(0, 10)
+      }
       return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
     }),
   )

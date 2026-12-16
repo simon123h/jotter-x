@@ -28,6 +28,14 @@ function onDragOver(e: DragEvent) {
   emit('dragover-card', props.task, e.clientY >= rect.top + rect.height / 2)
 }
 
+const dueStatus = computed(() => {
+  if (!props.task.due_date || props.task.status === 'done') return null
+  const today = new Date().toISOString().slice(0, 10)
+  if (props.task.due_date < today) return 'overdue'
+  if (props.task.due_date === today) return 'today'
+  return null
+})
+
 const topLevelChecklist = computed(() =>
   props.task.body
     .split('\n')
@@ -110,7 +118,7 @@ const checklistStats = computed(() => {
       >
         {{ task.priority }}
       </span>
-      <span v-if="task.due_date" class="meta-pill">
+      <span v-if="task.due_date" class="meta-pill" :class="dueStatus">
         <Calendar :size="12" /> {{ task.due_date }}
       </span>
       <span v-if="checklistStats" class="meta-pill">
@@ -299,6 +307,14 @@ const checklistStats = computed(() => {
   background: var(--theme-bg-column);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
+}
+.meta-pill.overdue {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+.meta-pill.today {
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 .tag {
   font-size: 0.75rem;
