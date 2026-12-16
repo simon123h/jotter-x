@@ -40,20 +40,28 @@ const checklistStats = computed(() => {
     @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
   >
-    <div class="card-header">
-      <button
-        type="button"
-        class="done-circle"
-        :class="[task.priority, { checked: task.status === 'done' }]"
-        :title="task.status === 'done' ? 'Mark undone' : 'Mark done'"
-        @click.stop="emit('toggle-done', task)"
-      >
-        <Check v-if="task.status === 'done'" :size="11" />
-      </button>
-      <span class="card-title" :class="{ done: task.status === 'done' }">{{ task.title }}</span>
-    </div>
+    <button
+      type="button"
+      class="done-btn"
+      :class="{ checked: task.status === 'done' }"
+      :title="task.status === 'done' ? 'Mark undone' : 'Mark done'"
+      @click.stop="emit('toggle-done', task)"
+    >
+      <Check :size="13" />
+    </button>
 
-    <div v-if="task.due_date || checklistStats || task.tags.length" class="card-meta">
+    <div class="card-title" :class="{ done: task.status === 'done' }">{{ task.title }}</div>
+
+    <div v-if="task.priority !== 'none' || task.due_date || checklistStats || task.tags.length" class="card-meta">
+      <span
+        v-if="task.priority !== 'none'"
+        class="priority"
+        :class="task.priority"
+        title="Filter by priority"
+        @click.stop="emit('filter', `!${task.priority}`)"
+      >
+        {{ task.priority }}
+      </span>
       <span v-if="task.due_date" class="meta-pill">
         <Calendar :size="12" /> {{ task.due_date }}
       </span>
@@ -75,6 +83,7 @@ const checklistStats = computed(() => {
 
 <style scoped>
 .card {
+  position: relative;
   background: var(--theme-bg-card);
   border: 1px solid var(--theme-border);
   border-radius: 8px;
@@ -118,33 +127,32 @@ const checklistStats = computed(() => {
   background: color-mix(in srgb, #ec4899 12%, var(--theme-bg-card));
   border-color: color-mix(in srgb, #ec4899 35%, var(--theme-border));
 }
-.card-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.5rem;
-}
-.done-circle {
-  width: 17px;
-  height: 17px;
-  margin-top: 2px;
+.done-btn {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.45rem;
+  width: 22px;
+  height: 22px;
   padding: 0;
-  border-radius: 999px;
-  border: 2px solid var(--theme-border);
-  background: transparent;
-  color: #fff;
+  border-radius: 6px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-muted);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
 }
-.done-circle.urgent { border-color: #ef4444; }
-.done-circle.high { border-color: #f97316; }
-.done-circle.medium { border-color: #eab308; }
-.done-circle.low { border-color: #3b82f6; }
-.done-circle.checked {
+.card:hover .done-btn,
+.done-btn.checked {
+  opacity: 1;
+}
+.done-btn.checked {
   background: var(--theme-primary);
   border-color: var(--theme-primary);
+  color: #fff;
 }
 .card-title {
   font-size: 0.92rem;
