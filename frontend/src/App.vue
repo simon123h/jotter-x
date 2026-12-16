@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
 import { Archive, Check, Folder, Menu, Plus, Search, Settings, Tag, Trash2, X } from 'lucide-vue-next'
+import BulkTagModal from './components/BulkTagModal.vue'
 import KanbanBoard from './components/KanbanBoard.vue'
 import PromptModal from './components/PromptModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
@@ -17,6 +18,7 @@ const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
 const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
+const showBulkTags = ref(false)
 const sidebarOpen = ref(true)
 const draggedProjectId = ref<string | null>(null)
 const projectOrderVersion = ref(0)
@@ -166,17 +168,40 @@ async function bulkUpdate(updates: Partial<Task>) {
   }
 }
 
+const allProjectTags = computed(() => {
+  const set = new Set<string>()
+  for (const t of store.tasks) {
+    for (const tag of t.tags) set.add(tag)
+  }
+  return [...set].sort()
+})
+
+const selectedTasksList = computed(() =>
+  store.tasks.filter((t) => selectedIds.value.has(t.id)),
+)
+
 async function bulkAddTag(tag: string) {
   if (!activeProject.value) return
-  const clean = tag.trim().replace(/^#/, '').toLowerCase()
-  if (!clean) return
   const ids = [...selectedIds.value]
-  selectedIds.value = new Set()
   await Promise.all(
     ids.map((id) => {
       const t = store.tasks.find((x) => x.id === id)
-      const tags = t ? [...new Set([...t.tags, clean])] : [clean]
+      const tags = t ? [...new Set([...t.tags, tag])] : [tag]
       return store.updateTask(activeProject.value!.id, id, { tags })
+    }),
+  )
+}
+
+async function bulkRemoveTag(tag: string) {
+  if (!activeProject.value) return
+  const ids = [...selectedIds.value]
+  await Promise.all(
+    ids.map((id) => {
+      const t = store.tasks.find((x) => x.id === id)
+      if (!t) return Promise.resolve()
+      return store.updateTask(activeProject.value!.id, id, {
+        tags: t.tags.filter((x) => x !== tag),
+      })
     }),
   )
 }
@@ -434,6 +459,15 @@ function appendFilter(token: string) {
       @submit="handleProjectPrompt"
     />
 
+    <BulkTagModal
+      v-if="showBulkTags && selectedIds.size > 0"
+      :selected-tasks="selectedTasksList"
+      :all-tags="allProjectTags"
+      @close="showBulkTags = false"
+      @add-tag="bulkAddTag"
+      @remove-tag="bulkRemoveTag"
+    />
+
     <div v-if="selectedIds.size > 0 && activeProject" class="bulk-bar">
       <span class="bulk-count">{{ selectedIds.size }} selected</span>
       <span class="bulk-divider" />
@@ -464,7 +498,7 @@ function appendFilter(token: string) {
         <option value="purple">purple</option>
         <option value="pink">pink</option>
       </select>
-      <button type="button" class="bulk-btn" @click="projectPrompt = { mode: 'bulk-tag' }">
+      <button type="button" class="bulk-btn" @click="showBulkTags = true">
         <Tag :size="14" /> Tag
       </button>
       <button type="button" class="bulk-btn primary" title="Mark done (d)" @click="bulkUpdate({ status: 'done' })">
