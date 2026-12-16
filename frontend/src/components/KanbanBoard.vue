@@ -319,6 +319,7 @@ function onDrop(targetBucket: string) {
   overflow-x: auto;
   flex: 1;
   align-items: stretch;
+  user-select: none;
 }
 .column {
   min-width: 280px;
