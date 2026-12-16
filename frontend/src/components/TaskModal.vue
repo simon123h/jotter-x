@@ -193,7 +193,9 @@ function submit() {
   z-index: 50;
 }
 .modal {
-  background: #fff;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
+  border: 1px solid var(--theme-border);
   width: min(620px, 94vw);
   max-height: 90vh;
   overflow-y: auto;
@@ -202,7 +204,7 @@ function submit() {
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
-  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.2);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
 }
 .modal-header {
   display: flex;
@@ -213,7 +215,9 @@ function submit() {
   flex: 1;
   font-size: 1.15rem;
   font-weight: 600;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-base);
+  color: var(--theme-text-input);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
 }
@@ -221,7 +225,7 @@ function submit() {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #64748b;
+  color: var(--theme-text-muted);
   padding: 0.25rem;
 }
 .fields {
@@ -234,7 +238,7 @@ label {
   flex-direction: column;
   gap: 0.25rem;
   font-size: 0.8rem;
-  color: #475569;
+  color: var(--theme-text-muted);
   font-weight: 500;
 }
 input,
@@ -242,7 +246,9 @@ select,
 textarea {
   font-family: inherit;
   font-size: 0.88rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-base);
+  color: var(--theme-text-input);
   border-radius: 6px;
   padding: 0.4rem 0.55rem;
 }
@@ -251,8 +257,8 @@ textarea {
   resize: vertical;
 }
 .checklist-preview {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: var(--theme-bg-column);
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
   padding: 0.6rem 0.75rem;
   display: flex;
@@ -262,7 +268,7 @@ textarea {
 .section-label {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
+  color: var(--theme-text-muted);
   text-transform: uppercase;
 }
 .check-row {
@@ -270,12 +276,12 @@ textarea {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.88rem;
-  color: #0f172a;
+  color: var(--theme-text-main);
   cursor: pointer;
 }
 .check-row .done {
   text-decoration: line-through;
-  color: #94a3b8;
+  color: var(--theme-text-muted);
 }
 .modal-footer {
   display: flex;
@@ -296,12 +302,13 @@ button {
   border: 1px solid transparent;
 }
 .btn-primary {
-  background: #4f46e5;
+  background: var(--theme-primary);
   color: #fff;
 }
 .btn-secondary {
-  background: #f1f5f9;
-  color: #334155;
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  border-color: var(--theme-border);
 }
 .btn-danger {
   background: #fef2f2;
