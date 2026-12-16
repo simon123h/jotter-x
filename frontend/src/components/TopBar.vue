@@ -94,7 +94,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
   pointer-events: none;
 }
 .search-box input {
-  width: 280px;
+  width: 380px;
   padding: 0.4rem 0.6rem 0.4rem 2rem;
   border: 1px solid var(--theme-border);
   background: var(--theme-bg-card);
