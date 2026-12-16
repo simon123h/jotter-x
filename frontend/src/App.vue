@@ -109,71 +109,72 @@ async function handleDeleteTask() {
 
 <template>
   <div class="layout">
-    <aside v-if="sidebarOpen" class="sidebar">
-      <div class="brand-row">
-        <span class="brand">my-notes</span>
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" title="Toggle sidebar" @click="sidebarOpen = !sidebarOpen">
+          <Menu :size="18" />
+        </button>
+        <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
+        <div class="search-box">
+          <Search :size="15" class="search-icon" />
+          <input
+            ref="searchInputRef"
+            v-model="filterText"
+            type="search"
+            placeholder="Filter (text, #tag, !priority) — press /"
+          />
+        </div>
+      </div>
+      <button
+        v-if="activeProject"
+        class="add-task-btn"
+        title="Add task (q)"
+        @click="isCreatingTask = true"
+      >
+        <Plus :size="16" /> Add task
+      </button>
+    </header>
+
+    <div class="main-body">
+      <aside v-if="sidebarOpen" class="sidebar">
+        <ul class="project-list">
+          <li
+            v-for="p in store.projects"
+            :key="p.id"
+            :class="{ active: p.id === store.activeProjectId }"
+            title="Double-click to rename"
+            @click="store.selectProject(p.id)"
+            @dblclick="renameProject(p.id, p.title)"
+          >
+            <Folder :size="15" />
+            <span>{{ p.title }}</span>
+          </li>
+          <li class="add-project-item" @click="addProject">
+            <Plus :size="15" />
+            <span>New project</span>
+          </li>
+        </ul>
+
         <button class="settings-btn" title="Settings" @click="showSettings = true">
           <Settings :size="16" />
+          <span>Settings</span>
         </button>
-      </div>
-      <ul class="project-list">
-        <li
-          v-for="p in store.projects"
-          :key="p.id"
-          :class="{ active: p.id === store.activeProjectId }"
-          title="Double-click to rename"
-          @click="store.selectProject(p.id)"
-          @dblclick="renameProject(p.id, p.title)"
-        >
-          <Folder :size="15" />
-          <span>{{ p.title }}</span>
-        </li>
-        <li class="add-project-item" @click="addProject">
-          <Plus :size="15" />
-          <span>New project</span>
-        </li>
-      </ul>
-    </aside>
+      </aside>
 
-    <main class="board-area">
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="menu-btn" title="Toggle sidebar" @click="sidebarOpen = !sidebarOpen">
-            <Menu :size="18" />
-          </button>
-          <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
-          <div class="search-box">
-            <Search :size="15" class="search-icon" />
-            <input
-              ref="searchInputRef"
-              v-model="filterText"
-              type="search"
-              placeholder="Filter (text, #tag, !priority) — press /"
-            />
-          </div>
-        </div>
-        <button
+      <main class="board-area">
+        <KanbanBoard
           v-if="activeProject"
-          class="add-task-btn"
-          title="Add task (q)"
-          @click="isCreatingTask = true"
-        >
-          <Plus :size="16" /> Add task
-        </button>
-      </header>
-
-      <KanbanBoard
-        v-if="activeProject"
-        :project="activeProject"
-        :tasks="filteredTasks"
-        @move="handleMoveTask"
-        @reorder-buckets="handleReorderBuckets"
-        @add-bucket="store.addBucket(activeProject.id, $event)"
-        @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
-        @remove-bucket="store.removeBucket(activeProject.id, $event)"
-        @open="selectedTask = $event"
-      />
-    </main>
+          :project="activeProject"
+          :tasks="filteredTasks"
+          @move="handleMoveTask"
+          @reorder-buckets="handleReorderBuckets"
+          @add-bucket="store.addBucket(activeProject.id, $event)"
+          @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
+          @remove-bucket="store.removeBucket(activeProject.id, $event)"
+          @open="selectedTask = $event"
+        />
+      </main>
+    </div>
 
     <TaskModal
       v-if="(selectedTask || isCreatingTask) && activeProject"
@@ -191,40 +192,41 @@ async function handleDeleteTask() {
 <style scoped>
 .layout {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   font-family: Inter, system-ui, -apple-system, sans-serif;
   color: var(--theme-text-main);
   background: var(--theme-bg-base);
 }
+.main-body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
 .sidebar {
   width: 240px;
   background: var(--theme-bg-column);
   border-right: 1px solid var(--theme-border);
-  padding: 1rem;
+  padding: 0.75rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
-.brand-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
 .settings-btn {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   background: transparent;
   border: none;
   cursor: pointer;
   color: var(--theme-text-muted);
-  padding: 0.25rem;
+  padding: 0.45rem 0.6rem;
   border-radius: 6px;
+  font-size: 0.9rem;
 }
 .settings-btn:hover {
   background: var(--theme-bg-card);
-}
-.brand {
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
   color: var(--theme-text-main);
 }
 .new-project {
