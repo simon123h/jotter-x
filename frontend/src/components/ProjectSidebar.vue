@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Folder, Plus, Settings } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 import type { Project } from '../stores/vault'
 
 const props = defineProps<{
@@ -69,13 +70,13 @@ function onDropProject(targetId: string) {
       </li>
       <li class="add-project-item" @click="emit('create')">
         <Plus :size="15" />
-        <span>New project</span>
+        <span>{{ t.newProject }}</span>
       </li>
     </ul>
 
-    <button class="settings-btn" title="Settings" @click="emit('open-settings')">
+    <button class="settings-btn" :title="t.settings" @click="emit('open-settings')">
       <Settings :size="16" />
-      <span>Settings</span>
+      <span>{{ t.settings }}</span>
     </button>
   </aside>
 </template>

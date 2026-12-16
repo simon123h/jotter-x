@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { HelpCircle, Menu, Plus, Search } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 
 defineProps<{
   projectTitle: string
@@ -33,7 +34,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
           ref="searchInputRef"
           :value="filterText"
           type="search"
-          placeholder="Filter (text, #tag, !priority) — press /"
+          :placeholder="t.filterPlaceholder"
           @input="emit('update:filterText', ($event.target as HTMLInputElement).value)"
         />
       </div>
@@ -45,7 +46,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
         :class="{ active: filterText.split(/\s+/).includes('recent:7d') }"
         @click="emit('toggle-filter', 'recent:7d')"
       >
-        Recent 7d
+        {{ t.recent7d }}
       </button>
       <button
         type="button"
@@ -53,10 +54,10 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
         :class="{ active: filterText.split(/\s+/).includes('review:7d') }"
         @click="emit('toggle-filter', 'review:7d')"
       >
-        Review 7d
+        {{ t.review7d }}
       </button>
       <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')">
-        <Plus :size="16" /> Add task
+        <Plus :size="16" /> {{ t.addTask }}
       </button>
       <button type="button" class="menu-btn" title="Keyboard shortcuts (?)" @click="emit('open-shortcuts')">
         <HelpCircle :size="17" />

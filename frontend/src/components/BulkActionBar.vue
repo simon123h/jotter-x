@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Archive, Check, Columns3, Flag, Folder, Tag, Trash2, X } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 import type { Task } from '../stores/vault'
 
 defineProps<{
@@ -20,22 +21,22 @@ const emit = defineEmits<{
 
 <template>
   <div class="bulk-bar">
-    <span class="bulk-count">{{ count }} selected</span>
+    <span class="bulk-count">{{ count }} {{ t.selected }}</span>
     <span class="bulk-divider" />
     <button type="button" class="bulk-btn" title="Move to column (m)" @click="emit('open-column')">
-      <Columns3 :size="14" /> Column <kbd>m</kbd>
+      <Columns3 :size="14" /> {{ t.column }} <kbd>m</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Move to project (Shift+P)" @click="emit('open-project')">
-      <Folder :size="14" /> Project <kbd>⇧P</kbd>
+      <Folder :size="14" /> {{ t.project }} <kbd>⇧P</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set priority (p)" @click="emit('open-priority')">
-      <Flag :size="14" /> Priority <kbd>p</kbd>
+      <Flag :size="14" /> {{ t.priority }} <kbd>p</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
-      Color <kbd>c</kbd>
+      {{ t.color }} <kbd>c</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Edit tags (t)" @click="emit('open-tags')">
-      <Tag :size="14" /> Tag <kbd>t</kbd>
+      <Tag :size="14" /> {{ t.tag }} <kbd>t</kbd>
     </button>
     <button
       type="button"
@@ -43,7 +44,7 @@ const emit = defineEmits<{
       title="Mark done (Shift+V)"
       @click="emit('update', { status: 'done' })"
     >
-      <Check :size="14" /> Done <kbd>⇧V</kbd>
+      <Check :size="14" /> {{ t.done }} <kbd>⇧V</kbd>
     </button>
     <button
       type="button"
@@ -51,10 +52,10 @@ const emit = defineEmits<{
       title="Archive (Shift+A)"
       @click="emit('update', { status: 'archive' })"
     >
-      <Archive :size="14" /> Archive <kbd>⇧A</kbd>
+      <Archive :size="14" /> {{ t.archive }} <kbd>⇧A</kbd>
     </button>
     <button type="button" class="bulk-btn danger" title="Delete selected" @click="emit('delete')">
-      <Trash2 :size="14" /> Delete
+      <Trash2 :size="14" /> {{ t.delete }}
     </button>
     <button type="button" class="bulk-clear" title="Clear selection (Esc)" @click="emit('clear')">
       <X :size="15" />

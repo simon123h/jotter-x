@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next'
+import { activeLang, setLang, t } from '../stores/i18n'
 import { activeTheme, THEMES } from '../stores/theme'
 
 const emit = defineEmits<{ (e: 'close'): void }>()
@@ -9,14 +10,34 @@ const emit = defineEmits<{ (e: 'close'): void }>()
   <div class="backdrop" @click.self="emit('close')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Settings</h3>
+        <h3>{{ t.settings }}</h3>
         <button class="icon-btn" title="Close" @click="emit('close')">
           <X :size="18" />
         </button>
       </header>
 
       <div class="section">
-        <div class="section-title">Color Theme</div>
+        <div class="section-title">{{ t.language }}</div>
+        <div class="lang-row">
+          <button
+            class="theme-btn"
+            :class="{ active: activeLang === 'en' }"
+            @click="setLang('en')"
+          >
+            English
+          </button>
+          <button
+            class="theme-btn"
+            :class="{ active: activeLang === 'de' }"
+            @click="setLang('de')"
+          >
+            Deutsch
+          </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">{{ t.colorTheme }}</div>
         <div class="theme-grid">
           <button
             v-for="t in THEMES"
@@ -73,6 +94,11 @@ const emit = defineEmits<{ (e: 'close'): void }>()
   font-weight: 600;
   margin-bottom: 0.6rem;
   color: var(--text-secondary, #475569);
+}
+.lang-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
 }
 .theme-grid {
   display: grid;
