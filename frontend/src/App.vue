@@ -274,14 +274,14 @@ async function handleDeleteTask() {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 1rem 1.25rem;
+  padding: 0;
   overflow: hidden;
 }
 .topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 1rem;
+  padding: 0.85rem 1.25rem;
   gap: 1rem;
 }
 .topbar-left {
