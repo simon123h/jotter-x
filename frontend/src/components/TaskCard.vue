@@ -153,10 +153,10 @@ const checklistStats = computed(() => {
 }
 .select-badge {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 16px;
-  height: 16px;
+  top: -7px;
+  left: -7px;
+  width: 18px;
+  height: 18px;
   border-radius: 999px;
   background: var(--theme-primary);
   color: #fff;

@@ -412,6 +412,7 @@ function onDrop(targetBucket: string) {
 .cards {
   display: grid;
   gap: 0.35rem;
+  padding: 8px 6px;
   overflow-y: auto;
   align-content: start;
 }
