@@ -18,6 +18,8 @@ export interface Task {
   planned_date: string | null
   priority: string
   color: string | null
+  created_at?: string | null
+  updated_at?: string | null
   body: string
 }
 

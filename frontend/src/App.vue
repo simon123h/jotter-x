@@ -269,6 +269,13 @@ const activeProject = computed(
   () => store.projects.find((p) => p.id === store.activeProjectId) ?? null,
 )
 
+function withinDays(iso: string | null | undefined, days: number): boolean {
+  if (!iso) return false
+  const ms = Date.parse(iso)
+  if (Number.isNaN(ms)) return false
+  return Date.now() - ms <= days * 86_400_000
+}
+
 const filteredTasks = computed(() => {
   const q = filterText.value.trim().toLowerCase()
   if (!q) return store.tasks
@@ -277,6 +284,10 @@ const filteredTasks = computed(() => {
     tokens.every((tok) => {
       if (tok.startsWith('#')) return t.tags.some((tag) => tag.includes(tok.slice(1)))
       if (tok.startsWith('!')) return t.priority === tok.slice(1)
+      const recentMatch = tok.match(/^recent:(\d+)d$/)
+      if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]))
+      const reviewMatch = tok.match(/^review:(\d+)d$/)
+      if (reviewMatch) return t.status === 'done' && withinDays(t.updated_at, Number(reviewMatch[1]))
       return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
     }),
   )

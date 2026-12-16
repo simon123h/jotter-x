@@ -132,6 +132,8 @@ def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
     except (TypeError, ValueError):
         pos = 1000.0
 
+    created = meta.get("created_at") or meta.get("createdAt")
+    updated = meta.get("updated_at") or meta.get("updatedAt")
     return {
         "id": path.stem,
         "project_id": project_id,
@@ -143,6 +145,8 @@ def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
         "planned_date": str(planned) if planned else None,
         "priority": str(meta.get("priority") or "none").lower(),
         "color": str(meta["color"]) if meta.get("color") else None,
+        "created_at": str(created) if created else None,
+        "updated_at": str(updated) if updated else None,
         "body": body,
     }
 
