@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
-import { Folder, Menu, Plus, Search, Settings } from 'lucide-vue-next'
+import { Folder, Menu, Plus, Search, Settings, Trash2, X } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
 import PromptModal from './components/PromptModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
@@ -20,6 +20,8 @@ const showSettings = ref(false)
 const sidebarOpen = ref(true)
 const draggedProjectId = ref<string | null>(null)
 const projectOrderVersion = ref(0)
+const focusedTaskId = ref<string | null>(null)
+const selectedIds = ref<Set<string>>(new Set())
 const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initial?: string } | null>(
   null,
 )
@@ -71,13 +73,100 @@ onKeyStroke('/', (e) => {
 })
 
 onKeyStroke('Escape', () => {
-  if (selectedTask.value || isCreatingTask.value) {
+  if (selectedTask.value || isCreatingTask.value || showSettings.value || projectPrompt.value) {
     selectedTask.value = null
     isCreatingTask.value = false
+    showSettings.value = false
+    projectPrompt.value = null
+  } else if (selectedIds.value.size > 0) {
+    selectedIds.value = new Set()
+  } else if (focusedTaskId.value) {
+    focusedTaskId.value = null
   } else if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur()
   }
 })
+
+function visibleColumnBuckets(): string[] {
+  if (!activeProject.value) return []
+  return activeProject.value.buckets.filter((b) => {
+    const l = b.toLowerCase()
+    if (l === 'done' && !store.showDone) return false
+    if (l === 'archive' && !store.showArchive) return false
+    return true
+  })
+}
+
+function moveFocus(dir: 'up' | 'down' | 'left' | 'right') {
+  const buckets = visibleColumnBuckets()
+  if (!buckets.length) return
+  const current = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
+  if (!current) {
+    const first = filteredTasks.value.find((t) => buckets.includes(t.status))
+    if (first) focusedTaskId.value = first.id
+    return
+  }
+  if (dir === 'up' || dir === 'down') {
+    const col = filteredTasks.value.filter((t) => t.status === current.status)
+    const idx = col.findIndex((t) => t.id === current.id)
+    const nextIdx = dir === 'down' ? Math.min(col.length - 1, idx + 1) : Math.max(0, idx - 1)
+    if (col[nextIdx]) focusedTaskId.value = col[nextIdx].id
+  } else {
+    const bIdx = buckets.indexOf(current.status)
+    const step = dir === 'right' ? 1 : -1
+    for (let i = bIdx + step; i >= 0 && i < buckets.length; i += step) {
+      const col = filteredTasks.value.filter((t) => t.status === buckets[i])
+      if (col.length) {
+        focusedTaskId.value = col[0].id
+        break
+      }
+    }
+  }
+}
+
+onKeyStroke(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'], (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
+  e.preventDefault()
+  const map = {
+    ArrowDown: 'down',
+    ArrowUp: 'up',
+    ArrowLeft: 'left',
+    ArrowRight: 'right',
+  } as const
+  moveFocus(map[e.key as keyof typeof map])
+})
+
+onKeyStroke(' ', (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !focusedTaskId.value) return
+  e.preventDefault()
+  const next = new Set(selectedIds.value)
+  if (next.has(focusedTaskId.value)) next.delete(focusedTaskId.value)
+  else next.add(focusedTaskId.value)
+  selectedIds.value = next
+})
+
+onKeyStroke('Enter', (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !focusedTaskId.value) return
+  const target = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
+  if (target) {
+    e.preventDefault()
+    selectedTask.value = target
+  }
+})
+
+async function bulkMove(targetBucket: string) {
+  if (!activeProject.value || !targetBucket) return
+  const ids = [...selectedIds.value]
+  selectedIds.value = new Set()
+  await Promise.all(ids.map((id) => store.updateTask(activeProject.value!.id, id, { status: targetBucket })))
+}
+
+async function bulkDelete() {
+  if (!activeProject.value) return
+  const ids = [...selectedIds.value]
+  selectedIds.value = new Set()
+  await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
+}
 
 function addProject() {
   projectPrompt.value = { mode: 'create' }
@@ -266,6 +355,8 @@ function appendFilter(token: string) {
           v-if="activeProject"
           :project="activeProject"
           :tasks="filteredTasks"
+          :focused-task-id="focusedTaskId"
+          :selected-ids="selectedIds"
           @move="handleMoveTask"
           @reorder-buckets="handleReorderBuckets"
           @add-bucket="store.addBucket(activeProject.id, $event)"
@@ -300,6 +391,21 @@ function appendFilter(token: string) {
       @close="projectPrompt = null"
       @submit="handleProjectPrompt"
     />
+
+    <div v-if="selectedIds.size > 0 && activeProject" class="bulk-bar">
+      <span>{{ selectedIds.size }} selected</span>
+      <select @change="(e) => { bulkMove((e.target as HTMLSelectElement).value); (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Move to...</option>
+        <option v-for="b in activeProject.buckets" :key="b" :value="b">{{ b }}</option>
+      </select>
+      <button type="button" class="bulk-btn" @click="bulkMove('done')">Done</button>
+      <button type="button" class="bulk-btn danger" @click="bulkDelete">
+        <Trash2 :size="14" /> Delete
+      </button>
+      <button type="button" class="bulk-clear" title="Clear selection" @click="selectedIds = new Set()">
+        <X :size="15" />
+      </button>
+    </div>
   </div>
 </template>
 
@@ -449,6 +555,48 @@ function appendFilter(token: string) {
   color: var(--theme-text-input);
   border-radius: 6px;
   font-size: 0.85rem;
+}
+.bulk-bar {
+  position: fixed;
+  bottom: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
+  border: 1px solid var(--theme-border);
+  border-radius: 10px;
+  padding: 0.5rem 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
+  z-index: 40;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.bulk-bar select,
+.bulk-btn {
+  padding: 0.3rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.bulk-btn.danger {
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.bulk-clear {
+  background: transparent;
+  border: none;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  padding: 0.2rem;
 }
 </style>
 

@@ -10,6 +10,8 @@ const store = useVaultStore()
 const props = defineProps<{
   project: Project
   tasks: Task[]
+  focusedTaskId?: string | null
+  selectedIds?: Set<string>
 }>()
 
 const emit = defineEmits<{
@@ -208,6 +210,8 @@ function onDrop(targetBucket: string) {
           :task="task"
           :is-ghost="task._ghost"
           :is-dragging="draggedTask?.id === task.id && !task._ghost"
+          :is-focused="focusedTaskId === task.id && !task._ghost"
+          :is-selected="selectedIds?.has(task.id) && !task._ghost"
           @dragstart="draggedTask = $event; dropTargetBucket = col.name; dropTargetTaskId = $event.id; dropTaskAfter = false"
           @dragover-card="(t, after) => { if (draggedTask && !task._ghost) { dropTargetTaskId = t.id; dropTaskAfter = after } }"
           @dragend="clearDrag"
