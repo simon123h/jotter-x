@@ -28,6 +28,7 @@ const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
 const dropTargetTaskId = ref<string | null>(null)
 const dropTargetBucket = ref<string | null>(null)
+const dropTargetColBucket = ref<string | null>(null)
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
 const gridVersion = ref(0)
@@ -63,6 +64,24 @@ function submitNewBucket() {
   newBucketName.value = ''
 }
 
+const displayedBuckets = computed<Array<{ name: string; ghost?: boolean }>>(() => {
+  const list = visibleBuckets.value
+  const dragged = draggedBucket.value
+  if (!dragged) return list.map((name) => ({ name }))
+  const remaining: Array<{ name: string; ghost?: boolean }> = list
+    .filter((b) => b !== dragged)
+    .map((name) => ({ name }))
+  const target = dropTargetColBucket.value
+  if (target && target !== dragged) {
+    const idx = remaining.findIndex((b) => b.name === target)
+    if (idx !== -1) {
+      remaining.splice(idx, 0, { name: dragged, ghost: true })
+      return remaining
+    }
+  }
+  return list.map((name) => ({ name, ghost: name === dragged }))
+})
+
 function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
   const dragged = draggedTask.value
   const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter(
@@ -86,6 +105,7 @@ function clearDrag() {
   draggedBucket.value = null
   dropTargetTaskId.value = null
   dropTargetBucket.value = null
+  dropTargetColBucket.value = null
 }
 
 function onDropOnCard(targetTask: Task) {
@@ -119,36 +139,39 @@ function onDrop(targetBucket: string) {
 <template>
   <div class="board">
     <section
-      v-for="bucket in visibleBuckets"
-      :key="bucket"
+      v-for="col in displayedBuckets"
+      :key="col.ghost ? `__ghost_${col.name}` : col.name"
       class="column"
-      :class="`grid-${getGridCols(bucket)}`"
-      @dragover.prevent="draggedTask && (dropTargetBucket = bucket)"
-      @drop="onDrop(bucket)"
+      :class="[`grid-${getGridCols(col.name)}`, { ghost: col.ghost }]"
+      @dragover.prevent="
+        draggedTask ? (dropTargetBucket = col.name) : draggedBucket && !col.ghost && (dropTargetColBucket = col.name)
+      "
+      @drop="onDrop(col.name)"
     >
       <header
         class="column-header"
         draggable="true"
-        @dragstart="draggedBucket = bucket"
+        @dragstart="draggedBucket = col.name"
+        @dragend="clearDrag"
       >
         <div class="column-title">
           <GripVertical :size="14" class="grip" />
-          <h3>{{ bucket }}</h3>
+          <h3>{{ col.name }}</h3>
         </div>
         <div class="column-actions">
-          <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
-          <button class="col-menu" title="Add task to column" @click="emit('add-task', bucket)">
+          <span class="count">{{ tasks.filter((t) => t.status === col.name).length }}</span>
+          <button class="col-menu" title="Add task to column" @click="emit('add-task', col.name)">
             <Plus :size="14" />
           </button>
-          <button class="col-menu" title="Column options" @click="menuBucket = bucket">
+          <button class="col-menu" title="Column options" @click="menuBucket = col.name">
             <MoreVertical :size="14" />
           </button>
         </div>
       </header>
 
-      <div class="cards" :style="{ gridTemplateColumns: `repeat(${getGridCols(bucket)}, minmax(0, 1fr))` }">
+      <div class="cards" :style="{ gridTemplateColumns: `repeat(${getGridCols(col.name)}, minmax(0, 1fr))` }">
         <TaskCard
-          v-for="task in displayedTasks(bucket)"
+          v-for="task in displayedTasks(col.name)"
           :key="task.id"
           :task="task"
           :is-ghost="task._ghost"
@@ -220,6 +243,10 @@ function onDrop(targetBucket: string) {
 .column.grid-3 {
   min-width: 560px;
   flex: 2;
+}
+.column.ghost {
+  opacity: 0.5;
+  pointer-events: none;
 }
 .column:last-child {
   border-right: none;
