@@ -225,6 +225,7 @@ const filteredTasks = computed(() => {
   return store.tasks.filter((t) =>
     tokens.every((tok) => {
       if (tok.startsWith('#')) return t.tags.some((tag) => tag.includes(tok.slice(1)))
+      if (tok === '!important') return t.priority === 'high' || t.priority === 'urgent'
       if (tok.startsWith('!')) return t.priority === tok.slice(1)
       const recentMatch = tok.match(/^recent:(\d+)d$/)
       if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]))
