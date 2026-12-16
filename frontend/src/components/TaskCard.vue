@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Calendar, Check, CheckSquare, Flag } from 'lucide-vue-next'
+import { Calendar, Check, CheckSquare, ExternalLink, Flag } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{
@@ -27,6 +27,18 @@ function onDragOver(e: DragEvent) {
   const rect = el.getBoundingClientRect()
   emit('dragover-card', props.task, e.clientY >= rect.top + rect.height / 2)
 }
+
+const firstLink = computed(() => {
+  const m = props.task.body.match(/https?:\/\/[^\s)>\]]+/)
+  if (!m) return null
+  try {
+    const url = m[0]
+    const host = new URL(url).hostname.replace(/^www\./, '')
+    return { url, host }
+  } catch {
+    return null
+  }
+})
 
 const dueStatus = computed(() => {
   if (!props.task.due_date || props.task.status === 'done') return null
@@ -108,7 +120,7 @@ const checklistStats = computed(() => {
       </label>
     </div>
 
-    <div v-if="task.priority !== 'none' || task.due_date || checklistStats || task.tags.length" class="card-meta">
+    <div v-if="task.priority !== 'none' || task.due_date || checklistStats || firstLink || task.tags.length" class="card-meta">
       <span
         v-if="task.priority !== 'none'"
         class="priority-flag"
@@ -124,6 +136,16 @@ const checklistStats = computed(() => {
       <span v-if="checklistStats" class="meta-pill">
         <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }}
       </span>
+      <a
+        v-if="firstLink"
+        :href="firstLink.url"
+        target="_blank"
+        rel="noopener"
+        class="meta-pill link-pill"
+        @click.stop
+      >
+        <ExternalLink :size="11" /> {{ firstLink.host }}
+      </a>
       <span
         v-for="tag in task.tags"
         :key="tag"
@@ -312,6 +334,12 @@ const checklistStats = computed(() => {
 .meta-pill.today {
   background: #dbeafe;
   color: #1d4ed8;
+}
+.link-pill {
+  text-decoration: none;
+}
+.link-pill:hover {
+  text-decoration: underline;
 }
 .tag {
   font-size: 0.75rem;
