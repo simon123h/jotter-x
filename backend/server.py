@@ -241,6 +241,18 @@ class VaultHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if parts == ["api", "projects"]:
+            payload = self._read_json()
+            title = str(payload.get("title") or "Untitled Project").strip() or "Untitled Project"
+            used_ids = {p.name.lower() for p in self.vault_dir.iterdir() if p.is_dir()}
+            project_id = slugify(title, used_ids)
+            proj_dir = self.vault_dir / project_id
+            proj_dir.mkdir(parents=True, exist_ok=True)
+            buckets = ["todo", "doing", "done"]
+            yaml_text = yaml.safe_dump({"title": title, "buckets": buckets}, sort_keys=False, allow_unicode=True).strip()
+            atomic_write(proj_dir / "index.md", f"---\n{yaml_text}\n---\n")
+            self._send_json(HTTPStatus.CREATED, {"id": project_id, "title": title, "buckets": buckets})
+            return
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
             proj_dir = self.vault_dir / parts[2]
             if not proj_dir.is_dir():

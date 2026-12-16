@@ -33,6 +33,18 @@ export const useVaultStore = defineStore('vault', () => {
     }
   }
 
+  async function createProject(title: string) {
+    const res = await fetch('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    })
+    const created: Project = await res.json()
+    projects.value.push(created)
+    await selectProject(created.id)
+    return created
+  }
+
   async function selectProject(projectId: string) {
     activeProjectId.value = projectId
     const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`)
@@ -78,6 +90,7 @@ export const useVaultStore = defineStore('vault', () => {
     tasks,
     activeProjectId,
     loadProjects,
+    createProject,
     selectProject,
     createTask,
     updateTask,

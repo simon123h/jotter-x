@@ -4,6 +4,14 @@ import { useVaultStore } from './stores/vault'
 
 const store = useVaultStore()
 const filterText = ref('')
+const newProjectTitle = ref('')
+
+async function addProject() {
+  const title = newProjectTitle.value.trim()
+  if (!title) return
+  await store.createProject(title)
+  newProjectTitle.value = ''
+}
 
 onMounted(() => {
   store.loadProjects()
@@ -29,6 +37,10 @@ const filteredTasks = computed(() => {
   <div class="layout">
     <aside class="sidebar">
       <h1>my-notes</h1>
+      <form class="new-project" @submit.prevent="addProject">
+        <input v-model="newProjectTitle" type="text" placeholder="New project..." />
+        <button type="submit">+</button>
+      </form>
       <ul>
         <li
           v-for="p in store.projects"
@@ -80,6 +92,16 @@ const filteredTasks = computed(() => {
 .sidebar ul {
   list-style: none;
   padding: 0;
+}
+.new-project {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+.new-project input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35rem 0.5rem;
 }
 .sidebar li {
   padding: 0.4rem 0.6rem;
