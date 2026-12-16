@@ -281,7 +281,8 @@ const activeProject = computed(
 watch(
   activeProject,
   (proj) => {
-    document.title = proj ? `${proj.title} - Tasks` : 'Tasks'
+    const clean = proj?.title.replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').trim()
+    document.title = clean ? `${clean} - Tasks` : 'Tasks'
   },
   { immediate: true },
 )
