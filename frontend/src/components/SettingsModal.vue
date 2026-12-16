@@ -44,15 +44,15 @@ const emit = defineEmits<{ (e: 'close'): void }>()
   z-index: 50;
 }
 .modal {
-  background: var(--bg-surface, #fff);
-  color: var(--text-primary, #0f172a);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
   width: min(460px, 92vw);
   border-radius: 12px;
   padding: 1.25rem;
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  border: 1px solid var(--border-color, #e2e8f0);
+  border: 1px solid var(--theme-border);
 }
 .modal-header {
   display: flex;

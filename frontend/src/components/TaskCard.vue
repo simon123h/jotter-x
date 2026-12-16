@@ -52,8 +52,8 @@ const checklistStats = computed(() => {
 
 <style scoped>
 .card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--theme-bg-card);
+  border: 1px solid var(--theme-border);
   border-radius: 8px;
   padding: 0.7rem 0.8rem;
   cursor: pointer;
@@ -79,7 +79,7 @@ const checklistStats = computed(() => {
 .card-title {
   font-size: 0.92rem;
   font-weight: 500;
-  color: #0f172a;
+  color: var(--theme-text-card);
   line-height: 1.35;
 }
 .priority {

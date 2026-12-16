@@ -116,7 +116,8 @@ function onDrop(targetBucket: string) {
   min-width: 290px;
   max-width: 340px;
   flex: 1;
-  background: #f1f5f9;
+  background: var(--theme-bg-column);
+  border: 1px solid var(--theme-border);
   border-radius: 10px;
   padding: 0.75rem;
   display: flex;
@@ -136,13 +137,13 @@ function onDrop(targetBucket: string) {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: #334155;
+  color: var(--theme-text-main);
 }
 .count {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #64748b;
-  background: #e2e8f0;
+  color: var(--theme-text-muted);
+  background: var(--theme-bg-card);
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
 }
@@ -155,15 +156,16 @@ function onDrop(targetBucket: string) {
   min-width: 0;
   font-size: 0.85rem;
   padding: 0.4rem 0.55rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--theme-border);
   border-radius: 6px;
-  background: #fff;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
 }
 .quick-add button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #4f46e5;
+  background: var(--theme-primary);
   color: #fff;
   border: none;
   border-radius: 6px;

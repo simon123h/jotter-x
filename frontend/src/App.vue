@@ -182,13 +182,13 @@ async function handleDeleteTask() {
   display: flex;
   height: 100vh;
   font-family: Inter, system-ui, -apple-system, sans-serif;
-  color: #0f172a;
-  background: #ffffff;
+  color: var(--theme-text-main);
+  background: var(--theme-bg-base);
 }
 .sidebar {
   width: 240px;
-  background: #f8fafc;
-  border-right: 1px solid #e2e8f0;
+  background: var(--theme-bg-column);
+  border-right: 1px solid var(--theme-border);
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -203,18 +203,18 @@ async function handleDeleteTask() {
   background: transparent;
   border: none;
   cursor: pointer;
-  color: #64748b;
+  color: var(--theme-text-muted);
   padding: 0.25rem;
   border-radius: 6px;
 }
 .settings-btn:hover {
-  background: #e2e8f0;
+  background: var(--theme-bg-card);
 }
 .brand {
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #1e293b;
+  color: var(--theme-text-main);
 }
 .new-project {
   display: flex;
@@ -224,7 +224,9 @@ async function handleDeleteTask() {
   flex: 1;
   min-width: 0;
   padding: 0.38rem 0.55rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
   border-radius: 6px;
   font-size: 0.85rem;
 }
@@ -232,7 +234,7 @@ async function handleDeleteTask() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: #4f46e5;
+  background: var(--theme-primary);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -255,14 +257,14 @@ async function handleDeleteTask() {
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
-  color: #334155;
+  color: var(--theme-text-muted);
 }
 .project-list li:hover {
-  background: #e2e8f0;
+  background: var(--theme-bg-card);
 }
 .project-list li.active {
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--theme-primary);
+  color: #fff;
   font-weight: 600;
 }
 .board-area {
@@ -288,7 +290,7 @@ async function handleDeleteTask() {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  background: #4f46e5;
+  background: var(--theme-primary);
   color: #fff;
   border: none;
   border-radius: 6px;
@@ -310,13 +312,15 @@ async function handleDeleteTask() {
 .search-icon {
   position: absolute;
   left: 0.6rem;
-  color: #94a3b8;
+  color: var(--theme-text-muted);
   pointer-events: none;
 }
 .search-box input {
   width: 280px;
   padding: 0.4rem 0.6rem 0.4rem 2rem;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
   border-radius: 6px;
   font-size: 0.85rem;
 }
