@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
 import { Archive, Check, Folder, Menu, Plus, Search, Settings, Tag, Trash2, X } from 'lucide-vue-next'
+import BulkColorModal from './components/BulkColorModal.vue'
 import BulkTagModal from './components/BulkTagModal.vue'
 import KanbanBoard from './components/KanbanBoard.vue'
 import PromptModal from './components/PromptModal.vue'
@@ -19,6 +20,7 @@ const isCreatingTask = ref(false)
 const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
 const showBulkTags = ref(false)
+const showBulkColor = ref(false)
 const sidebarOpen = ref(true)
 const draggedProjectId = ref<string | null>(null)
 const projectOrderVersion = ref(0)
@@ -227,17 +229,19 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
 
-onKeyStroke(['t', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
+onKeyStroke(['t', 'c', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
   if (
     isTypingInInput(e) ||
     selectedTask.value ||
     isCreatingTask.value ||
     showBulkTags.value ||
+    showBulkColor.value ||
     selectedIds.value.size === 0
   )
     return
   e.preventDefault()
   if (e.key === 't') showBulkTags.value = true
+  else if (e.key === 'c') showBulkColor.value = true
   else if (e.key === 'A') bulkUpdate({ status: 'archive' })
   else if (e.key === 'Delete' || e.key === 'Backspace') bulkDelete()
   else if (e.key === '0') bulkUpdate({ priority: 'none' })
@@ -483,6 +487,12 @@ function appendFilter(token: string) {
       @submit="handleProjectPrompt"
     />
 
+    <BulkColorModal
+      v-if="showBulkColor && selectedIds.size > 0"
+      @close="showBulkColor = false"
+      @select="(color) => bulkUpdate({ color })"
+    />
+
     <BulkTagModal
       v-if="showBulkTags && selectedIds.size > 0"
       :selected-tasks="selectedTasksList"
@@ -511,17 +521,9 @@ function appendFilter(token: string) {
         <option value="high">high (3)</option>
         <option value="urgent">urgent (4)</option>
       </select>
-      <select @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) bulkUpdate({ color: v === 'none' ? null : v }); (e.target as HTMLSelectElement).value = '' }">
-        <option value="">Color...</option>
-        <option value="none">none</option>
-        <option value="red">red</option>
-        <option value="orange">orange</option>
-        <option value="yellow">yellow</option>
-        <option value="green">green</option>
-        <option value="blue">blue</option>
-        <option value="purple">purple</option>
-        <option value="pink">pink</option>
-      </select>
+      <button type="button" class="bulk-btn" title="Set color (c)" @click="showBulkColor = true">
+        Color
+      </button>
       <button type="button" class="bulk-btn" title="Edit tags (t)" @click="showBulkTags = true">
         <Tag :size="14" /> Tag
       </button>
