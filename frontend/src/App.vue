@@ -325,3 +325,11 @@ async function handleDeleteTask() {
   font-size: 0.85rem;
 }
 </style>
+
+<style>
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+</style>
