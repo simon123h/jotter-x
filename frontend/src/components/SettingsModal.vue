@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { X } from 'lucide-vue-next'
+import { activeTheme, THEMES } from '../stores/theme'
+
+const emit = defineEmits<{ (e: 'close'): void }>()
+</script>
+
+<template>
+  <div class="backdrop" @click.self="emit('close')">
+    <div class="modal">
+      <header class="modal-header">
+        <h3>Settings</h3>
+        <button class="icon-btn" title="Close" @click="emit('close')">
+          <X :size="18" />
+        </button>
+      </header>
+
+      <div class="section">
+        <div class="section-title">Color Theme</div>
+        <div class="theme-grid">
+          <button
+            v-for="t in THEMES"
+            :key="t.id"
+            class="theme-btn"
+            :class="{ active: activeTheme === t.id, dark: t.dark }"
+            @click="activeTheme = t.id"
+          >
+            {{ t.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.modal {
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary, #0f172a);
+  width: min(460px, 92vw);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  border: 1px solid var(--border-color, #e2e8f0);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-header h3 {
+  margin: 0;
+}
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary, #64748b);
+}
+.section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+  color: var(--text-secondary, #475569);
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.theme-btn {
+  padding: 0.55rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  background: var(--bg-subtle, #f8fafc);
+  color: var(--text-primary, #0f172a);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.theme-btn.active {
+  border-color: var(--accent, #4f46e5);
+  box-shadow: 0 0 0 2px var(--accent, #4f46e5);
+  font-weight: 600;
+}
+</style>

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
-import { Folder, Plus, Search } from 'lucide-vue-next'
+import { Folder, Plus, Search, Settings } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
+import SettingsModal from './components/SettingsModal.vue'
 import TaskModal from './components/TaskModal.vue'
 import { useVaultStore, type Task } from './stores/vault'
 
@@ -10,6 +11,7 @@ const store = useVaultStore()
 const filterText = ref('')
 const newProjectTitle = ref('')
 const selectedTask = ref<Task | null>(null)
+const showSettings = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const boardRef = ref<InstanceType<typeof KanbanBoard> | null>(null)
 
@@ -96,7 +98,12 @@ async function handleDeleteTask() {
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <div class="brand">my-notes</div>
+      <div class="brand-row">
+        <span class="brand">my-notes</span>
+        <button class="settings-btn" title="Settings" @click="showSettings = true">
+          <Settings :size="16" />
+        </button>
+      </div>
       <form class="new-project" @submit.prevent="addProject">
         <input v-model="newProjectTitle" type="text" placeholder="New project..." />
         <button type="submit" title="Create project">
@@ -149,6 +156,8 @@ async function handleDeleteTask() {
       @save="handleSaveTask"
       @delete="handleDeleteTask"
     />
+
+    <SettingsModal v-if="showSettings" @close="showSettings = false" />
   </div>
 </template>
 
@@ -168,6 +177,22 @@ async function handleDeleteTask() {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+.brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.settings-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 0.25rem;
+  border-radius: 6px;
+}
+.settings-btn:hover {
+  background: #e2e8f0;
 }
 .brand {
   font-size: 1.15rem;
