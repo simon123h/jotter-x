@@ -66,6 +66,9 @@ const checklistStats = computed(() => {
     @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
   >
+    <span v-if="isSelected" class="select-badge">
+      <Check :size="11" />
+    </span>
     <button
       type="button"
       class="done-btn"
@@ -144,7 +147,22 @@ const checklistStats = computed(() => {
   outline-offset: -2px;
 }
 .card.selected {
-  background: color-mix(in srgb, var(--theme-primary) 12%, var(--theme-bg-card));
+  border-color: var(--theme-primary) !important;
+  box-shadow: 0 0 0 1px var(--theme-primary);
+}
+.select-badge {
+  position: absolute;
+  top: -7px;
+  left: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: var(--theme-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 .card.color-red {
   background: color-mix(in srgb, #ef4444 12%, var(--theme-bg-card));
