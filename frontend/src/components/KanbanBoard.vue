@@ -123,11 +123,13 @@ function onDrop(targetBucket: string) {
   if (draggedBucket.value && draggedBucket.value !== targetBucket) {
     const next = [...props.project.buckets]
     const fromIdx = next.indexOf(draggedBucket.value)
-    const toIdx = next.indexOf(targetBucket)
-    if (fromIdx !== -1 && toIdx !== -1) {
+    if (fromIdx !== -1) {
       next.splice(fromIdx, 1)
-      next.splice(toIdx, 0, draggedBucket.value)
-      emit('reorder-buckets', next)
+      const toIdx = next.indexOf(targetBucket)
+      if (toIdx !== -1) {
+        next.splice(toIdx, 0, draggedBucket.value)
+        emit('reorder-buckets', next)
+      }
     }
   } else if (draggedTask.value && draggedTask.value.status !== targetBucket) {
     emit('move', draggedTask.value, targetBucket)
