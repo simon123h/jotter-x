@@ -26,6 +26,7 @@ const checklistStats = computed(() => {
 <template>
   <article
     class="card"
+    :class="task.color ? `color-${task.color}` : ''"
     draggable="true"
     @dragstart="emit('dragstart', task)"
     @click="emit('open', task)"
@@ -62,6 +63,13 @@ const checklistStats = computed(() => {
   border-color: #cbd5e1;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
+.card.color-red { border-left: 4px solid #ef4444; }
+.card.color-orange { border-left: 4px solid #f97316; }
+.card.color-yellow { border-left: 4px solid #eab308; }
+.card.color-green { border-left: 4px solid #22c55e; }
+.card.color-blue { border-left: 4px solid #3b82f6; }
+.card.color-purple { border-left: 4px solid #a855f7; }
+.card.color-pink { border-left: 4px solid #ec4899; }
 .card-header {
   display: flex;
   justify-content: space-between;

@@ -55,6 +55,7 @@ KNOWN_TASK_KEYS = (
     "due_date",
     "planned_date",
     "priority",
+    "color",
     "created_at",
     "updated_at",
 )
@@ -138,6 +139,7 @@ def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
         "due_date": str(due)[:10] if due else None,
         "planned_date": str(planned) if planned else None,
         "priority": str(meta.get("priority") or "none").lower(),
+        "color": str(meta["color"]) if meta.get("color") else None,
         "body": body,
     }
 
@@ -167,6 +169,10 @@ def write_task_file(path: Path, data: dict[str, Any], existing_meta: dict[str, A
         meta["priority"] = data["priority"]
     else:
         meta.pop("priority", None)
+    if data.get("color"):
+        meta["color"] = data["color"]
+    else:
+        meta.pop("color", None)
     meta.setdefault("created_at", now)
     meta["updated_at"] = now
 
@@ -272,6 +278,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                 "due_date": payload.get("due_date"),
                 "planned_date": payload.get("planned_date"),
                 "priority": payload.get("priority") or "none",
+                "color": payload.get("color"),
                 "body": payload.get("body") or "",
             }
             write_task_file(proj_dir / f"{task_id}.md", task)
@@ -307,7 +314,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             existing_meta, _ = parse_frontmatter(task_path.read_text(encoding="utf-8"))
             current = read_task_file(task_path, parts[2])
             updates = self._read_json()
-            for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "body"):
+            for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "color", "body"):
                 if key in updates:
                     current[key] = updates[key]
             write_task_file(task_path, current, existing_meta)

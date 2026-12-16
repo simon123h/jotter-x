@@ -17,6 +17,7 @@ const emit = defineEmits<{
 const title = ref(props.task.title)
 const status = ref(props.task.status)
 const priority = ref(props.task.priority)
+const color = ref(props.task.color ?? '')
 const dueDate = ref(props.task.due_date ?? '')
 const plannedDate = ref(props.task.planned_date ?? '')
 const tagsText = ref(props.task.tags.join(', '))
@@ -28,6 +29,7 @@ watch(
     title.value = t.title
     status.value = t.status
     priority.value = t.priority
+    color.value = t.color ?? ''
     dueDate.value = t.due_date ?? ''
     plannedDate.value = t.planned_date ?? ''
     tagsText.value = t.tags.join(', ')
@@ -66,6 +68,7 @@ function submit() {
     title: title.value.trim() || 'Untitled Task',
     status: status.value,
     priority: priority.value,
+    color: color.value || null,
     due_date: dueDate.value || null,
     planned_date: plannedDate.value || null,
     tags,
@@ -100,6 +103,19 @@ function submit() {
             <option value="medium">medium</option>
             <option value="high">high</option>
             <option value="urgent">urgent</option>
+          </select>
+        </label>
+        <label>
+          Color
+          <select v-model="color">
+            <option value="">none</option>
+            <option value="red">red</option>
+            <option value="orange">orange</option>
+            <option value="yellow">yellow</option>
+            <option value="green">green</option>
+            <option value="blue">blue</option>
+            <option value="purple">purple</option>
+            <option value="pink">pink</option>
           </select>
         </label>
         <label>

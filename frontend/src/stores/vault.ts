@@ -17,6 +17,7 @@ export interface Task {
   due_date: string | null
   planned_date: string | null
   priority: string
+  color: string | null
   body: string
 }
 
