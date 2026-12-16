@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { GripVertical, MoreVertical, Plus } from 'lucide-vue-next'
+import { computed, ref } from 'vue'
+import { Eye, EyeOff, GripVertical, MoreVertical, Plus } from 'lucide-vue-next'
 import type { Project, Task } from '../stores/vault'
 import ColumnModal from './ColumnModal.vue'
 import TaskCard from './TaskCard.vue'
@@ -28,6 +28,20 @@ const dropTargetBucket = ref<string | null>(null)
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
 const gridVersion = ref(0)
+const showDone = ref(false)
+const showArchive = ref(false)
+
+const hasDone = computed(() => props.project.buckets.some((b) => b.toLowerCase() === 'done'))
+const hasArchive = computed(() => props.project.buckets.some((b) => b.toLowerCase() === 'archive'))
+
+const visibleBuckets = computed(() =>
+  props.project.buckets.filter((b) => {
+    const lower = b.toLowerCase()
+    if (lower === 'done' && !showDone.value) return false
+    if (lower === 'archive' && !showArchive.value) return false
+    return true
+  }),
+)
 
 function getGridCols(bucket: string): number {
   void gridVersion.value
@@ -102,7 +116,7 @@ function onDrop(targetBucket: string) {
 <template>
   <div class="board">
     <section
-      v-for="bucket in project.buckets"
+      v-for="bucket in visibleBuckets"
       :key="bucket"
       class="column"
       :class="`grid-${getGridCols(bucket)}`"
@@ -143,12 +157,25 @@ function onDrop(targetBucket: string) {
       </div>
     </section>
 
-    <form class="add-column" @submit.prevent="submitNewBucket">
-      <input v-model="newBucketName" type="text" placeholder="Add column..." />
-      <button type="submit" title="Add column">
-        <Plus :size="15" />
-      </button>
-    </form>
+    <div class="board-end">
+      <form class="add-column" @submit.prevent="submitNewBucket">
+        <input v-model="newBucketName" type="text" placeholder="Add column..." />
+        <button type="submit" title="Add column">
+          <Plus :size="15" />
+        </button>
+      </form>
+
+      <div v-if="hasDone || hasArchive" class="visibility-toggles">
+        <button v-if="hasDone" type="button" class="toggle-btn" @click="showDone = !showDone">
+          <component :is="showDone ? EyeOff : Eye" :size="14" />
+          {{ showDone ? 'Hide done' : 'Show done' }}
+        </button>
+        <button v-if="hasArchive" type="button" class="toggle-btn" @click="showArchive = !showArchive">
+          <component :is="showArchive ? EyeOff : Eye" :size="14" />
+          {{ showArchive ? 'Hide archive' : 'Show archive' }}
+        </button>
+      </div>
+    </div>
 
     <ColumnModal
       v-if="menuBucket"
@@ -272,12 +299,38 @@ function onDrop(targetBucket: string) {
   background: var(--theme-bg-card);
   color: var(--theme-text-main);
 }
-.add-column {
+.board-end {
   min-width: 200px;
   padding: 0.75rem;
   display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.add-column {
+  display: flex;
   align-items: flex-start;
   gap: 0.35rem;
+}
+.visibility-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: transparent;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.8rem;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+.toggle-btn:hover {
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
 }
 .add-column input {
   flex: 1;
