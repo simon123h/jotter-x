@@ -17,6 +17,7 @@ const emit = defineEmits<{
   (e: 'dragend'): void
   (e: 'drop-on', task: Task): void
   (e: 'toggle-done', task: Task): void
+  (e: 'toggle-select', task: Task): void
   (e: 'toggle-subtask', task: Task, lineIdx: number): void
   (e: 'filter', token: string): void
 }>()
@@ -67,9 +68,15 @@ const checklistStats = computed(() => {
     @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
   >
-    <span v-if="isSelected" class="select-badge">
-      <Check :size="11" />
-    </span>
+    <button
+      type="button"
+      class="select-badge"
+      :class="{ selected: isSelected }"
+      :title="isSelected ? 'Deselect' : 'Select'"
+      @click.stop="emit('toggle-select', task)"
+    >
+      <Check v-if="isSelected" :size="11" />
+    </button>
     <button
       type="button"
       class="done-btn"
@@ -157,13 +164,26 @@ const checklistStats = computed(() => {
   left: -7px;
   width: 18px;
   height: 18px;
+  padding: 0;
   border-radius: 999px;
-  background: var(--theme-primary);
+  border: 2px solid var(--theme-border);
+  background: var(--theme-bg-card);
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s;
   z-index: 2;
+}
+.card:hover .select-badge,
+.select-badge.selected {
+  opacity: 1;
+}
+.select-badge.selected {
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
 }
 .card.color-red {
   background: color-mix(in srgb, #ef4444 12%, var(--theme-bg-card));

@@ -23,6 +23,7 @@ const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'add-task', bucket: string): void
   (e: 'toggle-done', task: Task): void
+  (e: 'toggle-select', task: Task): void
   (e: 'toggle-subtask', task: Task, lineIdx: number): void
   (e: 'select-many', ids: string[]): void
   (e: 'filter', token: string): void
@@ -272,6 +273,7 @@ function onDrop(targetBucket: string) {
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
           @toggle-done="emit('toggle-done', $event)"
+          @toggle-select="emit('toggle-select', $event)"
           @toggle-subtask="(t, idx) => emit('toggle-subtask', t, idx)"
           @filter="emit('filter', $event)"
         />

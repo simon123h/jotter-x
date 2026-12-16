@@ -289,6 +289,13 @@ async function handleMoveTask(task: Task, targetBucket: string, position?: numbe
   await store.updateTask(activeProject.value.id, task.id, updates)
 }
 
+function toggleSelectTask(task: Task) {
+  const next = new Set(selectedIds.value)
+  if (next.has(task.id)) next.delete(task.id)
+  else next.add(task.id)
+  selectedIds.value = next
+}
+
 async function handleToggleDone(task: Task) {
   if (!activeProject.value) return
   const target = task.status === 'done' ? (activeProject.value.buckets[0] ?? 'todo') : 'done'
@@ -373,6 +380,7 @@ function appendFilter(token: string) {
           @open="selectedTask = $event"
           @add-task="openCreateModal($event)"
           @toggle-done="handleToggleDone"
+          @toggle-select="toggleSelectTask"
           @toggle-subtask="handleToggleSubtask"
           @select-many="(ids) => (selectedIds = new Set(ids))"
           @filter="appendFilter"
