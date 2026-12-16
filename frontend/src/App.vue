@@ -9,7 +9,6 @@ import { useVaultStore, type Task } from './stores/vault'
 
 const store = useVaultStore()
 const filterText = ref('')
-const newProjectTitle = ref('')
 const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
 const showSettings = ref(false)
@@ -47,10 +46,9 @@ onKeyStroke('Escape', () => {
 })
 
 async function addProject() {
-  const title = newProjectTitle.value.trim()
+  const title = window.prompt('Project name:')?.trim()
   if (!title) return
   await store.createProject(title)
-  newProjectTitle.value = ''
 }
 
 const activeProject = computed(
@@ -112,12 +110,6 @@ async function handleDeleteTask() {
           <Settings :size="16" />
         </button>
       </div>
-      <form class="new-project" @submit.prevent="addProject">
-        <input v-model="newProjectTitle" type="text" placeholder="New project..." />
-        <button type="submit" title="Create project">
-          <Plus :size="16" />
-        </button>
-      </form>
       <ul class="project-list">
         <li
           v-for="p in store.projects"
@@ -127,6 +119,10 @@ async function handleDeleteTask() {
         >
           <Folder :size="15" />
           <span>{{ p.title }}</span>
+        </li>
+        <li class="add-project-item" @click="addProject">
+          <Plus :size="15" />
+          <span>New project</span>
         </li>
       </ul>
     </aside>
@@ -227,27 +223,6 @@ async function handleDeleteTask() {
   display: flex;
   gap: 0.35rem;
 }
-.new-project input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.38rem 0.55rem;
-  border: 1px solid var(--theme-border);
-  background: var(--theme-bg-card);
-  color: var(--theme-text-input);
-  border-radius: 6px;
-  font-size: 0.85rem;
-}
-.new-project button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--theme-primary);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 0 0.55rem;
-  cursor: pointer;
-}
 .project-list {
   list-style: none;
   padding: 0;
@@ -273,6 +248,13 @@ async function handleDeleteTask() {
   background: var(--theme-primary);
   color: #fff;
   font-weight: 600;
+}
+.project-list li.add-project-item {
+  margin-top: 0.25rem;
+  opacity: 0.75;
+}
+.project-list li.add-project-item:hover {
+  opacity: 1;
 }
 .board-area {
   flex: 1;
