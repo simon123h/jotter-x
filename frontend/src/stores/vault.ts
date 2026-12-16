@@ -81,6 +81,11 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
+    const idx = tasks.value.findIndex((t) => t.id === taskId)
+    if (idx !== -1) {
+      tasks.value[idx] = { ...tasks.value[idx], ...updates }
+      tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
+    }
     const res = await fetch(
       `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
       {
@@ -90,8 +95,8 @@ export const useVaultStore = defineStore('vault', () => {
       },
     )
     const updated: Task = await res.json()
-    const idx = tasks.value.findIndex((t) => t.id === taskId)
-    if (idx !== -1) tasks.value[idx] = updated
+    const freshIdx = tasks.value.findIndex((t) => t.id === taskId)
+    if (freshIdx !== -1) tasks.value[freshIdx] = updated
     tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
     return updated
   }
