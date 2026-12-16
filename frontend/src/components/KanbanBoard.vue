@@ -24,6 +24,19 @@ const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
+const gridVersion = ref(0)
+
+function getGridCols(bucket: string): number {
+  void gridVersion.value
+  const raw = localStorage.getItem(`my-notes-col-grid:${props.project.id}:${bucket}`)
+  const n = Number(raw)
+  return n === 2 || n === 3 ? n : 1
+}
+
+function setGridCols(bucket: string, cols: number) {
+  localStorage.setItem(`my-notes-col-grid:${props.project.id}:${bucket}`, String(cols))
+  gridVersion.value++
+}
 
 function submitNewBucket() {
   const name = newBucketName.value.trim()
@@ -56,6 +69,7 @@ function onDrop(targetBucket: string) {
       v-for="bucket in project.buckets"
       :key="bucket"
       class="column"
+      :class="`grid-${getGridCols(bucket)}`"
       @dragover.prevent
       @drop="onDrop(bucket)"
     >
@@ -76,7 +90,7 @@ function onDrop(targetBucket: string) {
         </div>
       </header>
 
-      <div class="cards">
+      <div class="cards" :style="{ gridTemplateColumns: `repeat(${getGridCols(bucket)}, minmax(0, 1fr))` }">
         <TaskCard
           v-for="task in tasks.filter((t) => t.status === bucket)"
           :key="task.id"
@@ -99,8 +113,10 @@ function onDrop(targetBucket: string) {
       v-if="menuBucket"
       :bucket="menuBucket"
       :can-delete="project.buckets.length > 1"
+      :grid-cols="getGridCols(menuBucket)"
       @close="menuBucket = null"
       @rename="(next) => emit('rename-bucket', menuBucket!, next)"
+      @set-grid="(cols) => setGridCols(menuBucket!, cols)"
       @delete="emit('remove-bucket', menuBucket!)"
     />
   </div>
@@ -123,6 +139,14 @@ function onDrop(targetBucket: string) {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+}
+.column.grid-2 {
+  min-width: 420px;
+  flex: 1.5;
+}
+.column.grid-3 {
+  min-width: 560px;
+  flex: 2;
 }
 .column:last-child {
   border-right: none;
@@ -184,10 +208,10 @@ function onDrop(targetBucket: string) {
   cursor: pointer;
 }
 .cards {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 0.5rem;
   overflow-y: auto;
+  align-content: start;
 }
 .column-actions {
   display: flex;

@@ -5,15 +5,18 @@ import { Trash2, X } from 'lucide-vue-next'
 const props = defineProps<{
   bucket: string
   canDelete: boolean
+  gridCols: number
 }>()
 
 const emit = defineEmits<{
   (e: 'close'): void
   (e: 'rename', newName: string): void
+  (e: 'set-grid', cols: number): void
   (e: 'delete'): void
 }>()
 
 const name = ref(props.bucket)
+const cols = ref(props.gridCols)
 const inputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(() => {
@@ -25,6 +28,9 @@ function submit() {
   const trimmed = name.value.trim()
   if (trimmed && trimmed !== props.bucket) {
     emit('rename', trimmed)
+  }
+  if (cols.value !== props.gridCols) {
+    emit('set-grid', cols.value)
   }
   emit('close')
 }
@@ -48,6 +54,22 @@ function submit() {
           type="text"
           @keydown.esc="emit('close')"
         />
+      </label>
+
+      <label>
+        Card layout
+        <div class="grid-row">
+          <button
+            v-for="n in [1, 2, 3]"
+            :key="n"
+            type="button"
+            class="grid-btn"
+            :class="{ active: cols === n }"
+            @click="cols = n"
+          >
+            {{ n }}-col
+          </button>
+        </div>
       </label>
 
       <footer class="modal-footer">
@@ -154,5 +176,20 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+}
+.grid-row {
+  display: flex;
+  gap: 0.4rem;
+}
+.grid-btn {
+  flex: 1;
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  border: 1px solid var(--theme-border);
+}
+.grid-btn.active {
+  background: var(--theme-primary);
+  color: #fff;
+  border-color: var(--theme-primary);
 }
 </style>
