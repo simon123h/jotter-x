@@ -149,7 +149,7 @@ onKeyStroke(' ', (e) => {
   selectedIds.value = next
 })
 
-onKeyStroke('Enter', (e) => {
+onKeyStroke(['Enter', 'e'], (e) => {
   if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !focusedTaskId.value) return
   const target = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
   if (target) {
