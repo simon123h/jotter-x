@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, Calendar, Check, Columns3, Flag, Folder, Tag, Trash2, X } from 'lucide-vue-next'
+import { Archive, Calendar, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from 'lucide-vue-next'
 import { t } from '../stores/i18n'
 import type { Task } from '../stores/vault'
 
@@ -41,7 +41,7 @@ const emit = defineEmits<{
       <Calendar :size="14" /> {{ t.plan }}
     </button>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
-      {{ t.color }} <kbd>c</kbd>
+      <Palette :size="14" /> {{ t.color }} <kbd>c</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Edit tags (t)" @click="emit('open-tags')">
       <Tag :size="14" /> {{ t.tag }} <kbd>t</kbd>
