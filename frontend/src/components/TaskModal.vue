@@ -6,6 +6,7 @@ import type { Task } from '../stores/vault'
 const props = defineProps<{
   task: Task | null
   buckets: string[]
+  defaultBucket?: string
 }>()
 
 const emit = defineEmits<{
@@ -27,7 +28,7 @@ const COLORS = [
 
 const titleInputRef = ref<HTMLInputElement | null>(null)
 const title = ref(props.task?.title ?? '')
-const status = ref(props.task?.status ?? props.buckets[0] ?? 'todo')
+const status = ref(props.task?.status ?? props.defaultBucket ?? props.buckets[0] ?? 'todo')
 const priority = ref(props.task?.priority ?? 'none')
 const color = ref(props.task?.color ?? '')
 const dueDate = ref(props.task?.due_date ?? '')

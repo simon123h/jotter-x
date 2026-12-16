@@ -15,6 +15,7 @@ const router = useRouter()
 const filterText = ref('')
 const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
+const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
 const sidebarOpen = ref(true)
 const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initial?: string } | null>(
@@ -50,10 +51,15 @@ function isTypingInInput(e: KeyboardEvent) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
 }
 
+function openCreateModal(bucket?: string) {
+  createBucket.value = bucket
+  isCreatingTask.value = true
+}
+
 onKeyStroke('q', (e) => {
   if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !activeProject.value) return
   e.preventDefault()
-  isCreatingTask.value = true
+  openCreateModal()
 })
 
 onKeyStroke('/', (e) => {
@@ -219,6 +225,7 @@ function appendFilter(token: string) {
           @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
           @remove-bucket="store.removeBucket(activeProject.id, $event)"
           @open="selectedTask = $event"
+          @add-task="openCreateModal($event)"
           @toggle-done="handleToggleDone"
           @filter="appendFilter"
         />
@@ -229,7 +236,8 @@ function appendFilter(token: string) {
       v-if="(selectedTask || isCreatingTask) && activeProject"
       :task="selectedTask"
       :buckets="activeProject.buckets"
-      @close="selectedTask = null; isCreatingTask = false"
+      :default-bucket="createBucket"
+      @close="selectedTask = null; isCreatingTask = false; createBucket = undefined"
       @save="handleSaveTask"
       @delete="handleDeleteTask"
     />

@@ -19,6 +19,7 @@ const emit = defineEmits<{
   (e: 'rename-bucket', from: string, to: string): void
   (e: 'remove-bucket', name: string): void
   (e: 'open', task: Task): void
+  (e: 'add-task', bucket: string): void
   (e: 'toggle-done', task: Task): void
   (e: 'filter', token: string): void
 }>()
@@ -136,6 +137,9 @@ function onDrop(targetBucket: string) {
         </div>
         <div class="column-actions">
           <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
+          <button class="col-menu" title="Add task to column" @click="emit('add-task', bucket)">
+            <Plus :size="14" />
+          </button>
           <button class="col-menu" title="Column options" @click="menuBucket = bucket">
             <MoreVertical :size="14" />
           </button>
