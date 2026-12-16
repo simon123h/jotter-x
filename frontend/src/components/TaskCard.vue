@@ -7,6 +7,7 @@ const props = defineProps<{ task: Task }>()
 const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'dragstart', task: Task): void
+  (e: 'drop-on', task: Task): void
   (e: 'filter', token: string): void
 }>()
 
@@ -30,6 +31,8 @@ const checklistStats = computed(() => {
     :class="task.color ? `color-${task.color}` : ''"
     draggable="true"
     @dragstart="emit('dragstart', task)"
+    @dragover.prevent
+    @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
   >
     <div class="card-header">

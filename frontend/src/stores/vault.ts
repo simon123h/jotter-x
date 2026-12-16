@@ -75,6 +75,7 @@ export const useVaultStore = defineStore('vault', () => {
     const updated: Task = await res.json()
     const idx = tasks.value.findIndex((t) => t.id === taskId)
     if (idx !== -1) tasks.value[idx] = updated
+    tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
     return updated
   }
 

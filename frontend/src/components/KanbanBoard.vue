@@ -11,7 +11,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'move', task: Task, targetBucket: string): void
+  (e: 'move', task: Task, targetBucket: string, position?: number): void
   (e: 'reorder-buckets', buckets: string[]): void
   (e: 'add-bucket', name: string): void
   (e: 'rename-bucket', from: string, to: string): void
@@ -43,6 +43,17 @@ function submitNewBucket() {
   if (!name) return
   emit('add-bucket', name)
   newBucketName.value = ''
+}
+
+function onDropOnCard(targetTask: Task) {
+  const dragged = draggedTask.value
+  draggedTask.value = null
+  if (!dragged || dragged.id === targetTask.id) return
+  const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id)
+  const idx = colTasks.findIndex((t) => t.id === targetTask.id)
+  const prev = idx > 0 ? colTasks[idx - 1] : null
+  const newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500
+  emit('move', dragged, targetTask.status, newPos)
 }
 
 function onDrop(targetBucket: string) {
@@ -96,6 +107,7 @@ function onDrop(targetBucket: string) {
           :key="task.id"
           :task="task"
           @dragstart="draggedTask = $event"
+          @drop-on="onDropOnCard"
           @open="emit('open', $event)"
           @filter="emit('filter', $event)"
         />

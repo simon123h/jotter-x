@@ -87,9 +87,11 @@ const filteredTasks = computed(() => {
   )
 })
 
-async function handleMoveTask(task: Task, targetBucket: string) {
+async function handleMoveTask(task: Task, targetBucket: string, position?: number) {
   if (!activeProject.value) return
-  await store.updateTask(activeProject.value.id, task.id, { status: targetBucket })
+  const updates: Partial<Task> = { status: targetBucket }
+  if (position !== undefined) updates.position = position
+  await store.updateTask(activeProject.value.id, task.id, updates)
 }
 
 async function handleReorderBuckets(buckets: string[]) {
