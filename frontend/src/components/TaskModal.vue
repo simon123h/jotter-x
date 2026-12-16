@@ -231,7 +231,7 @@ function submit() {
   background: var(--theme-bg-card);
   color: var(--theme-text-main);
   border: 1px solid var(--theme-border);
-  width: min(760px, 94vw);
+  width: min(920px, 94vw);
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 12px;
