@@ -21,7 +21,7 @@ const MESSAGES = {
     filterPlaceholder: 'Filter (text, #tag, !priority) — press /',
     recent7d: 'Recent 7d',
     review7d: 'Review 7d',
-    planToday: 'Plan today',
+    planToday: 'Planned today',
     planOverdue: 'Overdue',
     selected: 'selected',
     column: 'Column',
