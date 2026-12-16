@@ -18,6 +18,8 @@ const isCreatingTask = ref(false)
 const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
 const sidebarOpen = ref(true)
+const draggedProjectId = ref<string | null>(null)
+const projectOrderVersion = ref(0)
 const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initial?: string } | null>(
   null,
 )
@@ -92,6 +94,35 @@ async function handleProjectPrompt(value: string) {
   } else if (projectPrompt.value.projectId) {
     await store.renameProject(projectPrompt.value.projectId, value)
   }
+}
+
+const orderedProjects = computed(() => {
+  void projectOrderVersion.value
+  const saved: string[] = JSON.parse(localStorage.getItem('my-notes-project-order') || '[]')
+  if (!saved.length) return store.projects
+  return [...store.projects].sort((a, b) => {
+    const ia = saved.indexOf(a.id)
+    const ib = saved.indexOf(b.id)
+    if (ia === -1 && ib === -1) return 0
+    if (ia === -1) return 1
+    if (ib === -1) return -1
+    return ia - ib
+  })
+})
+
+function onDropProject(targetId: string) {
+  const fromId = draggedProjectId.value
+  draggedProjectId.value = null
+  if (!fromId || fromId === targetId) return
+  const ids = orderedProjects.value.map((p) => p.id)
+  const fromIdx = ids.indexOf(fromId)
+  if (fromIdx === -1) return
+  ids.splice(fromIdx, 1)
+  const toIdx = ids.indexOf(targetId)
+  if (toIdx === -1) return
+  ids.splice(toIdx, 0, fromId)
+  localStorage.setItem('my-notes-project-order', JSON.stringify(ids))
+  projectOrderVersion.value++
 }
 
 const activeProject = computed(
@@ -203,10 +234,15 @@ function appendFilter(token: string) {
       <aside v-if="sidebarOpen" class="sidebar">
         <ul class="project-list">
           <li
-            v-for="p in store.projects"
+            v-for="p in orderedProjects"
             :key="p.id"
             :class="{ active: p.id === store.activeProjectId }"
-            title="Double-click to rename"
+            draggable="true"
+            title="Double-click to rename, drag to reorder"
+            @dragstart="draggedProjectId = p.id"
+            @dragover.prevent
+            @drop="onDropProject(p.id)"
+            @dragend="draggedProjectId = null"
             @click="openProject(p.id)"
             @dblclick="renameProject(p.id, p.title)"
           >
