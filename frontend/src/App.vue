@@ -23,6 +23,7 @@ const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initi
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(async () => {
+  await router.isReady()
   const paramId = route.params.projectId as string | undefined
   await store.loadProjects(paramId)
   if (store.activeProjectId && store.activeProjectId !== paramId) {
