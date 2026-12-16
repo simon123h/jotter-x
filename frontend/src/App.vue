@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useKeyboard } from './composables/useKeyboard'
 import BulkActionBar from './components/BulkActionBar.vue'
 import BulkColorModal from './components/BulkColorModal.vue'
+import BulkDateModal from './components/BulkDateModal.vue'
 import BulkPickModal from './components/BulkPickModal.vue'
 import BulkTagModal from './components/BulkTagModal.vue'
 import KanbanBoard from './components/KanbanBoard.vue'
@@ -27,6 +28,7 @@ const showShortcuts = ref(false)
 const showBulkTags = ref(false)
 const showBulkColor = ref(false)
 const bulkPickMode = ref<'column' | 'project' | 'priority' | null>(null)
+const bulkDateMode = ref<'due' | 'plan' | null>(null)
 const sidebarOpen = ref(true)
 const focusedTaskId = ref<string | null>(null)
 const selectedIds = ref<Set<string>>(new Set())
@@ -416,6 +418,13 @@ function toggleFilter(token: string) {
       "
     />
 
+    <BulkDateModal
+      v-if="bulkDateMode && targetIds.length > 0"
+      :title="bulkDateMode === 'due' ? 'Set Due Date' : 'Set Planned Date'"
+      @close="bulkDateMode = null"
+      @select="(date) => bulkUpdate(bulkDateMode === 'due' ? { due_date: date } : { planned_date: date })"
+    />
+
     <BulkActionBar
       v-if="selectedIds.size > 0 && activeProject"
       :count="selectedIds.size"
@@ -423,6 +432,8 @@ function toggleFilter(token: string) {
       @open-column="bulkPickMode = 'column'"
       @open-project="bulkPickMode = 'project'"
       @open-priority="bulkPickMode = 'priority'"
+      @open-due="bulkDateMode = 'due'"
+      @open-plan="bulkDateMode = 'plan'"
       @open-color="showBulkColor = true"
       @open-tags="showBulkTags = true"
       @delete="bulkDelete"
