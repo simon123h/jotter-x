@@ -22,6 +22,8 @@ const emit = defineEmits<{
 
 const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
+const dropTargetTaskId = ref<string | null>(null)
+const dropTargetBucket = ref<string | null>(null)
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
 const gridVersion = ref(0)
@@ -45,9 +47,16 @@ function submitNewBucket() {
   newBucketName.value = ''
 }
 
+function clearDrag() {
+  draggedTask.value = null
+  draggedBucket.value = null
+  dropTargetTaskId.value = null
+  dropTargetBucket.value = null
+}
+
 function onDropOnCard(targetTask: Task) {
   const dragged = draggedTask.value
-  draggedTask.value = null
+  clearDrag()
   if (!dragged || dragged.id === targetTask.id) return
   const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id)
   const idx = colTasks.findIndex((t) => t.id === targetTask.id)
@@ -69,8 +78,7 @@ function onDrop(targetBucket: string) {
   } else if (draggedTask.value && draggedTask.value.status !== targetBucket) {
     emit('move', draggedTask.value, targetBucket)
   }
-  draggedTask.value = null
-  draggedBucket.value = null
+  clearDrag()
 }
 </script>
 
@@ -80,8 +88,8 @@ function onDrop(targetBucket: string) {
       v-for="bucket in project.buckets"
       :key="bucket"
       class="column"
-      :class="`grid-${getGridCols(bucket)}`"
-      @dragover.prevent
+      :class="[`grid-${getGridCols(bucket)}`, { 'drop-col': dropTargetBucket === bucket }]"
+      @dragover.prevent="draggedTask && (dropTargetBucket = bucket)"
       @drop="onDrop(bucket)"
     >
       <header
@@ -106,7 +114,10 @@ function onDrop(targetBucket: string) {
           v-for="task in tasks.filter((t) => t.status === bucket)"
           :key="task.id"
           :task="task"
+          :is-drop-target="dropTargetTaskId === task.id && draggedTask?.id !== task.id"
           @dragstart="draggedTask = $event"
+          @dragenter="draggedTask && (dropTargetTaskId = $event.id)"
+          @dragend="clearDrag"
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
           @filter="emit('filter', $event)"
@@ -159,6 +170,10 @@ function onDrop(targetBucket: string) {
 .column.grid-3 {
   min-width: 560px;
   flex: 2;
+}
+.column.drop-col {
+  outline: 2px dashed var(--theme-primary);
+  outline-offset: -2px;
 }
 .column:last-child {
   border-right: none;

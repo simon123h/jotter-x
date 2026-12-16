@@ -3,10 +3,12 @@ import { computed } from 'vue'
 import { Calendar, CheckSquare } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
-const props = defineProps<{ task: Task }>()
+const props = defineProps<{ task: Task; isDropTarget?: boolean }>()
 const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'dragstart', task: Task): void
+  (e: 'dragenter', task: Task): void
+  (e: 'dragend'): void
   (e: 'drop-on', task: Task): void
   (e: 'filter', token: string): void
 }>()
@@ -28,9 +30,11 @@ const checklistStats = computed(() => {
 <template>
   <article
     class="card"
-    :class="task.color ? `color-${task.color}` : ''"
+    :class="[task.color ? `color-${task.color}` : '', { 'drop-target': isDropTarget }]"
     draggable="true"
     @dragstart="emit('dragstart', task)"
+    @dragenter.prevent="emit('dragenter', task)"
+    @dragend="emit('dragend')"
     @dragover.prevent
     @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
@@ -80,6 +84,9 @@ const checklistStats = computed(() => {
 .card:hover {
   border-color: #cbd5e1;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+.card.drop-target {
+  box-shadow: 0 -2px 0 0 var(--theme-primary);
 }
 .card.color-red {
   background: color-mix(in srgb, #ef4444 12%, var(--theme-bg-card));
