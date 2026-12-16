@@ -111,7 +111,10 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
             if meta.get("title"):
                 title = str(meta["title"])
             if isinstance(meta.get("buckets"), list) and meta["buckets"]:
-                buckets = [str(b) for b in meta["buckets"]]
+                buckets = [
+                    str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b)
+                    for b in meta["buckets"]
+                ]
         projects.append({"id": entry.name, "title": title, "buckets": buckets})
     return projects
 
