@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 
 const props = defineProps<{
   title: string
@@ -48,8 +49,8 @@ function onSubmit() {
       />
 
       <footer class="modal-footer">
-        <button type="button" class="btn-secondary" @click="emit('close')">Cancel</button>
-        <button type="submit" class="btn-primary">Save</button>
+        <button type="button" class="btn-secondary" @click="emit('close')">{{ t.cancel }}</button>
+        <button type="submit" class="btn-primary">{{ t.save }}</button>
       </footer>
     </form>
   </div>

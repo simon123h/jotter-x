@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Eye, EyeOff, MoreVertical, Plus } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 import { useVaultStore, type Project, type Task } from '../stores/vault'
 import ColumnModal from './ColumnModal.vue'
 import TaskCard from './TaskCard.vue'
@@ -281,8 +282,8 @@ function onDrop(targetBucket: string) {
 
     <div class="board-end">
       <form class="add-column" @submit.prevent="submitNewBucket">
-        <input v-model="newBucketName" type="text" placeholder="Add column..." />
-        <button type="submit" title="Add column">
+        <input v-model="newBucketName" type="text" :placeholder="t.addColumn" />
+        <button type="submit" :title="t.addColumn">
           <Plus :size="15" />
         </button>
       </form>
@@ -290,11 +291,11 @@ function onDrop(targetBucket: string) {
       <div v-if="hasDone || hasArchive" class="visibility-toggles">
         <button v-if="hasDone" type="button" class="toggle-btn" @click="store.toggleHiddenColumn('done')">
           <component :is="store.showDone ? EyeOff : Eye" :size="14" />
-          {{ store.showDone ? 'Hide done' : 'Show done' }}
+          {{ store.showDone ? t.hideDone : t.showDone }}
         </button>
         <button v-if="hasArchive" type="button" class="toggle-btn" @click="store.toggleHiddenColumn('archive')">
           <component :is="store.showArchive ? EyeOff : Eye" :size="14" />
-          {{ store.showArchive ? 'Hide archive' : 'Show archive' }}
+          {{ store.showArchive ? t.hideArchive : t.showArchive }}
         </button>
       </div>
     </div>
