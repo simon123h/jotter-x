@@ -208,7 +208,7 @@ function onDrop(targetBucket: string) {
           :task="task"
           :is-ghost="task._ghost"
           :is-dragging="draggedTask?.id === task.id && !task._ghost"
-          @dragstart="draggedTask = $event"
+          @dragstart="draggedTask = $event; dropTargetBucket = col.name; dropTargetTaskId = $event.id; dropTaskAfter = false"
           @dragover-card="(t, after) => { if (draggedTask && !task._ghost) { dropTargetTaskId = t.id; dropTaskAfter = after } }"
           @dragend="clearDrag"
           @drop-on="onDropOnCard"
