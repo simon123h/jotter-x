@@ -51,8 +51,8 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('due:week') }"
-        @click="emit('toggle-filter', 'due:week')"
+        :class="{ active: filterText.split(/\s+/).includes('due:7d') }"
+        @click="emit('toggle-filter', 'due:7d')"
       >
         {{ t.dueToday }}
       </button>
