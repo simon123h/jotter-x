@@ -11,6 +11,7 @@ const emit = defineEmits<{
   (e: 'dragend'): void
   (e: 'drop-on', task: Task): void
   (e: 'toggle-done', task: Task): void
+  (e: 'toggle-subtask', task: Task, lineIdx: number): void
   (e: 'filter', token: string): void
 }>()
 
@@ -19,6 +20,17 @@ function onDragOver(e: DragEvent) {
   const rect = el.getBoundingClientRect()
   emit('dragover-card', props.task, e.clientY >= rect.top + rect.height / 2)
 }
+
+const topLevelChecklist = computed(() =>
+  props.task.body
+    .split('\n')
+    .map((line, idx) => {
+      const m = line.match(/^- \[([ xX])\] (.*)$/)
+      if (!m) return null
+      return { idx, checked: m[1].toLowerCase() === 'x', text: m[2] }
+    })
+    .filter((x): x is { idx: number; checked: boolean; text: string } => x !== null),
+)
 
 const checklistStats = computed(() => {
   const lines = props.task.body.split('\n')
@@ -56,6 +68,17 @@ const checklistStats = computed(() => {
     </button>
 
     <div class="card-title" :class="{ done: task.status === 'done' }">{{ task.title }}</div>
+
+    <div v-if="topLevelChecklist.length" class="card-checklist" @click.stop>
+      <label v-for="item in topLevelChecklist" :key="item.idx" class="sub-item">
+        <input
+          type="checkbox"
+          :checked="item.checked"
+          @change="emit('toggle-subtask', task, item.idx)"
+        />
+        <span :class="{ done: item.checked }">{{ item.text }}</span>
+      </label>
+    </div>
 
     <div v-if="task.priority !== 'none' || task.due_date || checklistStats || task.tags.length" class="card-meta">
       <span
@@ -171,6 +194,27 @@ const checklistStats = computed(() => {
 .card-title.done {
   text-decoration: line-through;
   color: var(--theme-text-muted);
+}
+.card-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.45rem;
+}
+.sub-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+.sub-item input {
+  margin-top: 2px;
+}
+.sub-item .done {
+  text-decoration: line-through;
+  opacity: 0.7;
 }
 .priority {
   font-size: 0.7rem;

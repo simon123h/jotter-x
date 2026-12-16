@@ -133,6 +133,17 @@ async function handleToggleDone(task: Task) {
   await store.updateTask(activeProject.value.id, task.id, { status: target })
 }
 
+async function handleToggleSubtask(task: Task, lineIdx: number) {
+  if (!activeProject.value) return
+  const lines = task.body.split('\n')
+  const line = lines[lineIdx]
+  if (!line) return
+  lines[lineIdx] = line.replace(/^(- )\[([ xX])\]/, (_m, prefix, state) =>
+    state.toLowerCase() === 'x' ? `${prefix}[ ]` : `${prefix}[x]`,
+  )
+  await store.updateTask(activeProject.value.id, task.id, { body: lines.join('\n') })
+}
+
 async function handleSaveTask(updates: Partial<Task>) {
   if (!activeProject.value) return
   if (isCreatingTask.value) {
@@ -227,6 +238,7 @@ function appendFilter(token: string) {
           @open="selectedTask = $event"
           @add-task="openCreateModal($event)"
           @toggle-done="handleToggleDone"
+          @toggle-subtask="handleToggleSubtask"
           @filter="appendFilter"
         />
       </main>
