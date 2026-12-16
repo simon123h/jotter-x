@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { GripVertical, Plus, X } from 'lucide-vue-next'
+import { GripVertical, MoreVertical, Plus } from 'lucide-vue-next'
 import type { Project, Task } from '../stores/vault'
+import ColumnModal from './ColumnModal.vue'
 import TaskCard from './TaskCard.vue'
 
 const props = defineProps<{
@@ -21,21 +22,7 @@ const emit = defineEmits<{
 const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
 const newBucketName = ref('')
-const editingBucket = ref<string | null>(null)
-const editingName = ref('')
-
-function startRename(bucket: string) {
-  editingBucket.value = bucket
-  editingName.value = bucket
-}
-
-function commitRename(bucket: string) {
-  const next = editingName.value.trim()
-  editingBucket.value = null
-  if (next && next !== bucket) {
-    emit('rename-bucket', bucket, next)
-  }
-}
+const menuBucket = ref<string | null>(null)
 
 function submitNewBucket() {
   const name = newBucketName.value.trim()
@@ -78,28 +65,12 @@ function onDrop(targetBucket: string) {
       >
         <div class="column-title">
           <GripVertical :size="14" class="grip" />
-          <input
-            v-if="editingBucket === bucket"
-            v-model="editingName"
-            class="rename-input"
-            autofocus
-            @blur="commitRename(bucket)"
-            @keydown.enter="commitRename(bucket)"
-            @keydown.esc="editingBucket = null"
-          />
-          <h3 v-else title="Double-click to rename" @dblclick="startRename(bucket)">
-            {{ bucket }}
-          </h3>
+          <h3>{{ bucket }}</h3>
         </div>
         <div class="column-actions">
           <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
-          <button
-            v-if="project.buckets.length > 1"
-            class="col-remove"
-            title="Remove column"
-            @click="emit('remove-bucket', bucket)"
-          >
-            <X :size="13" />
+          <button class="col-menu" title="Column options" @click="menuBucket = bucket">
+            <MoreVertical :size="14" />
           </button>
         </div>
       </header>
@@ -121,6 +92,15 @@ function onDrop(targetBucket: string) {
         <Plus :size="15" />
       </button>
     </form>
+
+    <ColumnModal
+      v-if="menuBucket"
+      :bucket="menuBucket"
+      :can-delete="project.buckets.length > 1"
+      @close="menuBucket = null"
+      @rename="(next) => emit('rename-bucket', menuBucket!, next)"
+      @delete="emit('remove-bucket', menuBucket!)"
+    />
   </div>
 </template>
 
@@ -212,27 +192,18 @@ function onDrop(targetBucket: string) {
   align-items: center;
   gap: 0.3rem;
 }
-.col-remove {
+.col-menu {
   background: transparent;
   border: none;
   color: var(--theme-text-muted);
   cursor: pointer;
-  padding: 0.1rem;
+  padding: 0.15rem;
   display: inline-flex;
-  opacity: 0.6;
-}
-.col-remove:hover {
-  opacity: 1;
-}
-.rename-input {
-  font-size: 0.85rem;
-  font-weight: 600;
-  padding: 0.15rem 0.35rem;
-  border: 1px solid var(--theme-primary);
   border-radius: 4px;
+}
+.col-menu:hover {
   background: var(--theme-bg-card);
-  color: var(--theme-text-input);
-  width: 120px;
+  color: var(--theme-text-main);
 }
 .add-column {
   min-width: 200px;

@@ -1,0 +1,158 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { Trash2, X } from 'lucide-vue-next'
+
+const props = defineProps<{
+  bucket: string
+  canDelete: boolean
+}>()
+
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'rename', newName: string): void
+  (e: 'delete'): void
+}>()
+
+const name = ref(props.bucket)
+const inputRef = ref<HTMLInputElement | null>(null)
+
+onMounted(() => {
+  inputRef.value?.focus()
+  inputRef.value?.select()
+})
+
+function submit() {
+  const trimmed = name.value.trim()
+  if (trimmed && trimmed !== props.bucket) {
+    emit('rename', trimmed)
+  }
+  emit('close')
+}
+</script>
+
+<template>
+  <div class="backdrop" @click.self="emit('close')">
+    <form class="modal" @submit.prevent="submit">
+      <header class="modal-header">
+        <h3>Column Settings</h3>
+        <button type="button" class="icon-btn" title="Close" @click="emit('close')">
+          <X :size="18" />
+        </button>
+      </header>
+
+      <label>
+        Column name
+        <input
+          ref="inputRef"
+          v-model="name"
+          type="text"
+          @keydown.esc="emit('close')"
+        />
+      </label>
+
+      <footer class="modal-footer">
+        <button
+          v-if="canDelete"
+          type="button"
+          class="btn-danger"
+          @click="emit('delete'); emit('close')"
+        >
+          <Trash2 :size="15" /> Delete
+        </button>
+        <span v-else />
+        <div class="actions">
+          <button type="button" class="btn-secondary" @click="emit('close')">Cancel</button>
+          <button type="submit" class="btn-primary">Save</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+}
+.modal {
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
+  border: 1px solid var(--theme-border);
+  width: min(380px, 92vw);
+  border-radius: 12px;
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.icon-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--theme-text-muted);
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--theme-text-muted);
+  font-weight: 500;
+}
+input {
+  font-family: inherit;
+  font-size: 0.92rem;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-base);
+  color: var(--theme-text-input);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+}
+.modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+button {
+  border-radius: 6px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+.btn-primary {
+  background: var(--theme-primary);
+  color: #fff;
+}
+.btn-secondary {
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  border-color: var(--theme-border);
+}
+.btn-danger {
+  background: #fef2f2;
+  color: #dc2626;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+</style>
