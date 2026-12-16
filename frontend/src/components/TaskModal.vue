@@ -14,6 +14,17 @@ const emit = defineEmits<{
   (e: 'delete'): void
 }>()
 
+const COLORS = [
+  { id: '', label: 'None', hex: 'transparent' },
+  { id: 'red', label: 'Red', hex: '#ef4444' },
+  { id: 'orange', label: 'Orange', hex: '#f97316' },
+  { id: 'yellow', label: 'Yellow', hex: '#eab308' },
+  { id: 'green', label: 'Green', hex: '#22c55e' },
+  { id: 'blue', label: 'Blue', hex: '#3b82f6' },
+  { id: 'purple', label: 'Purple', hex: '#a855f7' },
+  { id: 'pink', label: 'Pink', hex: '#ec4899' },
+]
+
 const titleInputRef = ref<HTMLInputElement | null>(null)
 const title = ref(props.task?.title ?? '')
 const status = ref(props.task?.status ?? props.buckets[0] ?? 'todo')
@@ -112,16 +123,18 @@ function submit() {
         </label>
         <label>
           Color
-          <select v-model="color">
-            <option value="">none</option>
-            <option value="red">red</option>
-            <option value="orange">orange</option>
-            <option value="yellow">yellow</option>
-            <option value="green">green</option>
-            <option value="blue">blue</option>
-            <option value="purple">purple</option>
-            <option value="pink">pink</option>
-          </select>
+          <div class="color-row">
+            <button
+              v-for="c in COLORS"
+              :key="c.id || 'none'"
+              type="button"
+              class="color-dot"
+              :class="{ active: color === c.id, none: !c.id }"
+              :style="c.id ? { background: c.hex } : undefined"
+              :title="c.label"
+              @click="color = c.id"
+            />
+          </div>
         </label>
         <label>
           Due date
@@ -296,5 +309,26 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
+}
+.color-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0;
+}
+.color-dot {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+.color-dot.none {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+.color-dot.active {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
 }
 </style>
