@@ -47,6 +47,22 @@ function submitNewBucket() {
   newBucketName.value = ''
 }
 
+function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
+  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => t.status === bucket)
+  const dragged = draggedTask.value
+  if (!dragged || dropTargetBucket.value !== bucket) return list
+
+  const ghost: Task & { _ghost?: boolean } = { ...dragged, id: `__ghost_${dragged.id}`, _ghost: true }
+  if (dropTargetTaskId.value) {
+    const idx = list.findIndex((t) => t.id === dropTargetTaskId.value)
+    if (idx !== -1) {
+      const next = [...list]
+      next.splice(idx, 0, ghost)
+      return next
+    }
+  }
+  return dragged.status === bucket ? list : [...list, ghost]
+}
 function clearDrag() {
   draggedTask.value = null
   draggedBucket.value = null
@@ -88,7 +104,7 @@ function onDrop(targetBucket: string) {
       v-for="bucket in project.buckets"
       :key="bucket"
       class="column"
-      :class="[`grid-${getGridCols(bucket)}`, { 'drop-col': dropTargetBucket === bucket }]"
+      :class="`grid-${getGridCols(bucket)}`"
       @dragover.prevent="draggedTask && (dropTargetBucket = bucket)"
       @drop="onDrop(bucket)"
     >
@@ -111,12 +127,12 @@ function onDrop(targetBucket: string) {
 
       <div class="cards" :style="{ gridTemplateColumns: `repeat(${getGridCols(bucket)}, minmax(0, 1fr))` }">
         <TaskCard
-          v-for="task in tasks.filter((t) => t.status === bucket)"
+          v-for="task in displayedTasks(bucket)"
           :key="task.id"
           :task="task"
-          :is-drop-target="dropTargetTaskId === task.id && draggedTask?.id !== task.id"
+          :is-ghost="task._ghost"
           @dragstart="draggedTask = $event"
-          @dragenter="draggedTask && (dropTargetTaskId = $event.id)"
+          @dragenter="draggedTask && !task._ghost && (dropTargetTaskId = $event.id)"
           @dragend="clearDrag"
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
@@ -170,10 +186,6 @@ function onDrop(targetBucket: string) {
 .column.grid-3 {
   min-width: 560px;
   flex: 2;
-}
-.column.drop-col {
-  outline: 2px dashed var(--theme-primary);
-  outline-offset: -2px;
 }
 .column:last-child {
   border-right: none;
