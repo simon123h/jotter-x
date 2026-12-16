@@ -96,7 +96,7 @@ function submit() {
 
 <template>
   <div class="backdrop" @click.self="emit('close')">
-    <div class="modal">
+    <div class="modal" @keydown.ctrl.enter="submit" @keydown.meta.enter="submit">
       <header class="modal-header">
         <input ref="titleInputRef" v-model="title" class="title-input" placeholder="Task title" />
         <button class="icon-btn" title="Close" @click="emit('close')">
