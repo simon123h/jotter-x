@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, Check, Columns3, Folder, Tag, Trash2, X } from 'lucide-vue-next'
+import { Archive, Check, Columns3, Flag, Folder, Tag, Trash2, X } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 defineProps<{
@@ -10,6 +10,7 @@ const emit = defineEmits<{
   (e: 'update', updates: Partial<Task>): void
   (e: 'open-column'): void
   (e: 'open-project'): void
+  (e: 'open-priority'): void
   (e: 'open-color'): void
   (e: 'open-tags'): void
   (e: 'delete'): void
@@ -24,25 +25,12 @@ const emit = defineEmits<{
     <button type="button" class="bulk-btn" title="Move to column (m)" @click="emit('open-column')">
       <Columns3 :size="14" /> Column <kbd>m</kbd>
     </button>
-    <button type="button" class="bulk-btn" title="Move to project (p)" @click="emit('open-project')">
-      <Folder :size="14" /> Project <kbd>p</kbd>
+    <button type="button" class="bulk-btn" title="Move to project (Shift+P)" @click="emit('open-project')">
+      <Folder :size="14" /> Project <kbd>⇧P</kbd>
     </button>
-    <select
-      @change="
-        (e) => {
-          const v = (e.target as HTMLSelectElement).value
-          if (v) emit('update', { priority: v })
-          ;(e.target as HTMLSelectElement).value = ''
-        }
-      "
-    >
-      <option value="">Priority...</option>
-      <option value="none">none (0)</option>
-      <option value="low">low (1)</option>
-      <option value="medium">medium (2)</option>
-      <option value="high">high (3)</option>
-      <option value="urgent">urgent (4)</option>
-    </select>
+    <button type="button" class="bulk-btn" title="Set priority (p)" @click="emit('open-priority')">
+      <Flag :size="14" /> Priority <kbd>p</kbd>
+    </button>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
       Color <kbd>c</kbd>
     </button>
