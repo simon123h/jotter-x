@@ -5,7 +5,7 @@
 
 ## Context
 
-`my-notes` needs to manage a Jotter-compatible Markdown vault with a minimal dependency footprint, easy auditability, and Node.js 20 compatibility.
+`my-tasks` needs to manage a Jotter-compatible Markdown vault with a minimal dependency footprint, easy auditability, and Node.js 20 compatibility.
 
 ## Decision
 

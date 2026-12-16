@@ -1,4 +1,4 @@
-# my-notes Specification
+# my-tasks Specification
 
 ## 1. Goal
 

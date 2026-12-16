@@ -1,4 +1,4 @@
-# my-notes
+# my-tasks
 
 A minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
 

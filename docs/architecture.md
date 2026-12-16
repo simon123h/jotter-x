@@ -1,10 +1,10 @@
-# Architecture (`my-notes`)
+# Architecture (`my-tasks`)
 
 This document follows the **arc42** template.
 
 ## 1. Introduction and Goals
 
-`my-notes` is a minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
+`my-tasks` is a minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
 
 - **Quality Goals:**
   - **Simplicity:** Minimal dependency footprint and small, auditable codebase.
