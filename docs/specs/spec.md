@@ -6,8 +6,10 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 
 ## 2. Tech Stack & Constraints
 
-- **Backend:** Python 3.10+ (lightweight HTTP server, e.g. FastAPI or standard library + PyYAML).
+- **Backend:** Python 3.10+ using stdlib `http.server` (`ThreadingHTTPServer`) + `pyyaml` (no web framework).
 - **Frontend:** Vue 3 (Composition API) + TypeScript + Vite.
+  - **Runtime dependencies:** `vue`, `pinia`, `vue-router`, `lucide-vue-next`, `@vueuse/core`.
+  - **Dev dependencies:** `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `vitest`, `@vue/test-utils`.
 - **Node.js:** Must be compatible with **Node 20** (no Node 22+-only APIs or Vite/tooling versions that drop Node 20).
 - **Storage:** Direct filesystem reads/writes to the configured vault directory. No SQLite index (`tasks.db`), no background file watchers.
 
