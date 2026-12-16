@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Eye, EyeOff, GripVertical, MoreVertical, Plus } from 'lucide-vue-next'
+import { Eye, EyeOff, MoreVertical, Plus } from 'lucide-vue-next'
 import { useVaultStore, type Project, type Task } from '../stores/vault'
 import ColumnModal from './ColumnModal.vue'
 import TaskCard from './TaskCard.vue'
@@ -244,7 +244,6 @@ function onDrop(targetBucket: string) {
         @dragend="clearDrag"
       >
         <div class="column-title">
-          <GripVertical :size="14" class="grip" />
           <h3>{{ col.name }}</h3>
         </div>
         <div class="column-actions">
