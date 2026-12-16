@@ -24,6 +24,7 @@ const emit = defineEmits<{
   (e: 'add-task', bucket: string): void
   (e: 'toggle-done', task: Task): void
   (e: 'toggle-subtask', task: Task, lineIdx: number): void
+  (e: 'select-many', ids: string[]): void
   (e: 'filter', token: string): void
 }>()
 
@@ -34,6 +35,54 @@ const dropTaskAfter = ref(false)
 const dropTargetBucket = ref<string | null>(null)
 const dropTargetColBucket = ref<string | null>(null)
 const dropColAfter = ref(false)
+const marqueeStart = ref<{ x: number; y: number } | null>(null)
+const marqueeEnd = ref<{ x: number; y: number } | null>(null)
+
+const marqueeStyle = computed(() => {
+  if (!marqueeStart.value || !marqueeEnd.value) return null
+  const left = Math.min(marqueeStart.value.x, marqueeEnd.value.x)
+  const top = Math.min(marqueeStart.value.y, marqueeEnd.value.y)
+  const width = Math.abs(marqueeEnd.value.x - marqueeStart.value.x)
+  const height = Math.abs(marqueeEnd.value.y - marqueeStart.value.y)
+  return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }
+})
+
+function onBoardMouseDown(e: MouseEvent) {
+  if (e.button !== 0) return
+  const target = e.target as HTMLElement
+  if (target.closest('.card, .column-header, button, input, select')) return
+  marqueeStart.value = { x: e.clientX, y: e.clientY }
+  marqueeEnd.value = { x: e.clientX, y: e.clientY }
+
+  const onMove = (ev: MouseEvent) => {
+    marqueeEnd.value = { x: ev.clientX, y: ev.clientY }
+    if (!marqueeStart.value) return
+    const l = Math.min(marqueeStart.value.x, ev.clientX)
+    const r = Math.max(marqueeStart.value.x, ev.clientX)
+    const t = Math.min(marqueeStart.value.y, ev.clientY)
+    const b = Math.max(marqueeStart.value.y, ev.clientY)
+    if (r - l < 4 && b - t < 4) return
+    const ids: string[] = []
+    document.querySelectorAll<HTMLElement>('.card[data-task-id]').forEach((el) => {
+      const rect = el.getBoundingClientRect()
+      if (rect.right >= l && rect.left <= r && rect.bottom >= t && rect.top <= b) {
+        const id = el.dataset.taskId
+        if (id) ids.push(id)
+      }
+    })
+    emit('select-many', ids)
+  }
+
+  const onUp = () => {
+    marqueeStart.value = null
+    marqueeEnd.value = null
+    window.removeEventListener('mousemove', onMove)
+    window.removeEventListener('mouseup', onUp)
+  }
+
+  window.addEventListener('mousemove', onMove)
+  window.addEventListener('mouseup', onUp)
+}
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
 const gridVersion = ref(0)
@@ -173,7 +222,12 @@ function onDrop(targetBucket: string) {
 </script>
 
 <template>
-  <div class="board" @dragover.prevent @drop="onDrop(dropTargetColBucket || '')">
+  <div
+    class="board"
+    @mousedown="onBoardMouseDown"
+    @dragover.prevent
+    @drop="onDrop(dropTargetColBucket || '')"
+  >
     <section
       v-for="col in displayedBuckets"
       :key="col.name"
@@ -254,6 +308,8 @@ function onDrop(targetBucket: string) {
       @set-grid="(cols) => setGridCols(menuBucket!, cols)"
       @delete="emit('remove-bucket', menuBucket!)"
     />
+
+    <div v-if="marqueeStyle" class="marquee" :style="marqueeStyle" />
   </div>
 </template>
 
@@ -285,6 +341,13 @@ function onDrop(targetBucket: string) {
 .column.ghost {
   opacity: 0.5;
   pointer-events: none;
+}
+.marquee {
+  position: fixed;
+  border: 1px solid var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 15%, transparent);
+  pointer-events: none;
+  z-index: 60;
 }
 .column:last-child {
   border-right: none;

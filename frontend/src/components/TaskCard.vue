@@ -55,6 +55,7 @@ const checklistStats = computed(() => {
 <template>
   <article
     class="card"
+    :data-task-id="isGhost ? undefined : task.id"
     :class="[
       task.color ? `color-${task.color}` : '',
       { ghost: isGhost, dragging: isDragging, focused: isFocused, selected: isSelected },

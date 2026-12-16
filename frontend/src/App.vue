@@ -401,6 +401,7 @@ function appendFilter(token: string) {
           @add-task="openCreateModal($event)"
           @toggle-done="handleToggleDone"
           @toggle-subtask="handleToggleSubtask"
+          @select-many="(ids) => (selectedIds = new Set(ids))"
           @filter="appendFilter"
         />
       </main>
