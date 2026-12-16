@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
-import { Folder, Plus, Search, Settings } from 'lucide-vue-next'
+import { Folder, Menu, Plus, Search, Settings } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
 import SettingsModal from './components/SettingsModal.vue'
 import TaskModal from './components/TaskModal.vue'
@@ -13,6 +13,7 @@ const newProjectTitle = ref('')
 const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
 const showSettings = ref(false)
+const sidebarOpen = ref(true)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(() => {
@@ -104,7 +105,7 @@ async function handleDeleteTask() {
 
 <template>
   <div class="layout">
-    <aside class="sidebar">
+    <aside v-if="sidebarOpen" class="sidebar">
       <div class="brand-row">
         <span class="brand">my-notes</span>
         <button class="settings-btn" title="Settings" @click="showSettings = true">
@@ -133,6 +134,9 @@ async function handleDeleteTask() {
     <main class="board-area">
       <header class="topbar">
         <div class="topbar-left">
+          <button class="menu-btn" title="Toggle sidebar" @click="sidebarOpen = !sidebarOpen">
+            <Menu :size="18" />
+          </button>
           <h2>{{ activeProject?.title ?? 'Create or select a project' }}</h2>
           <div class="search-box">
             <Search :size="15" class="search-icon" />
@@ -287,7 +291,19 @@ async function handleDeleteTask() {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--theme-text-muted);
+  padding: 0.25rem;
+  border-radius: 6px;
+  display: inline-flex;
+}
+.menu-btn:hover {
+  background: var(--theme-bg-column);
 }
 .add-task-btn {
   display: inline-flex;
