@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { onKeyStroke } from '@vueuse/core'
+import { useKeyboard } from './composables/useKeyboard'
 import BulkActionBar from './components/BulkActionBar.vue'
 import BulkColorModal from './components/BulkColorModal.vue'
 import BulkPickModal from './components/BulkPickModal.vue'
@@ -60,49 +60,10 @@ function openProject(projectId: string) {
   router.push({ name: 'project', params: { projectId } })
 }
 
-function isTypingInInput(e: KeyboardEvent) {
-  const tag = (e.target as HTMLElement | null)?.tagName
-  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
-}
-
 function openCreateModal(bucket?: string) {
   createBucket.value = bucket
   isCreatingTask.value = true
 }
-
-onKeyStroke('q', (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !activeProject.value) return
-  e.preventDefault()
-  openCreateModal()
-})
-
-onKeyStroke('/', (e) => {
-  if (isTypingInInput(e) || selectedTask.value) return
-  e.preventDefault()
-  topBarRef.value?.focusSearch()
-})
-
-onKeyStroke('?', (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
-  e.preventDefault()
-  showShortcuts.value = !showShortcuts.value
-})
-
-onKeyStroke('Escape', () => {
-  if (selectedTask.value || isCreatingTask.value || showSettings.value || showShortcuts.value || projectPrompt.value) {
-    selectedTask.value = null
-    isCreatingTask.value = false
-    showSettings.value = false
-    showShortcuts.value = false
-    projectPrompt.value = null
-  } else if (selectedIds.value.size > 0) {
-    selectedIds.value = new Set()
-  } else if (focusedTaskId.value) {
-    focusedTaskId.value = null
-  } else if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur()
-  }
-})
 
 function visibleColumnBuckets(): string[] {
   if (!activeProject.value) return []
@@ -113,72 +74,6 @@ function visibleColumnBuckets(): string[] {
     return true
   })
 }
-
-function moveFocus(dir: 'up' | 'down' | 'left' | 'right') {
-  const buckets = visibleColumnBuckets()
-  if (!buckets.length) return
-  const current = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
-  if (!current) {
-    const first = filteredTasks.value.find((t) => buckets.includes(t.status))
-    if (first) focusedTaskId.value = first.id
-    return
-  }
-  if (dir === 'up' || dir === 'down') {
-    const col = filteredTasks.value.filter((t) => t.status === current.status)
-    const idx = col.findIndex((t) => t.id === current.id)
-    const nextIdx = dir === 'down' ? Math.min(col.length - 1, idx + 1) : Math.max(0, idx - 1)
-    if (col[nextIdx]) focusedTaskId.value = col[nextIdx].id
-  } else {
-    const bIdx = buckets.indexOf(current.status)
-    const step = dir === 'right' ? 1 : -1
-    for (let i = bIdx + step; i >= 0 && i < buckets.length; i += step) {
-      const col = filteredTasks.value.filter((t) => t.status === buckets[i])
-      if (col.length) {
-        focusedTaskId.value = col[0].id
-        break
-      }
-    }
-  }
-}
-
-onKeyStroke(['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'], (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
-  e.preventDefault()
-  const map = { ArrowDown: 'down', ArrowUp: 'up', ArrowLeft: 'left', ArrowRight: 'right' } as const
-  moveFocus(map[e.key as keyof typeof map])
-})
-
-onKeyStroke(' ', (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !focusedTaskId.value) return
-  e.preventDefault()
-  const next = new Set(selectedIds.value)
-  if (next.has(focusedTaskId.value)) next.delete(focusedTaskId.value)
-  else next.add(focusedTaskId.value)
-  selectedIds.value = next
-})
-
-onKeyStroke(['Enter', 'e'], (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !focusedTaskId.value) return
-  const target = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
-  if (target) {
-    e.preventDefault()
-    selectedTask.value = target
-  }
-})
-
-onKeyStroke('V', (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
-  if (selectedIds.value.size > 0) {
-    e.preventDefault()
-    bulkUpdate({ status: 'done' })
-    return
-  }
-  const target = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
-  if (target) {
-    e.preventDefault()
-    handleToggleDone(target)
-  }
-})
 
 const targetIds = computed(() => {
   if (selectedIds.value.size > 0) return [...selectedIds.value]
@@ -240,29 +135,41 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
 
-onKeyStroke(['t', 'c', 'm', 'p', 'P', 'A', '0', '1', '2', '3', '4'], (e) => {
-  if (
-    isTypingInInput(e) ||
-    selectedTask.value ||
-    isCreatingTask.value ||
-    showBulkTags.value ||
-    showBulkColor.value ||
-    bulkPickMode.value ||
-    targetIds.value.length === 0
-  )
-    return
-  e.preventDefault()
-  if (e.key === 't') showBulkTags.value = true
-  else if (e.key === 'c') showBulkColor.value = true
-  else if (e.key === 'm') bulkPickMode.value = 'column'
-  else if (e.key === 'p') bulkPickMode.value = 'priority'
-  else if (e.key === 'P') bulkPickMode.value = 'project'
-  else if (e.key === 'A') bulkUpdate({ status: 'archive' })
-  else if (e.key === '0') bulkUpdate({ priority: 'none' })
-  else if (e.key === '1') bulkUpdate({ priority: 'low' })
-  else if (e.key === '2') bulkUpdate({ priority: 'medium' })
-  else if (e.key === '3') bulkUpdate({ priority: 'high' })
-  else if (e.key === '4') bulkUpdate({ priority: 'urgent' })
+useKeyboard({
+  hasProject: () => !!activeProject.value,
+  isModalOpen: () => !!(selectedTask.value || isCreatingTask.value || showSettings.value || showShortcuts.value || projectPrompt.value),
+  isBulkModalOpen: () => !!(showBulkTags.value || showBulkColor.value || bulkPickMode.value),
+  visibleBuckets: visibleColumnBuckets,
+  filteredTasks: () => filteredTasks.value,
+  focusedTaskId,
+  selectedIds,
+  targetIds,
+  onQuickAdd: () => openCreateModal(),
+  onFocusSearch: () => topBarRef.value?.focusSearch(),
+  onToggleShortcuts: () => {
+    showShortcuts.value = !showShortcuts.value
+  },
+  onCloseModals: () => {
+    selectedTask.value = null
+    isCreatingTask.value = false
+    showSettings.value = false
+    showShortcuts.value = false
+    projectPrompt.value = null
+  },
+  onOpenTask: (task) => {
+    selectedTask.value = task
+  },
+  onToggleDone: handleToggleDone,
+  onBulkUpdate: bulkUpdate,
+  onOpenBulkTags: () => {
+    showBulkTags.value = true
+  },
+  onOpenBulkColor: () => {
+    showBulkColor.value = true
+  },
+  onOpenBulkPick: (mode) => {
+    bulkPickMode.value = mode
+  },
 })
 
 async function handleProjectPrompt(value: string) {
