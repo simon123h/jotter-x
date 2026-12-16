@@ -62,10 +62,10 @@ const emit = defineEmits<{
       <option value="urgent">urgent (4)</option>
     </select>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
-      Color
+      Color <kbd>c</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Edit tags (t)" @click="emit('open-tags')">
-      <Tag :size="14" /> Tag
+      <Tag :size="14" /> Tag <kbd>t</kbd>
     </button>
     <button
       type="button"
@@ -73,7 +73,7 @@ const emit = defineEmits<{
       title="Mark done (Shift+V)"
       @click="emit('update', { status: 'done' })"
     >
-      <Check :size="14" /> Done
+      <Check :size="14" /> Done <kbd>⇧V</kbd>
     </button>
     <button
       type="button"
@@ -81,10 +81,10 @@ const emit = defineEmits<{
       title="Archive (Shift+A)"
       @click="emit('update', { status: 'archive' })"
     >
-      <Archive :size="14" /> Archive
+      <Archive :size="14" /> Archive <kbd>⇧A</kbd>
     </button>
     <button type="button" class="bulk-btn danger" title="Delete (Del)" @click="emit('delete')">
-      <Trash2 :size="14" /> Delete
+      <Trash2 :size="14" /> Delete <kbd>Del</kbd>
     </button>
     <button type="button" class="bulk-clear" title="Clear selection (Esc)" @click="emit('clear')">
       <X :size="15" />
@@ -149,5 +149,11 @@ const emit = defineEmits<{
   cursor: pointer;
   display: inline-flex;
   padding: 0.2rem;
+}
+kbd {
+  font-family: inherit;
+  font-size: 0.7rem;
+  opacity: 0.7;
+  margin-left: 0.1rem;
 }
 </style>
