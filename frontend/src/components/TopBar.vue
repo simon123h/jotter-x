@@ -1,0 +1,114 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Menu, Plus, Search } from 'lucide-vue-next'
+
+defineProps<{
+  projectTitle: string
+  hasProject: boolean
+  filterText: string
+}>()
+
+const emit = defineEmits<{
+  (e: 'toggle-sidebar'): void
+  (e: 'update:filterText', value: string): void
+  (e: 'add-task'): void
+}>()
+
+const searchInputRef = ref<HTMLInputElement | null>(null)
+defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
+</script>
+
+<template>
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" title="Toggle sidebar" @click="emit('toggle-sidebar')">
+        <Menu :size="18" />
+      </button>
+      <h2>{{ projectTitle }}</h2>
+      <div class="search-box">
+        <Search :size="15" class="search-icon" />
+        <input
+          ref="searchInputRef"
+          :value="filterText"
+          type="search"
+          placeholder="Filter (text, #tag, !priority) — press /"
+          @input="emit('update:filterText', ($event.target as HTMLInputElement).value)"
+        />
+      </div>
+    </div>
+    <button
+      v-if="hasProject"
+      class="add-task-btn"
+      title="Add task (q)"
+      @click="emit('add-task')"
+    >
+      <Plus :size="16" /> Add task
+    </button>
+  </header>
+</template>
+
+<style scoped>
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--theme-border);
+  gap: 1rem;
+}
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.menu-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--theme-text-muted);
+  padding: 0.25rem;
+  border-radius: 6px;
+  display: inline-flex;
+}
+.menu-btn:hover {
+  background: var(--theme-bg-column);
+}
+.topbar h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-icon {
+  position: absolute;
+  left: 0.6rem;
+  color: var(--theme-text-muted);
+  pointer-events: none;
+}
+.search-box input {
+  width: 280px;
+  padding: 0.4rem 0.6rem 0.4rem 2rem;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+.add-task-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--theme-primary);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+</style>
