@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
-import { Folder, Menu, Plus, Search, Settings, Trash2, X } from 'lucide-vue-next'
+import { Archive, Check, Folder, Menu, Plus, Search, Settings, Tag, Trash2, X } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
 import PromptModal from './components/PromptModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
@@ -463,9 +463,15 @@ function appendFilter(token: string) {
         <option value="purple">purple</option>
         <option value="pink">pink</option>
       </select>
-      <button type="button" class="bulk-btn" @click="projectPrompt = { mode: 'bulk-tag' }">+ Tag</button>
-      <button type="button" class="bulk-btn primary" title="Mark done (d)" @click="bulkUpdate({ status: 'done' })">Done</button>
-      <button type="button" class="bulk-btn" title="Archive (a)" @click="bulkUpdate({ status: 'archive' })">Archive</button>
+      <button type="button" class="bulk-btn" @click="projectPrompt = { mode: 'bulk-tag' }">
+        <Tag :size="14" /> Tag
+      </button>
+      <button type="button" class="bulk-btn primary" title="Mark done (d)" @click="bulkUpdate({ status: 'done' })">
+        <Check :size="14" /> Done
+      </button>
+      <button type="button" class="bulk-btn" title="Archive (a)" @click="bulkUpdate({ status: 'archive' })">
+        <Archive :size="14" /> Archive
+      </button>
       <button type="button" class="bulk-btn danger" title="Delete (Del)" @click="bulkDelete">
         <Trash2 :size="14" /> Delete
       </button>
@@ -660,6 +666,9 @@ function appendFilter(token: string) {
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 .bulk-btn.primary {
   background: var(--theme-primary);
