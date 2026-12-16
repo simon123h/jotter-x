@@ -337,7 +337,17 @@ class VaultHandler(BaseHTTPRequestHandler):
             for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "color", "body"):
                 if key in updates:
                     current[key] = updates[key]
-            write_task_file(task_path, current, existing_meta)
+            target_proj = str(updates.get("project_id") or parts[2])
+            if target_proj != parts[2]:
+                target_dir = self.vault_dir / target_proj
+                if not target_dir.is_dir():
+                    self._send_json(HTTPStatus.NOT_FOUND, {"error": "Target project not found"})
+                    return
+                current["project_id"] = target_proj
+                write_task_file(target_dir / f"{parts[4]}.md", current, existing_meta)
+                task_path.unlink()
+            else:
+                write_task_file(task_path, current, existing_meta)
             self._send_json(HTTPStatus.OK, current)
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})

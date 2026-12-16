@@ -22,9 +22,11 @@ const draggedProjectId = ref<string | null>(null)
 const projectOrderVersion = ref(0)
 const focusedTaskId = ref<string | null>(null)
 const selectedIds = ref<Set<string>>(new Set())
-const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initial?: string } | null>(
-  null,
-)
+const projectPrompt = ref<{
+  mode: 'create' | 'rename' | 'bulk-tag'
+  projectId?: string
+  initial?: string
+} | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(async () => {
@@ -154,11 +156,29 @@ onKeyStroke('Enter', (e) => {
   }
 })
 
-async function bulkMove(targetBucket: string) {
-  if (!activeProject.value || !targetBucket) return
+async function bulkUpdate(updates: Partial<Task>) {
+  if (!activeProject.value) return
   const ids = [...selectedIds.value]
   selectedIds.value = new Set()
-  await Promise.all(ids.map((id) => store.updateTask(activeProject.value!.id, id, { status: targetBucket })))
+  await Promise.all(ids.map((id) => store.updateTask(activeProject.value!.id, id, updates)))
+  if (updates.project_id && updates.project_id !== activeProject.value.id) {
+    store.tasks = store.tasks.filter((t) => !ids.includes(t.id))
+  }
+}
+
+async function bulkAddTag(tag: string) {
+  if (!activeProject.value) return
+  const clean = tag.trim().replace(/^#/, '').toLowerCase()
+  if (!clean) return
+  const ids = [...selectedIds.value]
+  selectedIds.value = new Set()
+  await Promise.all(
+    ids.map((id) => {
+      const t = store.tasks.find((x) => x.id === id)
+      const tags = t ? [...new Set([...t.tags, clean])] : [clean]
+      return store.updateTask(activeProject.value!.id, id, { tags })
+    }),
+  )
 }
 
 async function bulkDelete() {
@@ -167,6 +187,19 @@ async function bulkDelete() {
   selectedIds.value = new Set()
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
+
+onKeyStroke(['d', 'a', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || selectedIds.value.size === 0) return
+  e.preventDefault()
+  if (e.key === 'd') bulkUpdate({ status: 'done' })
+  else if (e.key === 'a') bulkUpdate({ status: 'archive' })
+  else if (e.key === 'Delete' || e.key === 'Backspace') bulkDelete()
+  else if (e.key === '0') bulkUpdate({ priority: 'none' })
+  else if (e.key === '1') bulkUpdate({ priority: 'low' })
+  else if (e.key === '2') bulkUpdate({ priority: 'medium' })
+  else if (e.key === '3') bulkUpdate({ priority: 'high' })
+  else if (e.key === '4') bulkUpdate({ priority: 'urgent' })
+})
 
 function addProject() {
   projectPrompt.value = { mode: 'create' }
@@ -180,8 +213,10 @@ async function handleProjectPrompt(value: string) {
   if (!projectPrompt.value) return
   if (projectPrompt.value.mode === 'create') {
     await store.createProject(value)
-  } else if (projectPrompt.value.projectId) {
+  } else if (projectPrompt.value.mode === 'rename' && projectPrompt.value.projectId) {
     await store.renameProject(projectPrompt.value.projectId, value)
+  } else if (projectPrompt.value.mode === 'bulk-tag') {
+    await bulkAddTag(value)
   }
 }
 
@@ -385,9 +420,15 @@ function appendFilter(token: string) {
 
     <PromptModal
       v-if="projectPrompt"
-      :title="projectPrompt.mode === 'create' ? 'New Project' : 'Rename Project'"
+      :title="
+        projectPrompt.mode === 'create'
+          ? 'New Project'
+          : projectPrompt.mode === 'rename'
+            ? 'Rename Project'
+            : 'Add Tag to Selected'
+      "
       :initial-value="projectPrompt.initial"
-      placeholder="Project name..."
+      :placeholder="projectPrompt.mode === 'bulk-tag' ? 'tag-name' : 'Project name...'"
       @close="projectPrompt = null"
       @submit="handleProjectPrompt"
     />
@@ -395,12 +436,37 @@ function appendFilter(token: string) {
     <div v-if="selectedIds.size > 0 && activeProject" class="bulk-bar">
       <span class="bulk-count">{{ selectedIds.size }} selected</span>
       <span class="bulk-divider" />
-      <select @change="(e) => { bulkMove((e.target as HTMLSelectElement).value); (e.target as HTMLSelectElement).value = '' }">
-        <option value="">Move to...</option>
+      <select @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) bulkUpdate({ status: v }); (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Column...</option>
         <option v-for="b in activeProject.buckets" :key="b" :value="b">{{ b }}</option>
       </select>
-      <button type="button" class="bulk-btn primary" @click="bulkMove('done')">Done</button>
-      <button type="button" class="bulk-btn danger" @click="bulkDelete">
+      <select @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) bulkUpdate({ project_id: v }); (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Project...</option>
+        <option v-for="p in store.projects.filter((x) => x.id !== activeProject!.id)" :key="p.id" :value="p.id">{{ p.title }}</option>
+      </select>
+      <select @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) bulkUpdate({ priority: v }); (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Priority...</option>
+        <option value="none">none (0)</option>
+        <option value="low">low (1)</option>
+        <option value="medium">medium (2)</option>
+        <option value="high">high (3)</option>
+        <option value="urgent">urgent (4)</option>
+      </select>
+      <select @change="(e) => { const v = (e.target as HTMLSelectElement).value; if (v) bulkUpdate({ color: v === 'none' ? null : v }); (e.target as HTMLSelectElement).value = '' }">
+        <option value="">Color...</option>
+        <option value="none">none</option>
+        <option value="red">red</option>
+        <option value="orange">orange</option>
+        <option value="yellow">yellow</option>
+        <option value="green">green</option>
+        <option value="blue">blue</option>
+        <option value="purple">purple</option>
+        <option value="pink">pink</option>
+      </select>
+      <button type="button" class="bulk-btn" @click="projectPrompt = { mode: 'bulk-tag' }">+ Tag</button>
+      <button type="button" class="bulk-btn primary" title="Mark done (d)" @click="bulkUpdate({ status: 'done' })">Done</button>
+      <button type="button" class="bulk-btn" title="Archive (a)" @click="bulkUpdate({ status: 'archive' })">Archive</button>
+      <button type="button" class="bulk-btn danger" title="Delete (Del)" @click="bulkDelete">
         <Trash2 :size="14" /> Delete
       </button>
       <button type="button" class="bulk-clear" title="Clear selection (Esc)" @click="selectedIds = new Set()">
