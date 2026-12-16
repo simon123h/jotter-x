@@ -232,7 +232,7 @@ function appendFilter(token: string) {
 }
 .sidebar {
   width: 240px;
-  background: var(--theme-bg-column);
+  background: var(--theme-bg-base);
   border-right: 1px solid var(--theme-border);
   padding: 0.75rem;
   display: flex;
