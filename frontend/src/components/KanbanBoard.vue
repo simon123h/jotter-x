@@ -206,7 +206,7 @@ function onDrop(targetBucket: string) {
       }
     }
   } else if (draggedTask.value) {
-    if (dropTargetTaskId.value) {
+    if (dropTargetTaskId.value && dropTargetTaskId.value !== draggedTask.value.id) {
       const targetTask = props.tasks.find((t) => t.id === dropTargetTaskId.value)
       if (targetTask) {
         onDropOnCard(targetTask)
