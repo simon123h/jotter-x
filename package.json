@@ -1,5 +1,5 @@
 {
-  "name": "jotter-tiny",
+  "name": "my-notes",
   "private": true,
   "engines": {
     "node": ">=20.0.0"

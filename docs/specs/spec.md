@@ -1,4 +1,4 @@
-# jotter-tiny Specification
+# my-notes Specification
 
 ## 1. Goal
 

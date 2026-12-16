@@ -28,7 +28,7 @@ const filteredTasks = computed(() => {
 <template>
   <div class="layout">
     <aside class="sidebar">
-      <h1>jotter-tiny</h1>
+      <h1>my-notes</h1>
       <ul>
         <li
           v-for="p in store.projects"

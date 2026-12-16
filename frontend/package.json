@@ -1,5 +1,5 @@
 {
-  "name": "jotter-tiny-frontend",
+  "name": "my-notes-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@vueuse/core": "^11.0.0",
-    "lucide-vue-next": "^0.450.0",
+    "lucide-vue-next": ">=0.400.0",
     "pinia": "^2.2.0",
     "vue": "^3.5.0",
     "vue-router": "^4.4.0"
