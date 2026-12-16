@@ -336,6 +336,7 @@ function appendFilter(token: string) {
   justify-content: space-between;
   align-items: center;
   padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--theme-border);
   gap: 1rem;
 }
 .topbar-left {
