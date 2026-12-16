@@ -343,6 +343,17 @@ class VaultHandler(BaseHTTPRequestHandler):
                 if not target_dir.is_dir():
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "Target project not found"})
                     return
+                target_buckets = ["todo", "doing", "done"]
+                target_index = target_dir / "index.md"
+                if target_index.is_file():
+                    idx_meta, _ = parse_frontmatter(target_index.read_text(encoding="utf-8"))
+                    if isinstance(idx_meta.get("buckets"), list) and idx_meta["buckets"]:
+                        target_buckets = [
+                            str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b)
+                            for b in idx_meta["buckets"]
+                        ]
+                if current["status"] not in target_buckets:
+                    current["status"] = target_buckets[0]
                 current["project_id"] = target_proj
                 write_task_file(target_dir / f"{parts[4]}.md", current, existing_meta)
                 task_path.unlink()
