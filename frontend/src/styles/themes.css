@@ -6,8 +6,8 @@
 
 /* Default Theme: Nordic Light (Light) */
 :root {
-  --theme-bg-base: #f8fafc; /* slate-50 */
-  --theme-bg-column: rgba(241, 245, 249, 0.85); /* slate-100 */
+  --theme-bg-base: #ffffff;
+  --theme-bg-column: #f8fafc; /* slate-50 */
   --theme-bg-card: #ffffff;
   --theme-border: #cbd5e1; /* slate-300 */
   --theme-primary: #1d4ed8; /* blue-700 */
