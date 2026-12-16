@@ -146,8 +146,17 @@ function onDrop(targetBucket: string) {
         emit('reorder-buckets', next)
       }
     }
-  } else if (draggedTask.value && draggedTask.value.status !== targetBucket) {
-    emit('move', draggedTask.value, targetBucket)
+  } else if (draggedTask.value) {
+    if (dropTargetTaskId.value) {
+      const targetTask = props.tasks.find((t) => t.id === dropTargetTaskId.value)
+      if (targetTask) {
+        onDropOnCard(targetTask)
+        return
+      }
+    }
+    if (draggedTask.value.status !== targetBucket) {
+      emit('move', draggedTask.value, targetBucket)
+    }
   }
   clearDrag()
 }
