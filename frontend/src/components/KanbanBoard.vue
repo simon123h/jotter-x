@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { GripVertical } from 'lucide-vue-next'
 import type { Project, Task } from '../stores/vault'
 import TaskCard from './TaskCard.vue'
 
@@ -49,7 +50,10 @@ function onDrop(targetBucket: string) {
         draggable="true"
         @dragstart="draggedBucket = bucket"
       >
-        <h3>{{ bucket }}</h3>
+        <div class="column-title">
+          <GripVertical :size="14" class="grip" />
+          <h3>{{ bucket }}</h3>
+        </div>
         <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
       </header>
 
@@ -69,30 +73,38 @@ function onDrop(targetBucket: string) {
 <style scoped>
 .board {
   display: flex;
-  gap: 1rem;
   overflow-x: auto;
   flex: 1;
-  align-items: flex-start;
-  padding-bottom: 0.5rem;
+  align-items: stretch;
+  border-top: 1px solid var(--theme-border);
 }
 .column {
-  min-width: 290px;
-  max-width: 340px;
+  min-width: 280px;
   flex: 1;
   background: var(--theme-bg-column);
-  border: 1px solid var(--theme-border);
-  border-radius: 10px;
+  border-right: 1px solid var(--theme-border);
   padding: 0.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  max-height: 100%;
+  gap: 0.6rem;
+}
+.column:last-child {
+  border-right: none;
 }
 .column-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   cursor: grab;
+}
+.column-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.grip {
+  color: var(--theme-text-muted);
+  opacity: 0.7;
 }
 .column-header h3 {
   margin: 0;
