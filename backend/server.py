@@ -303,7 +303,7 @@ def main() -> None:
     parser.add_argument("--vault", type=Path, required=True, help="Path to the Jotter vault")
     parser.add_argument("--static", type=Path, default=None, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8421)
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
