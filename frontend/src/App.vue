@@ -278,6 +278,14 @@ const activeProject = computed(
   () => store.projects.find((p) => p.id === store.activeProjectId) ?? null,
 )
 
+watch(
+  activeProject,
+  (proj) => {
+    document.title = proj ? `${proj.title} - Tasks` : 'Tasks'
+  },
+  { immediate: true },
+)
+
 function withinDays(iso: string | null | undefined, days: number): boolean {
   if (!iso) return false
   const ms = Date.parse(iso)
