@@ -29,6 +29,7 @@ const draggedBucket = ref<string | null>(null)
 const dropTargetTaskId = ref<string | null>(null)
 const dropTargetBucket = ref<string | null>(null)
 const dropTargetColBucket = ref<string | null>(null)
+const dropColAfter = ref(false)
 const newBucketName = ref('')
 const menuBucket = ref<string | null>(null)
 const gridVersion = ref(0)
@@ -75,7 +76,7 @@ const displayedBuckets = computed<Array<{ name: string; ghost?: boolean }>>(() =
   if (target && target !== dragged) {
     const idx = remaining.findIndex((b) => b.name === target)
     if (idx !== -1) {
-      remaining.splice(idx, 0, { name: dragged, ghost: true })
+      remaining.splice(dropColAfter.value ? idx + 1 : idx, 0, { name: dragged, ghost: true })
       return remaining
     }
   }
@@ -100,12 +101,26 @@ function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
   }
   return [...list, ghost]
 }
+function onColDragOver(e: DragEvent, bucket: string, isGhost?: boolean) {
+  if (draggedTask.value) {
+    dropTargetBucket.value = bucket
+    return
+  }
+  if (draggedBucket.value && !isGhost) {
+    const el = e.currentTarget as HTMLElement
+    const rect = el.getBoundingClientRect()
+    dropTargetColBucket.value = bucket
+    dropColAfter.value = e.clientX >= rect.left + rect.width / 2
+  }
+}
+
 function clearDrag() {
   draggedTask.value = null
   draggedBucket.value = null
   dropTargetTaskId.value = null
   dropTargetBucket.value = null
   dropTargetColBucket.value = null
+  dropColAfter.value = false
 }
 
 function onDropOnCard(targetTask: Task) {
@@ -127,7 +142,7 @@ function onDrop(targetBucket: string) {
       next.splice(fromIdx, 1)
       const toIdx = next.indexOf(targetBucket)
       if (toIdx !== -1) {
-        next.splice(toIdx, 0, draggedBucket.value)
+        next.splice(dropColAfter.value ? toIdx + 1 : toIdx, 0, draggedBucket.value)
         emit('reorder-buckets', next)
       }
     }
@@ -145,9 +160,7 @@ function onDrop(targetBucket: string) {
       :key="col.name"
       class="column"
       :class="[`grid-${getGridCols(col.name)}`, { ghost: col.ghost }]"
-      @dragover.prevent="
-        draggedTask ? (dropTargetBucket = col.name) : draggedBucket && !col.ghost && (dropTargetColBucket = col.name)
-      "
+      @dragover.prevent="onColDragOver($event, col.name, col.ghost)"
       @drop="onDrop(col.name)"
     >
       <header
