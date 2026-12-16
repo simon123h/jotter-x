@@ -135,12 +135,12 @@ function onDropOnCard(targetTask: Task) {
 }
 
 function onDrop(targetBucket: string) {
-  if (draggedBucket.value && draggedBucket.value !== targetBucket) {
+  if (draggedBucket.value && dropTargetColBucket.value && dropTargetColBucket.value !== draggedBucket.value) {
     const next = [...props.project.buckets]
     const fromIdx = next.indexOf(draggedBucket.value)
     if (fromIdx !== -1) {
       next.splice(fromIdx, 1)
-      const toIdx = next.indexOf(targetBucket)
+      const toIdx = next.indexOf(dropTargetColBucket.value)
       if (toIdx !== -1) {
         next.splice(dropColAfter.value ? toIdx + 1 : toIdx, 0, draggedBucket.value)
         emit('reorder-buckets', next)
