@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { GripVertical } from 'lucide-vue-next'
+import { GripVertical, Plus, X } from 'lucide-vue-next'
 import type { Project, Task } from '../stores/vault'
 import TaskCard from './TaskCard.vue'
 
@@ -12,11 +12,37 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'move', task: Task, targetBucket: string): void
   (e: 'reorder-buckets', buckets: string[]): void
+  (e: 'add-bucket', name: string): void
+  (e: 'rename-bucket', from: string, to: string): void
+  (e: 'remove-bucket', name: string): void
   (e: 'open', task: Task): void
 }>()
 
 const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
+const newBucketName = ref('')
+const editingBucket = ref<string | null>(null)
+const editingName = ref('')
+
+function startRename(bucket: string) {
+  editingBucket.value = bucket
+  editingName.value = bucket
+}
+
+function commitRename(bucket: string) {
+  const next = editingName.value.trim()
+  editingBucket.value = null
+  if (next && next !== bucket) {
+    emit('rename-bucket', bucket, next)
+  }
+}
+
+function submitNewBucket() {
+  const name = newBucketName.value.trim()
+  if (!name) return
+  emit('add-bucket', name)
+  newBucketName.value = ''
+}
 
 function onDrop(targetBucket: string) {
   if (draggedBucket.value && draggedBucket.value !== targetBucket) {
@@ -52,9 +78,30 @@ function onDrop(targetBucket: string) {
       >
         <div class="column-title">
           <GripVertical :size="14" class="grip" />
-          <h3>{{ bucket }}</h3>
+          <input
+            v-if="editingBucket === bucket"
+            v-model="editingName"
+            class="rename-input"
+            autofocus
+            @blur="commitRename(bucket)"
+            @keydown.enter="commitRename(bucket)"
+            @keydown.esc="editingBucket = null"
+          />
+          <h3 v-else title="Double-click to rename" @dblclick="startRename(bucket)">
+            {{ bucket }}
+          </h3>
         </div>
-        <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
+        <div class="column-actions">
+          <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
+          <button
+            v-if="project.buckets.length > 1"
+            class="col-remove"
+            title="Remove column"
+            @click="emit('remove-bucket', bucket)"
+          >
+            <X :size="13" />
+          </button>
+        </div>
       </header>
 
       <div class="cards">
@@ -67,6 +114,13 @@ function onDrop(targetBucket: string) {
         />
       </div>
     </section>
+
+    <form class="add-column" @submit.prevent="submitNewBucket">
+      <input v-model="newBucketName" type="text" placeholder="Add column..." />
+      <button type="submit" title="Add column">
+        <Plus :size="15" />
+      </button>
+    </form>
   </div>
 </template>
 
@@ -152,5 +206,60 @@ function onDrop(targetBucket: string) {
   flex-direction: column;
   gap: 0.5rem;
   overflow-y: auto;
+}
+.column-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.col-remove {
+  background: transparent;
+  border: none;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  padding: 0.1rem;
+  display: inline-flex;
+  opacity: 0.6;
+}
+.col-remove:hover {
+  opacity: 1;
+}
+.rename-input {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--theme-primary);
+  border-radius: 4px;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
+  width: 120px;
+}
+.add-column {
+  min-width: 200px;
+  padding: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.add-column input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.38rem 0.5rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
+  font-size: 0.85rem;
+}
+.add-column button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--theme-primary);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 0.42rem 0.5rem;
+  cursor: pointer;
 }
 </style>

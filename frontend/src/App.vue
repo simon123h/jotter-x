@@ -160,6 +160,9 @@ async function handleDeleteTask() {
         :tasks="filteredTasks"
         @move="handleMoveTask"
         @reorder-buckets="handleReorderBuckets"
+        @add-bucket="store.addBucket(activeProject.id, $event)"
+        @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
+        @remove-bucket="store.removeBucket(activeProject.id, $event)"
         @open="selectedTask = $event"
       />
     </main>

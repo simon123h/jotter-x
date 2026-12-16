@@ -301,6 +301,17 @@ class VaultHandler(BaseHTTPRequestHandler):
                 meta, body = parse_frontmatter(index_path.read_text(encoding="utf-8"))
             if isinstance(updates.get("buckets"), list):
                 meta["buckets"] = [str(b) for b in updates["buckets"]]
+            rename = updates.get("rename_bucket")
+            if isinstance(rename, dict) and rename.get("from") and rename.get("to"):
+                old_b, new_b = str(rename["from"]), str(rename["to"])
+                for p in proj_dir.glob("*.md"):
+                    if p.name.startswith(".") or p.name.lower() in IGNORED_FILES:
+                        continue
+                    t_meta, _ = parse_frontmatter(p.read_text(encoding="utf-8"))
+                    t = read_task_file(p, parts[2])
+                    if t["status"] == old_b:
+                        t["status"] = new_b
+                        write_task_file(p, t, t_meta)
             yaml_text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).strip()
             content = f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
             atomic_write(index_path, content)

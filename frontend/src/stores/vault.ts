@@ -88,6 +88,35 @@ export const useVaultStore = defineStore('vault', () => {
     })
   }
 
+  async function addBucket(projectId: string, name: string) {
+    const proj = projects.value.find((p) => p.id === projectId)
+    if (!proj || proj.buckets.includes(name)) return
+    const next = [...proj.buckets, name]
+    await reorderBuckets(projectId, next)
+  }
+
+  async function renameBucket(projectId: string, from: string, to: string) {
+    const proj = projects.value.find((p) => p.id === projectId)
+    if (!proj || !to || from === to) return
+    const next = proj.buckets.map((b) => (b === from ? to : b))
+    proj.buckets = next
+    for (const t of tasks.value) {
+      if (t.status === from) t.status = to
+    }
+    await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ buckets: next, rename_bucket: { from, to } }),
+    })
+  }
+
+  async function removeBucket(projectId: string, name: string) {
+    const proj = projects.value.find((p) => p.id === projectId)
+    if (!proj || proj.buckets.length <= 1) return
+    const next = proj.buckets.filter((b) => b !== name)
+    await reorderBuckets(projectId, next)
+  }
+
   async function deleteTask(projectId: string, taskId: string) {
     await fetch(
       `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
@@ -103,6 +132,9 @@ export const useVaultStore = defineStore('vault', () => {
     loadProjects,
     createProject,
     reorderBuckets,
+    addBucket,
+    renameBucket,
+    removeBucket,
     selectProject,
     createTask,
     updateTask,
