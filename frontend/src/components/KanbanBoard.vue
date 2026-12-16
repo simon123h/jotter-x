@@ -63,8 +63,10 @@ function submitNewBucket() {
 }
 
 function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
-  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => t.status === bucket)
   const dragged = draggedTask.value
+  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter(
+    (t) => t.status === bucket && (!dragged || t.id !== dragged.id),
+  )
   if (!dragged || dropTargetBucket.value !== bucket) return list
 
   const ghost: Task & { _ghost?: boolean } = { ...dragged, id: `__ghost_${dragged.id}`, _ghost: true }
@@ -76,7 +78,7 @@ function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
       return next
     }
   }
-  return dragged.status === bucket ? list : [...list, ghost]
+  return [...list, ghost]
 }
 function clearDrag() {
   draggedTask.value = null
