@@ -231,7 +231,9 @@ function submit() {
   background: var(--theme-bg-card);
   color: var(--theme-text-main);
   border: 1px solid var(--theme-border);
-  width: min(920px, 94vw);
+  width: fit-content;
+  min-width: min(920px, 94vw);
+  max-width: 96vw;
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 12px;
@@ -290,7 +292,7 @@ textarea {
 textarea {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   resize: both;
-  max-width: 100%;
+  min-width: 100%;
 }
 .checklist-preview {
   background: var(--theme-bg-column);
