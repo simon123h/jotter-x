@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Menu, Plus, Search } from 'lucide-vue-next'
+import { HelpCircle, Menu, Plus, Search } from 'lucide-vue-next'
 
 defineProps<{
   projectTitle: string
@@ -11,8 +11,9 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'toggle-sidebar'): void
   (e: 'update:filterText', value: string): void
-  (e: 'add-filter', token: string): void
+  (e: 'toggle-filter', token: string): void
   (e: 'add-task'): void
+  (e: 'open-shortcuts'): void
 }>()
 
 const searchInputRef = ref<HTMLInputElement | null>(null)
@@ -38,14 +39,27 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
       </div>
     </div>
     <div v-if="hasProject" class="topbar-right">
-      <button type="button" class="filter-pill" @click="emit('add-filter', 'recent:7d')">
+      <button
+        type="button"
+        class="filter-pill"
+        :class="{ active: filterText.split(/\s+/).includes('recent:7d') }"
+        @click="emit('toggle-filter', 'recent:7d')"
+      >
         Recent 7d
       </button>
-      <button type="button" class="filter-pill" @click="emit('add-filter', 'review:7d')">
+      <button
+        type="button"
+        class="filter-pill"
+        :class="{ active: filterText.split(/\s+/).includes('review:7d') }"
+        @click="emit('toggle-filter', 'review:7d')"
+      >
         Review 7d
       </button>
       <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')">
         <Plus :size="16" /> Add task
+      </button>
+      <button type="button" class="menu-btn" title="Keyboard shortcuts (?)" @click="emit('open-shortcuts')">
+        <HelpCircle :size="17" />
       </button>
     </div>
   </header>
@@ -119,6 +133,11 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
 .filter-pill:hover {
   color: var(--theme-text-main);
   background: var(--theme-bg-card);
+}
+.filter-pill.active {
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
+  color: #fff;
 }
 .add-task-btn {
   display: inline-flex;

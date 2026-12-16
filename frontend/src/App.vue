@@ -10,6 +10,7 @@ import KanbanBoard from './components/KanbanBoard.vue'
 import ProjectSidebar from './components/ProjectSidebar.vue'
 import PromptModal from './components/PromptModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
+import ShortcutsModal from './components/ShortcutsModal.vue'
 import TaskModal from './components/TaskModal.vue'
 import TopBar from './components/TopBar.vue'
 import { useVaultStore, type Task } from './stores/vault'
@@ -22,6 +23,7 @@ const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
 const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
+const showShortcuts = ref(false)
 const showBulkTags = ref(false)
 const showBulkColor = ref(false)
 const bulkPickMode = ref<'column' | 'project' | 'priority' | null>(null)
@@ -80,11 +82,18 @@ onKeyStroke('/', (e) => {
   topBarRef.value?.focusSearch()
 })
 
+onKeyStroke('?', (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
+  e.preventDefault()
+  showShortcuts.value = !showShortcuts.value
+})
+
 onKeyStroke('Escape', () => {
-  if (selectedTask.value || isCreatingTask.value || showSettings.value || projectPrompt.value) {
+  if (selectedTask.value || isCreatingTask.value || showSettings.value || showShortcuts.value || projectPrompt.value) {
     selectedTask.value = null
     isCreatingTask.value = false
     showSettings.value = false
+    showShortcuts.value = false
     projectPrompt.value = null
   } else if (selectedIds.value.size > 0) {
     selectedIds.value = new Set()
@@ -345,15 +354,17 @@ async function handleDeleteTask() {
   selectedTask.value = null
 }
 
-function appendFilter(token: string) {
+function toggleFilter(token: string) {
+  const current = filterText.value.trim()
+  const parts = current ? current.split(/\s+/) : []
+  if (parts.includes(token)) {
+    filterText.value = parts.filter((p) => p !== token).join(' ')
+    return
+  }
   if (token.startsWith('review:') && !store.showDone) {
     store.toggleHiddenColumn('done')
   }
-  const current = filterText.value.trim()
-  const parts = current ? current.split(/\s+/) : []
-  if (!parts.includes(token)) {
-    filterText.value = [...parts, token].join(' ')
-  }
+  filterText.value = [...parts, token].join(' ')
 }
 </script>
 
@@ -365,8 +376,9 @@ function appendFilter(token: string) {
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
-      @add-filter="appendFilter"
+      @toggle-filter="toggleFilter"
       @add-task="openCreateModal()"
+      @open-shortcuts="showShortcuts = true"
     />
 
     <div class="main-body">
@@ -398,7 +410,7 @@ function appendFilter(token: string) {
           @toggle-select="toggleSelectTask"
           @toggle-subtask="handleToggleSubtask"
           @select-many="(ids) => (selectedIds = new Set(ids))"
-          @filter="appendFilter"
+          @filter="toggleFilter"
         />
       </main>
     </div>
@@ -414,6 +426,7 @@ function appendFilter(token: string) {
     />
 
     <SettingsModal v-if="showSettings" @close="showSettings = false" />
+    <ShortcutsModal v-if="showShortcuts" @close="showShortcuts = false" />
 
     <PromptModal
       v-if="projectPrompt"
