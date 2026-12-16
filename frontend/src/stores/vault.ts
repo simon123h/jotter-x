@@ -26,11 +26,14 @@ export const useVaultStore = defineStore('vault', () => {
   const tasks = ref<Task[]>([])
   const activeProjectId = ref<string | null>(null)
 
-  async function loadProjects() {
+  async function loadProjects(initialProjectId?: string) {
     const res = await fetch('/api/projects')
     projects.value = await res.json()
-    if (!activeProjectId.value && projects.value.length > 0) {
-      await selectProject(projects.value[0].id)
+    const target =
+      (initialProjectId && projects.value.find((p) => p.id === initialProjectId)?.id) ||
+      projects.value[0]?.id
+    if (target) {
+      await selectProject(target)
     }
   }
 

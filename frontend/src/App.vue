@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
 import { Folder, Menu, Plus, Search, Settings } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
@@ -9,6 +10,8 @@ import TaskModal from './components/TaskModal.vue'
 import { useVaultStore, type Task } from './stores/vault'
 
 const store = useVaultStore()
+const route = useRoute()
+const router = useRouter()
 const filterText = ref('')
 const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
@@ -19,9 +22,27 @@ const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initi
 )
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
-onMounted(() => {
-  store.loadProjects()
+onMounted(async () => {
+  const paramId = route.params.projectId as string | undefined
+  await store.loadProjects(paramId)
+  if (store.activeProjectId && store.activeProjectId !== paramId) {
+    router.replace({ name: 'project', params: { projectId: store.activeProjectId } })
+  }
 })
+
+watch(
+  () => route.params.projectId,
+  (id) => {
+    if (typeof id === 'string' && id && id !== store.activeProjectId) {
+      store.selectProject(id)
+    }
+  },
+)
+
+function openProject(projectId: string) {
+  store.selectProject(projectId)
+  router.push({ name: 'project', params: { projectId } })
+}
 
 function isTypingInInput(e: KeyboardEvent) {
   const tag = (e.target as HTMLElement | null)?.tagName
@@ -162,7 +183,7 @@ function appendFilter(token: string) {
             :key="p.id"
             :class="{ active: p.id === store.activeProjectId }"
             title="Double-click to rename"
-            @click="store.selectProject(p.id)"
+            @click="openProject(p.id)"
             @dblclick="renameProject(p.id, p.title)"
           >
             <Folder :size="15" />
