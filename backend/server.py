@@ -1,0 +1,299 @@
+#!/usr/bin/env python3
+"""Minimal HTTP API for managing a Jotter-compatible Markdown vault."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import random
+import re
+import string
+import unicodedata
+from datetime import UTC, datetime
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import unquote, urlparse
+
+import yaml
+
+IGNORED_FILES = {"index.md", "readme.md"}
+RESERVED_NAMES = {
+    "index",
+    "readme",
+    "con",
+    "prn",
+    "aux",
+    "nul",
+    *(f"com{i}" for i in range(1, 10)),
+    *(f"lpt{i}" for i in range(1, 10)),
+}
+CHAR_REPLACEMENTS = str.maketrans(
+    {
+        "ä": "ae",
+        "ö": "oe",
+        "ü": "ue",
+        "ß": "ss",
+        "æ": "ae",
+        "œ": "oe",
+        "ø": "o",
+        "ł": "l",
+        "đ": "d",
+    }
+)
+KNOWN_TASK_KEYS = (
+    "type",
+    "id",
+    "project_id",
+    "title",
+    "status",
+    "position",
+    "tags",
+    "due_date",
+    "planned_date",
+    "priority",
+    "created_at",
+    "updated_at",
+)
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
+    lines = text.splitlines()
+    if not lines or lines[0].rstrip() != "---":
+        return {}, text.strip()
+    end_idx = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), None)
+    if end_idx is None:
+        return {}, text.strip()
+    data = yaml.safe_load("\n".join(lines[1:end_idx]))
+    if not isinstance(data, dict):
+        data = {}
+    body = "\n".join(lines[end_idx + 1 :]).lstrip("\n").rstrip()
+    return data, body
+
+
+def atomic_write(path: Path, content: str) -> None:
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(content, encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def slugify(title: str, used_ids: set[str]) -> str:
+    text = title.lower().translate(CHAR_REPLACEMENTS)
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    if len(text) > 60:
+        cut = text[:60].rsplit("-", 1)[0]
+        text = cut if cut else text[:60]
+    base = text or "task"
+    candidate = base
+    while candidate.lower() in used_ids or candidate.lower() in RESERVED_NAMES:
+        suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=4))
+        candidate = f"{base}-{suffix}"
+    used_ids.add(candidate.lower())
+    return candidate
+
+
+def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
+    projects: list[dict[str, Any]] = []
+    for entry in sorted(vault_dir.iterdir()):
+        if not entry.is_dir() or entry.name.startswith("."):
+            continue
+        index_path = entry / "index.md"
+        title = entry.name
+        buckets = ["todo", "doing", "done"]
+        if index_path.is_file():
+            meta, _ = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+            if meta.get("title"):
+                title = str(meta["title"])
+            if isinstance(meta.get("buckets"), list) and meta["buckets"]:
+                buckets = [str(b) for b in meta["buckets"]]
+        projects.append({"id": entry.name, "title": title, "buckets": buckets})
+    return projects
+
+
+def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
+    meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+    due = meta.get("due_date") or meta.get("dueDate")
+    planned = meta.get("planned_date") or meta.get("plannedDate")
+    tags = meta.get("tags") if isinstance(meta.get("tags"), list) else []
+    pos_raw = meta.get("position", 1000)
+    try:
+        pos = float(pos_raw)
+        if pos == 0:
+            pos = 1000.0
+    except (TypeError, ValueError):
+        pos = 1000.0
+
+    return {
+        "id": path.stem,
+        "project_id": project_id,
+        "title": str(meta.get("title") or "Untitled Task"),
+        "status": str(meta.get("status") or meta.get("bucket") or "todo"),
+        "position": pos,
+        "tags": [str(t) for t in tags],
+        "due_date": str(due)[:10] if due else None,
+        "planned_date": str(planned) if planned else None,
+        "priority": str(meta.get("priority") or "none").lower(),
+        "body": body,
+    }
+
+
+def write_task_file(path: Path, data: dict[str, Any], existing_meta: dict[str, Any] | None = None) -> None:
+    meta: dict[str, Any] = dict(existing_meta or {})
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    meta["type"] = "task"
+    meta["id"] = data["id"]
+    meta["project_id"] = data["project_id"]
+    meta["title"] = data["title"]
+    meta["status"] = data["status"]
+    meta["position"] = data["position"]
+    if data.get("tags"):
+        meta["tags"] = data["tags"]
+    else:
+        meta.pop("tags", None)
+    if data.get("due_date"):
+        meta["due_date"] = data["due_date"]
+    else:
+        meta.pop("due_date", None)
+    if data.get("planned_date"):
+        meta["planned_date"] = data["planned_date"]
+    else:
+        meta.pop("planned_date", None)
+    if data.get("priority") and data["priority"] != "none":
+        meta["priority"] = data["priority"]
+    else:
+        meta.pop("priority", None)
+    meta.setdefault("created_at", now)
+    meta["updated_at"] = now
+
+    ordered = {k: meta[k] for k in KNOWN_TASK_KEYS if k in meta}
+    for k, v in meta.items():
+        if k not in ordered:
+            ordered[k] = v
+
+    yaml_text = yaml.safe_dump(ordered, sort_keys=False, allow_unicode=True).strip()
+    body = data.get("body", "").strip("\n")
+    content = f"---\n{yaml_text}\n---\n\n{body}\n" if body else f"---\n{yaml_text}\n---\n"
+    atomic_write(path, content)
+
+
+class VaultHandler(BaseHTTPRequestHandler):
+    vault_dir: Path
+
+    def _send_json(self, status: int, payload: Any) -> None:
+        raw = json.dumps(payload).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json(self) -> dict[str, Any]:
+        length = int(self.headers.get("Content-Length", "0"))
+        if length == 0:
+            return {}
+        return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def do_OPTIONS(self) -> None:  # noqa: N802
+        self._send_json(HTTPStatus.NO_CONTENT, {})
+
+    def do_GET(self) -> None:  # noqa: N802
+        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if parts == ["api", "projects"]:
+            self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
+            return
+        if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
+            proj_dir = self.vault_dir / parts[2]
+            if not proj_dir.is_dir():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
+                return
+            tasks = [
+                read_task_file(p, parts[2])
+                for p in sorted(proj_dir.glob("*.md"))
+                if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES
+            ]
+            tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
+            self._send_json(HTTPStatus.OK, tasks)
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_POST(self) -> None:  # noqa: N802
+        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
+            proj_dir = self.vault_dir / parts[2]
+            if not proj_dir.is_dir():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
+                return
+            payload = self._read_json()
+            used_ids = {p.stem.lower() for p in self.vault_dir.glob("*/*.md")}
+            title = str(payload.get("title") or "Untitled Task").strip() or "Untitled Task"
+            task_id = slugify(title, used_ids)
+            task = {
+                "id": task_id,
+                "project_id": parts[2],
+                "title": title,
+                "status": str(payload.get("status") or "todo"),
+                "position": float(payload.get("position") or 1000),
+                "tags": payload.get("tags") or [],
+                "due_date": payload.get("due_date"),
+                "planned_date": payload.get("planned_date"),
+                "priority": payload.get("priority") or "none",
+                "body": payload.get("body") or "",
+            }
+            write_task_file(proj_dir / f"{task_id}.md", task)
+            self._send_json(HTTPStatus.CREATED, task)
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_PATCH(self) -> None:  # noqa: N802
+        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
+            task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
+            if not task_path.is_file():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Task not found"})
+                return
+            existing_meta, _ = parse_frontmatter(task_path.read_text(encoding="utf-8"))
+            current = read_task_file(task_path, parts[2])
+            updates = self._read_json()
+            for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "body"):
+                if key in updates:
+                    current[key] = updates[key]
+            write_task_file(task_path, current, existing_meta)
+            self._send_json(HTTPStatus.OK, current)
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+    def do_DELETE(self) -> None:  # noqa: N802
+        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
+            task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
+            if not task_path.is_file():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Task not found"})
+                return
+            task_path.unlink()
+            self._send_json(HTTPStatus.NO_CONTENT, {})
+            return
+        self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vault", type=Path, required=True, help="Path to the Jotter vault")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+
+    VaultHandler.vault_dir = args.vault.resolve()
+    server = ThreadingHTTPServer((args.host, args.port), VaultHandler)
+    print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
+    server.serve_forever()
+
+
+if __name__ == "__main__":
+    main()

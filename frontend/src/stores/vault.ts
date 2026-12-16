@@ -1,0 +1,86 @@
+import { defineStore } from 'pinia'
+import { ref } from 'vue'
+
+export interface Project {
+  id: string
+  title: string
+  buckets: string[]
+}
+
+export interface Task {
+  id: string
+  project_id: string
+  title: string
+  status: string
+  position: number
+  tags: string[]
+  due_date: string | null
+  planned_date: string | null
+  priority: string
+  body: string
+}
+
+export const useVaultStore = defineStore('vault', () => {
+  const projects = ref<Project[]>([])
+  const tasks = ref<Task[]>([])
+  const activeProjectId = ref<string | null>(null)
+
+  async function loadProjects() {
+    const res = await fetch('/api/projects')
+    projects.value = await res.json()
+    if (!activeProjectId.value && projects.value.length > 0) {
+      await selectProject(projects.value[0].id)
+    }
+  }
+
+  async function selectProject(projectId: string) {
+    activeProjectId.value = projectId
+    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`)
+    tasks.value = await res.json()
+  }
+
+  async function createTask(projectId: string, payload: Partial<Task>) {
+    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    })
+    const created: Task = await res.json()
+    tasks.value.push(created)
+    return created
+  }
+
+  async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
+    const res = await fetch(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      },
+    )
+    const updated: Task = await res.json()
+    const idx = tasks.value.findIndex((t) => t.id === taskId)
+    if (idx !== -1) tasks.value[idx] = updated
+    return updated
+  }
+
+  async function deleteTask(projectId: string, taskId: string) {
+    await fetch(
+      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+      { method: 'DELETE' },
+    )
+    tasks.value = tasks.value.filter((t) => t.id !== taskId)
+  }
+
+  return {
+    projects,
+    tasks,
+    activeProjectId,
+    loadProjects,
+    selectProject,
+    createTask,
+    updateTask,
+    deleteTask,
+  }
+})
