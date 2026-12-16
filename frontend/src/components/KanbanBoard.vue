@@ -154,7 +154,7 @@ function onDrop(targetBucket: string) {
 </script>
 
 <template>
-  <div class="board">
+  <div class="board" @dragover.prevent @drop="onDrop(dropTargetColBucket || '')">
     <section
       v-for="col in displayedBuckets"
       :key="col.name"
