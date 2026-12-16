@@ -16,7 +16,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
 
@@ -224,11 +224,15 @@ class VaultHandler(BaseHTTPRequestHandler):
             if not proj_dir.is_dir():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
                 return
+            query = parse_qs(urlparse(self.path).query)
+            excluded = {s.strip().lower() for s in query.get("exclude", [""])[0].split(",") if s.strip()}
             tasks = [
                 read_task_file(p, parts[2])
                 for p in sorted(proj_dir.glob("*.md"))
                 if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES
             ]
+            if excluded:
+                tasks = [t for t in tasks if t["status"].lower() not in excluded]
             tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
             self._send_json(HTTPStatus.OK, tasks)
             return

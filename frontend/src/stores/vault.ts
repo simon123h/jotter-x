@@ -25,6 +25,8 @@ export const useVaultStore = defineStore('vault', () => {
   const projects = ref<Project[]>([])
   const tasks = ref<Task[]>([])
   const activeProjectId = ref<string | null>(null)
+  const showDone = ref(false)
+  const showArchive = ref(false)
 
   async function loadProjects(initialProjectId?: string) {
     const res = await fetch('/api/projects')
@@ -51,8 +53,20 @@ export const useVaultStore = defineStore('vault', () => {
 
   async function selectProject(projectId: string) {
     activeProjectId.value = projectId
-    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`)
+    const excluded: string[] = []
+    if (!showDone.value) excluded.push('done')
+    if (!showArchive.value) excluded.push('archive')
+    const qs = excluded.length ? `?exclude=${excluded.join(',')}` : ''
+    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`)
     tasks.value = await res.json()
+  }
+
+  async function toggleHiddenColumn(which: 'done' | 'archive') {
+    if (which === 'done') showDone.value = !showDone.value
+    else showArchive.value = !showArchive.value
+    if (activeProjectId.value) {
+      await selectProject(activeProjectId.value)
+    }
   }
 
   async function createTask(projectId: string, payload: Partial<Task>) {
@@ -143,6 +157,8 @@ export const useVaultStore = defineStore('vault', () => {
     projects,
     tasks,
     activeProjectId,
+    showDone,
+    showArchive,
     loadProjects,
     createProject,
     renameProject,
@@ -151,6 +167,7 @@ export const useVaultStore = defineStore('vault', () => {
     renameBucket,
     removeBucket,
     selectProject,
+    toggleHiddenColumn,
     createTask,
     updateTask,
     deleteTask,
