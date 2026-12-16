@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { Archive, Check, Tag, Trash2, X } from 'lucide-vue-next'
-import type { Project, Task } from '../stores/vault'
+import { Archive, Check, Columns3, Folder, Tag, Trash2, X } from 'lucide-vue-next'
+import type { Task } from '../stores/vault'
 
 defineProps<{
   count: number
-  activeProject: Project
-  otherProjects: Project[]
 }>()
 
 const emit = defineEmits<{
   (e: 'update', updates: Partial<Task>): void
+  (e: 'open-column'): void
+  (e: 'open-project'): void
   (e: 'open-color'): void
   (e: 'open-tags'): void
   (e: 'delete'): void
@@ -21,30 +21,12 @@ const emit = defineEmits<{
   <div class="bulk-bar">
     <span class="bulk-count">{{ count }} selected</span>
     <span class="bulk-divider" />
-    <select
-      @change="
-        (e) => {
-          const v = (e.target as HTMLSelectElement).value
-          if (v) emit('update', { status: v })
-          ;(e.target as HTMLSelectElement).value = ''
-        }
-      "
-    >
-      <option value="">Column...</option>
-      <option v-for="b in activeProject.buckets" :key="b" :value="b">{{ b }}</option>
-    </select>
-    <select
-      @change="
-        (e) => {
-          const v = (e.target as HTMLSelectElement).value
-          if (v) emit('update', { project_id: v })
-          ;(e.target as HTMLSelectElement).value = ''
-        }
-      "
-    >
-      <option value="">Project...</option>
-      <option v-for="p in otherProjects" :key="p.id" :value="p.id">{{ p.title }}</option>
-    </select>
+    <button type="button" class="bulk-btn" title="Move to column (m)" @click="emit('open-column')">
+      <Columns3 :size="14" /> Column <kbd>m</kbd>
+    </button>
+    <button type="button" class="bulk-btn" title="Move to project (p)" @click="emit('open-project')">
+      <Folder :size="14" /> Project <kbd>p</kbd>
+    </button>
     <select
       @change="
         (e) => {

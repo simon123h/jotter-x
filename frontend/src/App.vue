@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { onKeyStroke } from '@vueuse/core'
 import BulkActionBar from './components/BulkActionBar.vue'
 import BulkColorModal from './components/BulkColorModal.vue'
+import BulkPickModal from './components/BulkPickModal.vue'
 import BulkTagModal from './components/BulkTagModal.vue'
 import KanbanBoard from './components/KanbanBoard.vue'
 import ProjectSidebar from './components/ProjectSidebar.vue'
@@ -23,6 +24,7 @@ const createBucket = ref<string | undefined>(undefined)
 const showSettings = ref(false)
 const showBulkTags = ref(false)
 const showBulkColor = ref(false)
+const bulkPickMode = ref<'column' | 'project' | null>(null)
 const sidebarOpen = ref(true)
 const focusedTaskId = ref<string | null>(null)
 const selectedIds = ref<Set<string>>(new Set())
@@ -229,19 +231,22 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
 
-onKeyStroke(['t', 'c', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
+onKeyStroke(['t', 'c', 'm', 'p', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
   if (
     isTypingInInput(e) ||
     selectedTask.value ||
     isCreatingTask.value ||
     showBulkTags.value ||
     showBulkColor.value ||
+    bulkPickMode.value ||
     targetIds.value.length === 0
   )
     return
   e.preventDefault()
   if (e.key === 't') showBulkTags.value = true
   else if (e.key === 'c') showBulkColor.value = true
+  else if (e.key === 'm') bulkPickMode.value = 'column'
+  else if (e.key === 'p') bulkPickMode.value = 'project'
   else if (e.key === 'A') bulkUpdate({ status: 'archive' })
   else if (e.key === 'Delete' || e.key === 'Backspace') bulkDelete()
   else if (e.key === '0') bulkUpdate({ priority: 'none' })
@@ -411,12 +416,24 @@ function appendFilter(token: string) {
       @remove-tag="bulkRemoveTag"
     />
 
+    <BulkPickModal
+      v-if="bulkPickMode && activeProject && targetIds.length > 0"
+      :title="bulkPickMode === 'column' ? 'Move to Column' : 'Move to Project'"
+      :items="
+        bulkPickMode === 'column'
+          ? activeProject.buckets.map((b) => ({ id: b, label: b }))
+          : store.projects.filter((x) => x.id !== activeProject!.id).map((p) => ({ id: p.id, label: p.title }))
+      "
+      @close="bulkPickMode = null"
+      @select="(id) => bulkUpdate(bulkPickMode === 'column' ? { status: id } : { project_id: id })"
+    />
+
     <BulkActionBar
       v-if="selectedIds.size > 0 && activeProject"
       :count="selectedIds.size"
-      :active-project="activeProject"
-      :other-projects="store.projects.filter((x) => x.id !== activeProject!.id)"
       @update="bulkUpdate"
+      @open-column="bulkPickMode = 'column'"
+      @open-project="bulkPickMode = 'project'"
       @open-color="showBulkColor = true"
       @open-tags="showBulkTags = true"
       @delete="bulkDelete"
