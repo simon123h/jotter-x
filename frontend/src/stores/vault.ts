@@ -77,6 +77,16 @@ export const useVaultStore = defineStore('vault', () => {
     return updated
   }
 
+  async function reorderBuckets(projectId: string, buckets: string[]) {
+    const proj = projects.value.find((p) => p.id === projectId)
+    if (proj) proj.buckets = buckets
+    await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ buckets }),
+    })
+  }
+
   async function deleteTask(projectId: string, taskId: string) {
     await fetch(
       `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
@@ -91,6 +101,7 @@ export const useVaultStore = defineStore('vault', () => {
     activeProjectId,
     loadProjects,
     createProject,
+    reorderBuckets,
     selectProject,
     createTask,
     updateTask,

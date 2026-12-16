@@ -13,11 +13,13 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'create', bucket: string, payload: Partial<Task>): void
   (e: 'move', task: Task, targetBucket: string): void
+  (e: 'reorder-buckets', buckets: string[]): void
   (e: 'open', task: Task): void
 }>()
 
 const quickInputs = ref<Record<string, string>>({})
 const draggedTask = ref<Task | null>(null)
+const draggedBucket = ref<string | null>(null)
 const firstInputRef = ref<HTMLInputElement[] | null>(null)
 
 function focusQuickAdd() {
@@ -40,11 +42,21 @@ function submitQuickAdd(bucket: string) {
   quickInputs.value[bucket] = ''
 }
 
-function onDrop(bucket: string) {
-  if (draggedTask.value && draggedTask.value.status !== bucket) {
-    emit('move', draggedTask.value, bucket)
+function onDrop(targetBucket: string) {
+  if (draggedBucket.value && draggedBucket.value !== targetBucket) {
+    const next = [...props.project.buckets]
+    const fromIdx = next.indexOf(draggedBucket.value)
+    const toIdx = next.indexOf(targetBucket)
+    if (fromIdx !== -1 && toIdx !== -1) {
+      next.splice(fromIdx, 1)
+      next.splice(toIdx, 0, draggedBucket.value)
+      emit('reorder-buckets', next)
+    }
+  } else if (draggedTask.value && draggedTask.value.status !== targetBucket) {
+    emit('move', draggedTask.value, targetBucket)
   }
   draggedTask.value = null
+  draggedBucket.value = null
 }
 </script>
 
@@ -57,7 +69,11 @@ function onDrop(bucket: string) {
       @dragover.prevent
       @drop="onDrop(bucket)"
     >
-      <header class="column-header">
+      <header
+        class="column-header"
+        draggable="true"
+        @dragstart="draggedBucket = bucket"
+      >
         <h3>{{ bucket }}</h3>
         <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
       </header>
@@ -112,6 +128,7 @@ function onDrop(bucket: string) {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  cursor: grab;
 }
 .column-header h3 {
   margin: 0;

@@ -82,6 +82,11 @@ async function handleMoveTask(task: Task, targetBucket: string) {
   await store.updateTask(activeProject.value.id, task.id, { status: targetBucket })
 }
 
+async function handleReorderBuckets(buckets: string[]) {
+  if (!activeProject.value) return
+  await store.reorderBuckets(activeProject.value.id, buckets)
+}
+
 async function handleSaveTask(updates: Partial<Task>) {
   if (!activeProject.value || !selectedTask.value) return
   const updated = await store.updateTask(activeProject.value.id, selectedTask.value.id, updates)
@@ -144,6 +149,7 @@ async function handleDeleteTask() {
         :tasks="filteredTasks"
         @create="handleCreateTask"
         @move="handleMoveTask"
+        @reorder-buckets="handleReorderBuckets"
         @open="selectedTask = $event"
       />
     </main>

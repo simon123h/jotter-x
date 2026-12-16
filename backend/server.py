@@ -281,6 +281,24 @@ class VaultHandler(BaseHTTPRequestHandler):
 
     def do_PATCH(self) -> None:  # noqa: N802
         parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        if len(parts) == 3 and parts[:2] == ["api", "projects"]:
+            proj_dir = self.vault_dir / parts[2]
+            if not proj_dir.is_dir():
+                self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
+                return
+            updates = self._read_json()
+            index_path = proj_dir / "index.md"
+            meta: dict[str, Any] = {}
+            body = ""
+            if index_path.is_file():
+                meta, body = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+            if isinstance(updates.get("buckets"), list):
+                meta["buckets"] = [str(b) for b in updates["buckets"]]
+            yaml_text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).strip()
+            content = f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
+            atomic_write(index_path, content)
+            self._send_json(HTTPStatus.OK, {"id": parts[2], "buckets": meta.get("buckets", [])})
+            return
         if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
             task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
             if not task_path.is_file():
