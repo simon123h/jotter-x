@@ -7,12 +7,18 @@ const props = defineProps<{ task: Task; isGhost?: boolean; isDragging?: boolean 
 const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'dragstart', task: Task): void
-  (e: 'dragenter', task: Task): void
+  (e: 'dragover-card', task: Task, after: boolean): void
   (e: 'dragend'): void
   (e: 'drop-on', task: Task): void
   (e: 'toggle-done', task: Task): void
   (e: 'filter', token: string): void
 }>()
+
+function onDragOver(e: DragEvent) {
+  const el = e.currentTarget as HTMLElement
+  const rect = el.getBoundingClientRect()
+  emit('dragover-card', props.task, e.clientY >= rect.top + rect.height / 2)
+}
 
 const checklistStats = computed(() => {
   const lines = props.task.body.split('\n')
@@ -34,9 +40,8 @@ const checklistStats = computed(() => {
     :class="[task.color ? `color-${task.color}` : '', { ghost: isGhost, dragging: isDragging }]"
     :draggable="!isGhost"
     @dragstart="emit('dragstart', task)"
-    @dragenter.prevent="emit('dragenter', task)"
+    @dragover.prevent="onDragOver"
     @dragend="emit('dragend')"
-    @dragover.prevent
     @drop.stop="emit('drop-on', task)"
     @click="emit('open', task)"
   >

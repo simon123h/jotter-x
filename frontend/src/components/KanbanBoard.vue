@@ -27,6 +27,7 @@ const emit = defineEmits<{
 const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
 const dropTargetTaskId = ref<string | null>(null)
+const dropTaskAfter = ref(false)
 const dropTargetBucket = ref<string | null>(null)
 const dropTargetColBucket = ref<string | null>(null)
 const dropColAfter = ref(false)
@@ -93,7 +94,7 @@ function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
     const idx = list.findIndex((t) => t.id === dropTargetTaskId.value)
     if (idx !== -1) {
       const next = [...list]
-      next.splice(idx, 0, ghost)
+      next.splice(dropTaskAfter.value ? idx + 1 : idx, 0, ghost)
       return next
     }
   }
@@ -116,6 +117,7 @@ function clearDrag() {
   draggedTask.value = null
   draggedBucket.value = null
   dropTargetTaskId.value = null
+  dropTaskAfter.value = false
   dropTargetBucket.value = null
   dropTargetColBucket.value = null
   dropColAfter.value = false
@@ -123,12 +125,19 @@ function clearDrag() {
 
 function onDropOnCard(targetTask: Task) {
   const dragged = draggedTask.value
+  const after = dropTaskAfter.value
   clearDrag()
   if (!dragged || dragged.id === targetTask.id) return
   const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id)
   const idx = colTasks.findIndex((t) => t.id === targetTask.id)
-  const prev = idx > 0 ? colTasks[idx - 1] : null
-  const newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500
+  let newPos: number
+  if (after) {
+    const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null
+    newPos = next ? (targetTask.position + next.position) / 2 : targetTask.position + 1000
+  } else {
+    const prev = idx > 0 ? colTasks[idx - 1] : null
+    newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500
+  }
   emit('move', dragged, targetTask.status, newPos)
 }
 
@@ -199,7 +208,7 @@ function onDrop(targetBucket: string) {
           :is-ghost="task._ghost"
           :is-dragging="draggedTask?.id === task.id && !task._ghost"
           @dragstart="draggedTask = $event"
-          @dragenter="draggedTask && !task._ghost && (dropTargetTaskId = $event.id)"
+          @dragover-card="(t, after) => { if (draggedTask && !task._ghost) { dropTargetTaskId = t.id; dropTaskAfter = after } }"
           @dragend="clearDrag"
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
