@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Calendar, Check, CheckSquare } from 'lucide-vue-next'
+import { Calendar, Check, CheckSquare, Flag } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{
@@ -111,12 +111,12 @@ const checklistStats = computed(() => {
     <div v-if="task.priority !== 'none' || task.due_date || checklistStats || task.tags.length" class="card-meta">
       <span
         v-if="task.priority !== 'none'"
-        class="priority"
+        class="priority-flag"
         :class="task.priority"
-        title="Filter by priority"
+        :title="`Priority: ${task.priority} (click to filter)`"
         @click.stop="emit('filter', `!${task.priority}`)"
       >
-        {{ task.priority }}
+        <Flag :size="13" />
       </span>
       <span v-if="task.due_date" class="meta-pill" :class="dueStatus">
         <Calendar :size="12" /> {{ task.due_date }}
@@ -279,18 +279,15 @@ const checklistStats = computed(() => {
   text-decoration: line-through;
   opacity: 0.7;
 }
-.priority {
-  font-size: 0.7rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  padding: 0.1rem 0.4rem;
-  border-radius: 4px;
-  flex-shrink: 0;
+.priority-flag {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
 }
-.priority.urgent { background: #fee2e2; color: #b91c1c; }
-.priority.high { background: #ffedd5; color: #c2410c; }
-.priority.medium { background: #fef9c3; color: #a16207; }
-.priority.low { background: #dbeafe; color: #1d4ed8; }
+.priority-flag.urgent { color: #ef4444; }
+.priority-flag.high { color: #f97316; }
+.priority-flag.medium { color: #eab308; }
+.priority-flag.low { color: #3b82f6; }
 .card-meta {
   display: flex;
   flex-wrap: wrap;
