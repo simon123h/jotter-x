@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
 import os
 import random
 import re
@@ -182,6 +183,7 @@ def write_task_file(path: Path, data: dict[str, Any], existing_meta: dict[str, A
 
 class VaultHandler(BaseHTTPRequestHandler):
     vault_dir: Path
+    static_dir: Path | None = None
 
     def _send_json(self, status: int, payload: Any) -> None:
         raw = json.dumps(payload).encode("utf-8")
@@ -221,6 +223,20 @@ class VaultHandler(BaseHTTPRequestHandler):
             tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
             self._send_json(HTTPStatus.OK, tasks)
             return
+        if self.static_dir and not parts[:1] == ["api"]:
+            rel = "/".join(parts) or "index.html"
+            target = (self.static_dir / rel).resolve()
+            if not target.is_file() or self.static_dir.resolve() not in target.parents:
+                target = self.static_dir / "index.html"
+            if target.is_file():
+                mime, _ = mimetypes.guess_type(str(target))
+                raw = target.read_bytes()
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", mime or "application/octet-stream")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_POST(self) -> None:  # noqa: N802
@@ -285,11 +301,13 @@ class VaultHandler(BaseHTTPRequestHandler):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, required=True, help="Path to the Jotter vault")
+    parser.add_argument("--static", type=Path, default=None, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
+    VaultHandler.static_dir = args.static.resolve() if args.static else None
     server = ThreadingHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
     server.serve_forever()

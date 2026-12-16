@@ -1,0 +1,12 @@
+{
+  "name": "jotter-tiny",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "sh -c 'python3 backend/server.py --vault \"${JOTTER_VAULT:-./vault}\" & npm --prefix frontend run dev; kill 0'",
+    "build": "npm --prefix frontend run build",
+    "serve": "python3 backend/server.py --vault \"${JOTTER_VAULT:-./vault}\" --static frontend/dist"
+  }
+}
