@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { onKeyStroke } from '@vueuse/core'
 import { Folder, Menu, Plus, Search, Settings } from 'lucide-vue-next'
 import KanbanBoard from './components/KanbanBoard.vue'
+import PromptModal from './components/PromptModal.vue'
 import SettingsModal from './components/SettingsModal.vue'
 import TaskModal from './components/TaskModal.vue'
 import { useVaultStore, type Task } from './stores/vault'
@@ -13,6 +14,9 @@ const selectedTask = ref<Task | null>(null)
 const isCreatingTask = ref(false)
 const showSettings = ref(false)
 const sidebarOpen = ref(true)
+const projectPrompt = ref<{ mode: 'create' | 'rename'; projectId?: string; initial?: string } | null>(
+  null,
+)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 onMounted(() => {
@@ -45,16 +49,21 @@ onKeyStroke('Escape', () => {
   }
 })
 
-async function addProject() {
-  const title = window.prompt('Project name:')?.trim()
-  if (!title) return
-  await store.createProject(title)
+function addProject() {
+  projectPrompt.value = { mode: 'create' }
 }
 
-async function renameProject(projectId: string, currentTitle: string) {
-  const title = window.prompt('Rename project:', currentTitle)?.trim()
-  if (!title || title === currentTitle) return
-  await store.renameProject(projectId, title)
+function renameProject(projectId: string, currentTitle: string) {
+  projectPrompt.value = { mode: 'rename', projectId, initial: currentTitle }
+}
+
+async function handleProjectPrompt(value: string) {
+  if (!projectPrompt.value) return
+  if (projectPrompt.value.mode === 'create') {
+    await store.createProject(value)
+  } else if (projectPrompt.value.projectId) {
+    await store.renameProject(projectPrompt.value.projectId, value)
+  }
 }
 
 const activeProject = computed(
@@ -186,6 +195,15 @@ async function handleDeleteTask() {
     />
 
     <SettingsModal v-if="showSettings" @close="showSettings = false" />
+
+    <PromptModal
+      v-if="projectPrompt"
+      :title="projectPrompt.mode === 'create' ? 'New Project' : 'Rename Project'"
+      :initial-value="projectPrompt.initial"
+      placeholder="Project name..."
+      @close="projectPrompt = null"
+      @submit="handleProjectPrompt"
+    />
   </div>
 </template>
 
