@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Trash2, X } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{
-  task: Task
+  task: Task | null
   buckets: string[]
 }>()
 
@@ -14,26 +14,31 @@ const emit = defineEmits<{
   (e: 'delete'): void
 }>()
 
-const title = ref(props.task.title)
-const status = ref(props.task.status)
-const priority = ref(props.task.priority)
-const color = ref(props.task.color ?? '')
-const dueDate = ref(props.task.due_date ?? '')
-const plannedDate = ref(props.task.planned_date ?? '')
-const tagsText = ref(props.task.tags.join(', '))
-const body = ref(props.task.body)
+const titleInputRef = ref<HTMLInputElement | null>(null)
+const title = ref(props.task?.title ?? '')
+const status = ref(props.task?.status ?? props.buckets[0] ?? 'todo')
+const priority = ref(props.task?.priority ?? 'none')
+const color = ref(props.task?.color ?? '')
+const dueDate = ref(props.task?.due_date ?? '')
+const plannedDate = ref(props.task?.planned_date ?? '')
+const tagsText = ref(props.task?.tags.join(', ') ?? '')
+const body = ref(props.task?.body ?? '')
+
+onMounted(() => {
+  titleInputRef.value?.focus()
+})
 
 watch(
   () => props.task,
   (t) => {
-    title.value = t.title
-    status.value = t.status
-    priority.value = t.priority
-    color.value = t.color ?? ''
-    dueDate.value = t.due_date ?? ''
-    plannedDate.value = t.planned_date ?? ''
-    tagsText.value = t.tags.join(', ')
-    body.value = t.body
+    title.value = t?.title ?? ''
+    status.value = t?.status ?? props.buckets[0] ?? 'todo'
+    priority.value = t?.priority ?? 'none'
+    color.value = t?.color ?? ''
+    dueDate.value = t?.due_date ?? ''
+    plannedDate.value = t?.planned_date ?? ''
+    tagsText.value = t?.tags.join(', ') ?? ''
+    body.value = t?.body ?? ''
   },
 )
 
@@ -82,7 +87,7 @@ function submit() {
   <div class="backdrop" @click.self="emit('close')">
     <div class="modal">
       <header class="modal-header">
-        <input v-model="title" class="title-input" placeholder="Task title" />
+        <input ref="titleInputRef" v-model="title" class="title-input" placeholder="Task title" />
         <button class="icon-btn" title="Close" @click="emit('close')">
           <X :size="18" />
         </button>
@@ -151,9 +156,10 @@ function submit() {
       </label>
 
       <footer class="modal-footer">
-        <button class="btn-danger" @click="emit('delete')">
+        <button v-if="task" class="btn-danger" @click="emit('delete')">
           <Trash2 :size="15" /> Delete
         </button>
+        <span v-else />
         <div class="actions">
           <button class="btn-secondary" @click="emit('close')">Cancel</button>
           <button class="btn-primary" @click="submit">Save</button>

@@ -11,9 +11,9 @@ const store = useVaultStore()
 const filterText = ref('')
 const newProjectTitle = ref('')
 const selectedTask = ref<Task | null>(null)
+const isCreatingTask = ref(false)
 const showSettings = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
-const boardRef = ref<InstanceType<typeof KanbanBoard> | null>(null)
 
 onMounted(() => {
   store.loadProjects()
@@ -25,9 +25,9 @@ function isTypingInInput(e: KeyboardEvent) {
 }
 
 onKeyStroke('q', (e) => {
-  if (isTypingInInput(e) || selectedTask.value) return
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || !activeProject.value) return
   e.preventDefault()
-  boardRef.value?.focusQuickAdd()
+  isCreatingTask.value = true
 })
 
 onKeyStroke('/', (e) => {
@@ -37,8 +37,9 @@ onKeyStroke('/', (e) => {
 })
 
 onKeyStroke('Escape', () => {
-  if (selectedTask.value) {
+  if (selectedTask.value || isCreatingTask.value) {
     selectedTask.value = null
+    isCreatingTask.value = false
   } else if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur()
   }
@@ -72,11 +73,6 @@ const filteredTasks = computed(() => {
   )
 })
 
-async function handleCreateTask(_bucket: string, payload: Partial<Task>) {
-  if (!activeProject.value) return
-  await store.createTask(activeProject.value.id, payload)
-}
-
 async function handleMoveTask(task: Task, targetBucket: string) {
   if (!activeProject.value) return
   await store.updateTask(activeProject.value.id, task.id, { status: targetBucket })
@@ -88,7 +84,13 @@ async function handleReorderBuckets(buckets: string[]) {
 }
 
 async function handleSaveTask(updates: Partial<Task>) {
-  if (!activeProject.value || !selectedTask.value) return
+  if (!activeProject.value) return
+  if (isCreatingTask.value) {
+    await store.createTask(activeProject.value.id, updates)
+    isCreatingTask.value = false
+    return
+  }
+  if (!selectedTask.value) return
   const updated = await store.updateTask(activeProject.value.id, selectedTask.value.id, updates)
   selectedTask.value = updated
 }
@@ -146,7 +148,7 @@ async function handleDeleteTask() {
           v-if="activeProject"
           class="add-task-btn"
           title="Add task (q)"
-          @click="boardRef?.focusQuickAdd()"
+          @click="isCreatingTask = true"
         >
           <Plus :size="16" /> Add task
         </button>
@@ -154,10 +156,8 @@ async function handleDeleteTask() {
 
       <KanbanBoard
         v-if="activeProject"
-        ref="boardRef"
         :project="activeProject"
         :tasks="filteredTasks"
-        @create="handleCreateTask"
         @move="handleMoveTask"
         @reorder-buckets="handleReorderBuckets"
         @open="selectedTask = $event"
@@ -165,10 +165,10 @@ async function handleDeleteTask() {
     </main>
 
     <TaskModal
-      v-if="selectedTask && activeProject"
+      v-if="(selectedTask || isCreatingTask) && activeProject"
       :task="selectedTask"
       :buckets="activeProject.buckets"
-      @close="selectedTask = null"
+      @close="selectedTask = null; isCreatingTask = false"
       @save="handleSaveTask"
       @delete="handleDeleteTask"
     />

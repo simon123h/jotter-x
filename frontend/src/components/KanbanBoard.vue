@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Plus } from 'lucide-vue-next'
 import type { Project, Task } from '../stores/vault'
-import { parseQuickAdd } from '../utils/quickAdd'
 import TaskCard from './TaskCard.vue'
 
 const props = defineProps<{
@@ -11,36 +9,13 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  (e: 'create', bucket: string, payload: Partial<Task>): void
   (e: 'move', task: Task, targetBucket: string): void
   (e: 'reorder-buckets', buckets: string[]): void
   (e: 'open', task: Task): void
 }>()
 
-const quickInputs = ref<Record<string, string>>({})
 const draggedTask = ref<Task | null>(null)
 const draggedBucket = ref<string | null>(null)
-const firstInputRef = ref<HTMLInputElement[] | null>(null)
-
-function focusQuickAdd() {
-  firstInputRef.value?.[0]?.focus()
-}
-
-defineExpose({ focusQuickAdd })
-
-function submitQuickAdd(bucket: string) {
-  const raw = (quickInputs.value[bucket] || '').trim()
-  if (!raw) return
-  const parsed = parseQuickAdd(raw)
-  const bucketTasks = props.tasks.filter((t) => t.status === bucket)
-  const maxPos = bucketTasks.reduce((m, t) => Math.max(m, t.position), 0)
-  emit('create', bucket, {
-    ...parsed,
-    status: bucket,
-    position: maxPos + 1000,
-  })
-  quickInputs.value[bucket] = ''
-}
 
 function onDrop(targetBucket: string) {
   if (draggedBucket.value && draggedBucket.value !== targetBucket) {
@@ -63,7 +38,7 @@ function onDrop(targetBucket: string) {
 <template>
   <div class="board">
     <section
-      v-for="(bucket, idx) in project.buckets"
+      v-for="bucket in project.buckets"
       :key="bucket"
       class="column"
       @dragover.prevent
@@ -77,18 +52,6 @@ function onDrop(targetBucket: string) {
         <h3>{{ bucket }}</h3>
         <span class="count">{{ tasks.filter((t) => t.status === bucket).length }}</span>
       </header>
-
-      <form class="quick-add" @submit.prevent="submitQuickAdd(bucket)">
-        <input
-          :ref="idx === 0 ? 'firstInputRef' : undefined"
-          v-model="quickInputs[bucket]"
-          type="text"
-          placeholder="Add task... (#tag !high due:YYYY-MM-DD)"
-        />
-        <button type="submit" title="Add task">
-          <Plus :size="16" />
-        </button>
-      </form>
 
       <div class="cards">
         <TaskCard
