@@ -38,7 +38,13 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 5. **Clickable Checklists**
    - Renders `- [ ]` and `- [x]` items in the task body as interactive checkboxes that toggle and persist directly to the Markdown body.
 6. **Quick Filter**
-   - Client-side text and `#tag` filter in the board header.
+   - Client-side text, `#tag`, and `!priority` filter in the board header.
+7. **Keyboard Shortcuts (v1)**
+   - `q`: focus/open quick-add
+   - `/`: focus quick filter
+   - `Esc`: close modal/editor or clear focus
+8. **Phase 2: Keyboard Navigation & Bulk Actions**
+   - Arrow-key navigation across cards/columns, `Space` to toggle multi-selection, and a bulk action bar (move bucket, delete, tag).
 
 ### 3.2 Excluded Features
 
