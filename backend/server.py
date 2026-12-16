@@ -299,6 +299,8 @@ class VaultHandler(BaseHTTPRequestHandler):
             body = ""
             if index_path.is_file():
                 meta, body = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+            if isinstance(updates.get("title"), str) and updates["title"].strip():
+                meta["title"] = updates["title"].strip()
             if isinstance(updates.get("buckets"), list):
                 meta["buckets"] = [str(b) for b in updates["buckets"]]
             rename = updates.get("rename_bucket")

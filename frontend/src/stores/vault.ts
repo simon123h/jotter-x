@@ -78,6 +78,16 @@ export const useVaultStore = defineStore('vault', () => {
     return updated
   }
 
+  async function renameProject(projectId: string, title: string) {
+    const proj = projects.value.find((p) => p.id === projectId)
+    if (proj) proj.title = title
+    await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title }),
+    })
+  }
+
   async function reorderBuckets(projectId: string, buckets: string[]) {
     const proj = projects.value.find((p) => p.id === projectId)
     if (proj) proj.buckets = buckets
@@ -131,6 +141,7 @@ export const useVaultStore = defineStore('vault', () => {
     activeProjectId,
     loadProjects,
     createProject,
+    renameProject,
     reorderBuckets,
     addBucket,
     renameBucket,

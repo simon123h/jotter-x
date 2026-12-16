@@ -51,6 +51,12 @@ async function addProject() {
   await store.createProject(title)
 }
 
+async function renameProject(projectId: string, currentTitle: string) {
+  const title = window.prompt('Rename project:', currentTitle)?.trim()
+  if (!title || title === currentTitle) return
+  await store.renameProject(projectId, title)
+}
+
 const activeProject = computed(
   () => store.projects.find((p) => p.id === store.activeProjectId) ?? null,
 )
@@ -115,7 +121,9 @@ async function handleDeleteTask() {
           v-for="p in store.projects"
           :key="p.id"
           :class="{ active: p.id === store.activeProjectId }"
+          title="Double-click to rename"
           @click="store.selectProject(p.id)"
+          @dblclick="renameProject(p.id, p.title)"
         >
           <Folder :size="15" />
           <span>{{ p.title }}</span>
