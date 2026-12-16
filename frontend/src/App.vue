@@ -139,8 +139,19 @@ async function bulkDelete() {
 
 useKeyboard({
   hasProject: () => !!activeProject.value,
-  isModalOpen: () => !!(selectedTask.value || isCreatingTask.value || showSettings.value || showShortcuts.value || projectPrompt.value),
-  isBulkModalOpen: () => !!(showBulkTags.value || showBulkColor.value || bulkPickMode.value),
+  isModalOpen: () =>
+    !!(
+      selectedTask.value ||
+      isCreatingTask.value ||
+      showSettings.value ||
+      showShortcuts.value ||
+      projectPrompt.value ||
+      showBulkTags.value ||
+      showBulkColor.value ||
+      bulkPickMode.value ||
+      bulkDateMode.value
+    ),
+  isBulkModalOpen: () => !!(showBulkTags.value || showBulkColor.value || bulkPickMode.value || bulkDateMode.value),
   visibleBuckets: visibleColumnBuckets,
   filteredTasks: () => filteredTasks.value,
   focusedTaskId,
@@ -157,6 +168,10 @@ useKeyboard({
     showSettings.value = false
     showShortcuts.value = false
     projectPrompt.value = null
+    showBulkTags.value = false
+    showBulkColor.value = false
+    bulkPickMode.value = null
+    bulkDateMode.value = null
   },
   onOpenTask: (task) => {
     selectedTask.value = task
