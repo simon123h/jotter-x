@@ -140,7 +140,7 @@ function onDrop(targetBucket: string) {
   <div class="board">
     <section
       v-for="col in displayedBuckets"
-      :key="col.ghost ? `__ghost_${col.name}` : col.name"
+      :key="col.name"
       class="column"
       :class="[`grid-${getGridCols(col.name)}`, { ghost: col.ghost }]"
       @dragover.prevent="
