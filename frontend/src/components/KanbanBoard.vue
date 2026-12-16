@@ -208,10 +208,10 @@ function onDrop(targetBucket: string) {
   flex: 1;
   background: var(--theme-bg-column);
   border-right: 1px solid var(--theme-border);
-  padding: 0.75rem;
+  padding: 0.5rem;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 .column.grid-2 {
   min-width: 420px;
@@ -282,7 +282,7 @@ function onDrop(targetBucket: string) {
 }
 .cards {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.35rem;
   overflow-y: auto;
   align-content: start;
 }
