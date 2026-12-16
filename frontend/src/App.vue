@@ -236,6 +236,17 @@ const filteredTasks = computed(() => {
           t.planned_date < new Date().toISOString().slice(0, 10)
         )
       }
+      const planDaysMatch = tok.match(/^plan:(\d+)d$/)
+      if (planDaysMatch) {
+        const days = Math.max(1, Number(planDaysMatch[1]))
+        const cutoff = new Date(Date.now() + (days - 1) * 86_400_000).toISOString().slice(0, 10)
+        return (
+          !!t.planned_date &&
+          t.status !== 'done' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
+          t.planned_date <= cutoff
+        )
+      }
       if (tok.startsWith('plan:')) return t.planned_date === tok.slice(5)
       return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
     }),
