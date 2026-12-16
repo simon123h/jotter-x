@@ -5,8 +5,8 @@
     "node": ">=20.0.0"
   },
   "scripts": {
-    "dev": "sh -c '[ -f .env ] && set -a && . ./.env && set +a; python3 backend/server.py --vault \"${VAULT_PATH:-${JOTTER_VAULT:-./vault}}\" & npm --prefix frontend run dev; kill 0'",
+    "dev": "python3 backend/server.py & npm --prefix frontend run dev",
     "build": "npm --prefix frontend run build",
-    "serve": "sh -c '[ -f .env ] && set -a && . ./.env && set +a; python3 backend/server.py --vault \"${VAULT_PATH:-${JOTTER_VAULT:-./vault}}\" --static frontend/dist'"
+    "serve": "python3 backend/server.py --static frontend/dist"
   }
 }
