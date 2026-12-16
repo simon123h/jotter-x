@@ -81,13 +81,34 @@ const checklistStats = computed(() => {
   border-color: #cbd5e1;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
 }
-.card.color-red { border-left: 4px solid #ef4444; }
-.card.color-orange { border-left: 4px solid #f97316; }
-.card.color-yellow { border-left: 4px solid #eab308; }
-.card.color-green { border-left: 4px solid #22c55e; }
-.card.color-blue { border-left: 4px solid #3b82f6; }
-.card.color-purple { border-left: 4px solid #a855f7; }
-.card.color-pink { border-left: 4px solid #ec4899; }
+.card.color-red {
+  background: color-mix(in srgb, #ef4444 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #ef4444 35%, var(--theme-border));
+}
+.card.color-orange {
+  background: color-mix(in srgb, #f97316 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #f97316 35%, var(--theme-border));
+}
+.card.color-yellow {
+  background: color-mix(in srgb, #eab308 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #eab308 35%, var(--theme-border));
+}
+.card.color-green {
+  background: color-mix(in srgb, #22c55e 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #22c55e 35%, var(--theme-border));
+}
+.card.color-blue {
+  background: color-mix(in srgb, #3b82f6 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #3b82f6 35%, var(--theme-border));
+}
+.card.color-purple {
+  background: color-mix(in srgb, #a855f7 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #a855f7 35%, var(--theme-border));
+}
+.card.color-pink {
+  background: color-mix(in srgb, #ec4899 12%, var(--theme-bg-card));
+  border-color: color-mix(in srgb, #ec4899 35%, var(--theme-border));
+}
 .card-header {
   display: flex;
   justify-content: space-between;
