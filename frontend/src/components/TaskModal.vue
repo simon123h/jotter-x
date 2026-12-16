@@ -121,7 +121,7 @@ function submit() {
         Notes (Markdown — Ctrl+Space to toggle checklist)
         <textarea
           v-model="body"
-          rows="8"
+          rows="12"
           placeholder="Write notes or - [ ] checklist items..."
           @keydown.ctrl.space.prevent="toggleCurrentLine"
         />
@@ -231,7 +231,7 @@ function submit() {
   background: var(--theme-bg-card);
   color: var(--theme-text-main);
   border: 1px solid var(--theme-border);
-  width: min(620px, 94vw);
+  width: min(760px, 94vw);
   max-height: 90vh;
   overflow-y: auto;
   border-radius: 12px;
