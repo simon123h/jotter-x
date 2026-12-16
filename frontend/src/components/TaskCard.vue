@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { Calendar, Check, CheckSquare } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
-const props = defineProps<{ task: Task; isGhost?: boolean }>()
+const props = defineProps<{ task: Task; isGhost?: boolean; isDragging?: boolean }>()
 const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'dragstart', task: Task): void
@@ -31,7 +31,7 @@ const checklistStats = computed(() => {
 <template>
   <article
     class="card"
-    :class="[task.color ? `color-${task.color}` : '', { ghost: isGhost }]"
+    :class="[task.color ? `color-${task.color}` : '', { ghost: isGhost, dragging: isDragging }]"
     :draggable="!isGhost"
     @dragstart="emit('dragstart', task)"
     @dragenter.prevent="emit('dragenter', task)"
@@ -98,6 +98,9 @@ const checklistStats = computed(() => {
 .card.ghost {
   opacity: 0.5;
   pointer-events: none;
+}
+.card.dragging {
+  display: none;
 }
 .card.color-red {
   background: color-mix(in srgb, #ef4444 12%, var(--theme-bg-card));

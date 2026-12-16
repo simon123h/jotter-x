@@ -85,9 +85,7 @@ const displayedBuckets = computed<Array<{ name: string; ghost?: boolean }>>(() =
 
 function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
   const dragged = draggedTask.value
-  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter(
-    (t) => t.status === bucket && (!dragged || t.id !== dragged.id),
-  )
+  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => t.status === bucket)
   if (!dragged || dropTargetBucket.value !== bucket) return list
 
   const ghost: Task & { _ghost?: boolean } = { ...dragged, id: `__ghost_${dragged.id}`, _ghost: true }
@@ -199,6 +197,7 @@ function onDrop(targetBucket: string) {
           :key="task.id"
           :task="task"
           :is-ghost="task._ghost"
+          :is-dragging="draggedTask?.id === task.id && !task._ghost"
           @dragstart="draggedTask = $event"
           @dragenter="draggedTask && !task._ghost && (dropTargetTaskId = $event.id)"
           @dragend="clearDrag"
