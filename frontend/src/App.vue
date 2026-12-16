@@ -175,8 +175,8 @@ onKeyStroke('V', (e) => {
 })
 
 async function bulkUpdate(updates: Partial<Task>) {
-  if (!activeProject.value) return
-  const ids = [...selectedIds.value]
+  if (!activeProject.value || !targetIds.value.length) return
+  const ids = [...targetIds.value]
   selectedIds.value = new Set()
   await Promise.all(ids.map((id) => store.updateTask(activeProject.value!.id, id, updates)))
   if (updates.project_id && updates.project_id !== activeProject.value.id) {
@@ -192,13 +192,18 @@ const allProjectTags = computed(() => {
   return [...set].sort()
 })
 
+const targetIds = computed(() => {
+  if (selectedIds.value.size > 0) return [...selectedIds.value]
+  return focusedTaskId.value ? [focusedTaskId.value] : []
+})
+
 const selectedTasksList = computed(() =>
-  store.tasks.filter((t) => selectedIds.value.has(t.id)),
+  store.tasks.filter((t) => targetIds.value.includes(t.id)),
 )
 
 async function bulkAddTag(tag: string) {
-  if (!activeProject.value) return
-  const ids = [...selectedIds.value]
+  if (!activeProject.value || !targetIds.value.length) return
+  const ids = [...targetIds.value]
   await Promise.all(
     ids.map((id) => {
       const t = store.tasks.find((x) => x.id === id)
@@ -209,8 +214,8 @@ async function bulkAddTag(tag: string) {
 }
 
 async function bulkRemoveTag(tag: string) {
-  if (!activeProject.value) return
-  const ids = [...selectedIds.value]
+  if (!activeProject.value || !targetIds.value.length) return
+  const ids = [...targetIds.value]
   await Promise.all(
     ids.map((id) => {
       const t = store.tasks.find((x) => x.id === id)
@@ -223,8 +228,8 @@ async function bulkRemoveTag(tag: string) {
 }
 
 async function bulkDelete() {
-  if (!activeProject.value) return
-  const ids = [...selectedIds.value]
+  if (!activeProject.value || !targetIds.value.length) return
+  const ids = [...targetIds.value]
   selectedIds.value = new Set()
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
@@ -236,7 +241,7 @@ onKeyStroke(['t', 'c', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e)
     isCreatingTask.value ||
     showBulkTags.value ||
     showBulkColor.value ||
-    selectedIds.value.size === 0
+    targetIds.value.length === 0
   )
     return
   e.preventDefault()
@@ -488,13 +493,13 @@ function appendFilter(token: string) {
     />
 
     <BulkColorModal
-      v-if="showBulkColor && selectedIds.size > 0"
+      v-if="showBulkColor && targetIds.length > 0"
       @close="showBulkColor = false"
       @select="(color) => bulkUpdate({ color })"
     />
 
     <BulkTagModal
-      v-if="showBulkTags && selectedIds.size > 0"
+      v-if="showBulkTags && targetIds.length > 0"
       :selected-tasks="selectedTasksList"
       :all-tags="allProjectTags"
       @close="showBulkTags = false"
