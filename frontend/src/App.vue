@@ -332,8 +332,11 @@ async function handleSaveTask(updates: Partial<Task>) {
     return
   }
   if (!selectedTask.value) return
-  const updated = await store.updateTask(activeProject.value.id, selectedTask.value.id, updates)
-  selectedTask.value = updated
+  const taskId = selectedTask.value.id
+  const updated = await store.updateTask(activeProject.value.id, taskId, updates)
+  if (selectedTask.value?.id === taskId) {
+    selectedTask.value = updated
+  }
 }
 
 async function handleDeleteTask() {
