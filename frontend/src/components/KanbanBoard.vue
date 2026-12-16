@@ -17,6 +17,7 @@ const emit = defineEmits<{
   (e: 'rename-bucket', from: string, to: string): void
   (e: 'remove-bucket', name: string): void
   (e: 'open', task: Task): void
+  (e: 'toggle-done', task: Task): void
   (e: 'filter', token: string): void
 }>()
 
@@ -136,6 +137,7 @@ function onDrop(targetBucket: string) {
           @dragend="clearDrag"
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
+          @toggle-done="emit('toggle-done', $event)"
           @filter="emit('filter', $event)"
         />
       </div>

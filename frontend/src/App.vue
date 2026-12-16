@@ -120,6 +120,12 @@ async function handleReorderBuckets(buckets: string[]) {
   await store.reorderBuckets(activeProject.value.id, buckets)
 }
 
+async function handleToggleDone(task: Task) {
+  if (!activeProject.value) return
+  const target = task.status === 'done' ? (activeProject.value.buckets[0] ?? 'todo') : 'done'
+  await store.updateTask(activeProject.value.id, task.id, { status: target })
+}
+
 async function handleSaveTask(updates: Partial<Task>) {
   if (!activeProject.value) return
   if (isCreatingTask.value) {
@@ -212,6 +218,7 @@ function appendFilter(token: string) {
           @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
           @remove-bucket="store.removeBucket(activeProject.id, $event)"
           @open="selectedTask = $event"
+          @toggle-done="handleToggleDone"
           @filter="appendFilter"
         />
       </main>

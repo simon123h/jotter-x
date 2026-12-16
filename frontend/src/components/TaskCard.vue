@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Calendar, CheckSquare } from 'lucide-vue-next'
+import { Calendar, Check, CheckSquare } from 'lucide-vue-next'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{ task: Task; isGhost?: boolean }>()
@@ -10,6 +10,7 @@ const emit = defineEmits<{
   (e: 'dragenter', task: Task): void
   (e: 'dragend'): void
   (e: 'drop-on', task: Task): void
+  (e: 'toggle-done', task: Task): void
   (e: 'filter', token: string): void
 }>()
 
@@ -40,16 +41,16 @@ const checklistStats = computed(() => {
     @click="emit('open', task)"
   >
     <div class="card-header">
-      <span class="card-title">{{ task.title }}</span>
-      <span
-        v-if="task.priority !== 'none'"
-        class="priority"
-        :class="task.priority"
-        title="Filter by priority"
-        @click.stop="emit('filter', `!${task.priority}`)"
+      <button
+        type="button"
+        class="done-circle"
+        :class="[task.priority, { checked: task.status === 'done' }]"
+        :title="task.status === 'done' ? 'Mark undone' : 'Mark done'"
+        @click.stop="emit('toggle-done', task)"
       >
-        {{ task.priority }}
-      </span>
+        <Check v-if="task.status === 'done'" :size="11" />
+      </button>
+      <span class="card-title" :class="{ done: task.status === 'done' }">{{ task.title }}</span>
     </div>
 
     <div v-if="task.due_date || checklistStats || task.tags.length" class="card-meta">
@@ -119,15 +120,41 @@ const checklistStats = computed(() => {
 }
 .card-header {
   display: flex;
-  justify-content: space-between;
   align-items: flex-start;
   gap: 0.5rem;
+}
+.done-circle {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--theme-border);
+  background: transparent;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.done-circle.urgent { border-color: #ef4444; }
+.done-circle.high { border-color: #f97316; }
+.done-circle.medium { border-color: #eab308; }
+.done-circle.low { border-color: #3b82f6; }
+.done-circle.checked {
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
 }
 .card-title {
   font-size: 0.92rem;
   font-weight: 500;
   color: var(--theme-text-card);
   line-height: 1.35;
+}
+.card-title.done {
+  text-decoration: line-through;
+  color: var(--theme-text-muted);
 }
 .priority {
   font-size: 0.7rem;
