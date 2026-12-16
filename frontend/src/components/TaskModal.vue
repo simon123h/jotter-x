@@ -104,6 +104,23 @@ function submit() {
         </button>
       </header>
 
+      <div v-if="checklistItems.length" class="checklist-preview">
+        <div class="section-label">Checklist</div>
+        <label v-for="item in checklistItems" :key="item.idx" class="check-row">
+          <input
+            type="checkbox"
+            :checked="item.checked"
+            @change="toggleChecklist(item.idx)"
+          />
+          <span :class="{ done: item.checked }">{{ item.text }}</span>
+        </label>
+      </div>
+
+      <label class="full">
+        Notes (Markdown)
+        <textarea v-model="body" rows="8" placeholder="Write notes or - [ ] checklist items..." />
+      </label>
+
       <div class="fields">
         <label>
           Bucket
@@ -149,23 +166,6 @@ function submit() {
       <label class="full">
         Tags (comma separated)
         <input v-model="tagsText" type="text" placeholder="ops, urgent" />
-      </label>
-
-      <div v-if="checklistItems.length" class="checklist-preview">
-        <div class="section-label">Checklist</div>
-        <label v-for="item in checklistItems" :key="item.idx" class="check-row">
-          <input
-            type="checkbox"
-            :checked="item.checked"
-            @change="toggleChecklist(item.idx)"
-          />
-          <span :class="{ done: item.checked }">{{ item.text }}</span>
-        </label>
-      </div>
-
-      <label class="full">
-        Notes (Markdown)
-        <textarea v-model="body" rows="8" placeholder="Write notes or - [ ] checklist items..." />
       </label>
 
       <footer class="modal-footer">
