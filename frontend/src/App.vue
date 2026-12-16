@@ -227,10 +227,18 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
 
-onKeyStroke(['d', 'a', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
-  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value || selectedIds.value.size === 0) return
+onKeyStroke(['t', 'd', 'a', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
+  if (
+    isTypingInInput(e) ||
+    selectedTask.value ||
+    isCreatingTask.value ||
+    showBulkTags.value ||
+    selectedIds.value.size === 0
+  )
+    return
   e.preventDefault()
-  if (e.key === 'd') bulkUpdate({ status: 'done' })
+  if (e.key === 't') showBulkTags.value = true
+  else if (e.key === 'd') bulkUpdate({ status: 'done' })
   else if (e.key === 'a') bulkUpdate({ status: 'archive' })
   else if (e.key === 'Delete' || e.key === 'Backspace') bulkDelete()
   else if (e.key === '0') bulkUpdate({ priority: 'none' })
@@ -515,7 +523,7 @@ function appendFilter(token: string) {
         <option value="purple">purple</option>
         <option value="pink">pink</option>
       </select>
-      <button type="button" class="bulk-btn" @click="showBulkTags = true">
+      <button type="button" class="bulk-btn" title="Edit tags (t)" @click="showBulkTags = true">
         <Tag :size="14" /> Tag
       </button>
       <button type="button" class="bulk-btn primary" title="Mark done (d)" @click="bulkUpdate({ status: 'done' })">
