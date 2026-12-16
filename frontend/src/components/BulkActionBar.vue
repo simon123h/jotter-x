@@ -35,10 +35,10 @@ const emit = defineEmits<{
       <Flag :size="14" /> {{ t.priority }} <kbd>p</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set due date" @click="emit('open-due')">
-      <Calendar :size="14" /> Due
+      <Calendar :size="14" /> {{ t.due }}
     </button>
     <button type="button" class="bulk-btn" title="Set planned date" @click="emit('open-plan')">
-      <Calendar :size="14" /> Plan
+      <Calendar :size="14" /> {{ t.plan }}
     </button>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
       {{ t.color }} <kbd>c</kbd>
