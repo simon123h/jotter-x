@@ -281,6 +281,7 @@ label {
 input,
 select,
 textarea {
+  box-sizing: border-box;
   font-family: inherit;
   font-size: 0.88rem;
   border: 1px solid var(--theme-border);
