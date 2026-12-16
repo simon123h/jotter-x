@@ -181,8 +181,8 @@ function submit() {
       </label>
 
       <label class="full">
-        Tags (comma separated)
-        <input v-model="tagsText" type="text" placeholder="ops, urgent" />
+        Tags
+        <input v-model="tagsText" type="text" placeholder="comma separated" />
       </label>
 
       <footer class="modal-footer">
