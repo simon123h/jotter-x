@@ -11,6 +11,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'toggle-sidebar'): void
   (e: 'update:filterText', value: string): void
+  (e: 'add-filter', token: string): void
   (e: 'add-task'): void
 }>()
 
@@ -36,14 +37,17 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
         />
       </div>
     </div>
-    <button
-      v-if="hasProject"
-      class="add-task-btn"
-      title="Add task (q)"
-      @click="emit('add-task')"
-    >
-      <Plus :size="16" /> Add task
-    </button>
+    <div v-if="hasProject" class="topbar-right">
+      <button type="button" class="filter-pill" @click="emit('add-filter', 'recent:7d')">
+        Recent 7d
+      </button>
+      <button type="button" class="filter-pill" @click="emit('add-filter', 'review:7d')">
+        Review 7d
+      </button>
+      <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')">
+        <Plus :size="16" /> Add task
+      </button>
+    </div>
   </header>
 </template>
 
@@ -97,6 +101,24 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
   color: var(--theme-text-input);
   border-radius: 6px;
   font-size: 0.85rem;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.filter-pill {
+  background: var(--theme-bg-column);
+  color: var(--theme-text-muted);
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  padding: 0.35rem 0.7rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.filter-pill:hover {
+  color: var(--theme-text-main);
+  background: var(--theme-bg-card);
 }
 .add-task-btn {
   display: inline-flex;

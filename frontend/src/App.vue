@@ -346,6 +346,9 @@ async function handleDeleteTask() {
 }
 
 function appendFilter(token: string) {
+  if (token.startsWith('review:') && !store.showDone) {
+    store.toggleHiddenColumn('done')
+  }
   const current = filterText.value.trim()
   const parts = current ? current.split(/\s+/) : []
   if (!parts.includes(token)) {
@@ -362,6 +365,7 @@ function appendFilter(token: string) {
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
+      @add-filter="appendFilter"
       @add-task="openCreateModal()"
     />
 
