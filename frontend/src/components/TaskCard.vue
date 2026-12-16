@@ -241,10 +241,10 @@ const checklistStats = computed(() => {
   color: #fff;
 }
 .card-title {
-  font-size: 0.85rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 400;
   color: var(--theme-text-main);
-  line-height: 1.35;
+  line-height: 1.4;
 }
 .card-title.done {
   text-decoration: line-through;

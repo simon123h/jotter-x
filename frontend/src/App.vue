@@ -508,6 +508,8 @@ function toggleFilter(token: string) {
   flex-direction: column;
   height: 100vh;
   font-family: Inter, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   color: var(--theme-text-main);
   background: var(--theme-bg-base);
 }
