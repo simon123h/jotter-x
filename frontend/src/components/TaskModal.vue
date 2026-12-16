@@ -139,21 +139,6 @@ function submit() {
           </select>
         </label>
         <label>
-          Color
-          <div class="color-row">
-            <button
-              v-for="c in COLORS"
-              :key="c.id || 'none'"
-              type="button"
-              class="color-dot"
-              :class="{ active: color === c.id, none: !c.id }"
-              :style="c.id ? { background: c.hex } : undefined"
-              :title="c.label"
-              @click="color = c.id"
-            />
-          </div>
-        </label>
-        <label>
           Due date
           <input v-model="dueDate" type="date" />
         </label>
@@ -162,6 +147,22 @@ function submit() {
           <input v-model="plannedDate" type="text" placeholder="YYYY-MM-DD or YYYY-Www" />
         </label>
       </div>
+
+      <label class="full">
+        Color
+        <div class="color-row">
+          <button
+            v-for="c in COLORS"
+            :key="c.id || 'none'"
+            type="button"
+            class="color-dot"
+            :class="{ active: color === c.id, none: !c.id }"
+            :style="c.id ? { background: c.hex } : undefined"
+            :title="c.label"
+            @click="color = c.id"
+          />
+        </div>
+      </label>
 
       <label class="full">
         Tags (comma separated)
