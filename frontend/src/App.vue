@@ -114,6 +114,14 @@ async function handleDeleteTask() {
   await store.deleteTask(activeProject.value.id, selectedTask.value.id)
   selectedTask.value = null
 }
+
+function appendFilter(token: string) {
+  const current = filterText.value.trim()
+  const parts = current ? current.split(/\s+/) : []
+  if (!parts.includes(token)) {
+    filterText.value = [...parts, token].join(' ')
+  }
+}
 </script>
 
 <template>
@@ -181,6 +189,7 @@ async function handleDeleteTask() {
           @rename-bucket="(from, to) => store.renameBucket(activeProject!.id, from, to)"
           @remove-bucket="store.removeBucket(activeProject.id, $event)"
           @open="selectedTask = $event"
+          @filter="appendFilter"
         />
       </main>
     </div>

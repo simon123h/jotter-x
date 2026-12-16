@@ -7,6 +7,7 @@ const props = defineProps<{ task: Task }>()
 const emit = defineEmits<{
   (e: 'open', task: Task): void
   (e: 'dragstart', task: Task): void
+  (e: 'filter', token: string): void
 }>()
 
 const checklistStats = computed(() => {
@@ -33,7 +34,13 @@ const checklistStats = computed(() => {
   >
     <div class="card-header">
       <span class="card-title">{{ task.title }}</span>
-      <span v-if="task.priority !== 'none'" class="priority" :class="task.priority">
+      <span
+        v-if="task.priority !== 'none'"
+        class="priority"
+        :class="task.priority"
+        title="Filter by priority"
+        @click.stop="emit('filter', `!${task.priority}`)"
+      >
         {{ task.priority }}
       </span>
     </div>
@@ -45,7 +52,15 @@ const checklistStats = computed(() => {
       <span v-if="checklistStats" class="meta-pill">
         <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }}
       </span>
-      <span v-for="tag in task.tags" :key="tag" class="tag">#{{ tag }}</span>
+      <span
+        v-for="tag in task.tags"
+        :key="tag"
+        class="tag"
+        title="Filter by tag"
+        @click.stop="emit('filter', `#${tag}`)"
+      >
+        #{{ tag }}
+      </span>
     </div>
   </article>
 </template>

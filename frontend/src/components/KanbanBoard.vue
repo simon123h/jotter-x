@@ -17,6 +17,7 @@ const emit = defineEmits<{
   (e: 'rename-bucket', from: string, to: string): void
   (e: 'remove-bucket', name: string): void
   (e: 'open', task: Task): void
+  (e: 'filter', token: string): void
 }>()
 
 const draggedTask = ref<Task | null>(null)
@@ -82,6 +83,7 @@ function onDrop(targetBucket: string) {
           :task="task"
           @dragstart="draggedTask = $event"
           @open="emit('open', $event)"
+          @filter="emit('filter', $event)"
         />
       </div>
     </section>
