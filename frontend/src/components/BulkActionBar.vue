@@ -53,8 +53,8 @@ const emit = defineEmits<{
     >
       <Archive :size="14" /> Archive <kbd>⇧A</kbd>
     </button>
-    <button type="button" class="bulk-btn danger" title="Delete (Del)" @click="emit('delete')">
-      <Trash2 :size="14" /> Delete <kbd>Del</kbd>
+    <button type="button" class="bulk-btn danger" title="Delete selected" @click="emit('delete')">
+      <Trash2 :size="14" /> Delete
     </button>
     <button type="button" class="bulk-clear" title="Clear selection (Esc)" @click="emit('clear')">
       <X :size="15" />

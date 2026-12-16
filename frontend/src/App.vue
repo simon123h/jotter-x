@@ -231,7 +231,7 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(activeProject.value!.id, id)))
 }
 
-onKeyStroke(['t', 'c', 'm', 'p', 'P', 'A', 'Delete', 'Backspace', '0', '1', '2', '3', '4'], (e) => {
+onKeyStroke(['t', 'c', 'm', 'p', 'P', 'A', '0', '1', '2', '3', '4'], (e) => {
   if (
     isTypingInInput(e) ||
     selectedTask.value ||
@@ -249,7 +249,6 @@ onKeyStroke(['t', 'c', 'm', 'p', 'P', 'A', 'Delete', 'Backspace', '0', '1', '2',
   else if (e.key === 'p') bulkPickMode.value = 'priority'
   else if (e.key === 'P') bulkPickMode.value = 'project'
   else if (e.key === 'A') bulkUpdate({ status: 'archive' })
-  else if (e.key === 'Delete' || e.key === 'Backspace') bulkDelete()
   else if (e.key === '0') bulkUpdate({ priority: 'none' })
   else if (e.key === '1') bulkUpdate({ priority: 'low' })
   else if (e.key === '2') bulkUpdate({ priority: 'medium' })
