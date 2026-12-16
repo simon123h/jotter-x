@@ -217,6 +217,15 @@ const filteredTasks = computed(() => {
       if (tok === 'due:overdue') {
         return !!t.due_date && t.status !== 'done' && t.due_date < new Date().toISOString().slice(0, 10)
       }
+      if (tok === 'plan:today') return t.planned_date === new Date().toISOString().slice(0, 10)
+      if (tok === 'plan:overdue') {
+        return (
+          !!t.planned_date &&
+          t.status !== 'done' &&
+          /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
+          t.planned_date < new Date().toISOString().slice(0, 10)
+        )
+      }
       return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
     }),
   )
