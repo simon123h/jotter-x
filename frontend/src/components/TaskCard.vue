@@ -187,8 +187,8 @@ const checklistStats = computed(() => {
 }
 .card-title {
   font-size: 0.92rem;
-  font-weight: 500;
-  color: var(--theme-text-card);
+  font-weight: 600;
+  color: var(--theme-text-main);
   line-height: 1.35;
 }
 .card-title.done {
@@ -206,7 +206,7 @@ const checklistStats = computed(() => {
   align-items: flex-start;
   gap: 0.35rem;
   font-size: 0.8rem;
-  color: var(--theme-text-muted);
+  color: var(--theme-text-card);
   cursor: pointer;
 }
 .sub-item input {
@@ -240,8 +240,8 @@ const checklistStats = computed(() => {
   align-items: center;
   gap: 0.25rem;
   font-size: 0.75rem;
-  color: #475569;
-  background: #f1f5f9;
+  color: var(--theme-text-card);
+  background: var(--theme-bg-column);
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
 }
