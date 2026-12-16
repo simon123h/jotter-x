@@ -61,16 +61,16 @@ KNOWN_TASK_KEYS = (
 
 
 def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
-    lines = text.splitlines()
+    lines = text.splitlines(keepends=True)
     if not lines or lines[0].rstrip() != "---":
-        return {}, text.strip()
+        return {}, text
     end_idx = next((i for i in range(1, len(lines)) if lines[i].rstrip() == "---"), None)
     if end_idx is None:
-        return {}, text.strip()
-    data = yaml.safe_load("\n".join(lines[1:end_idx]))
+        return {}, text
+    data = yaml.safe_load("".join(lines[1:end_idx]))
     if not isinstance(data, dict):
         data = {}
-    body = "\n".join(lines[end_idx + 1 :]).lstrip("\n").rstrip()
+    body = "".join(lines[end_idx + 1 :]).lstrip("\r\n")
     return data, body
 
 

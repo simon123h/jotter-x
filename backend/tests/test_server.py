@@ -10,7 +10,7 @@ def test_parse_frontmatter_and_slugify() -> None:
     meta, body = parse_frontmatter("---\ntitle: Hello\nstatus: todo\n---\n\nBody text\n")
     assert meta["title"] == "Hello"
     assert meta["status"] == "todo"
-    assert body == "Body text"
+    assert body == "Body text\n"
 
     used: set[str] = set()
     assert slugify("Hello World!", used) == "hello-world"
