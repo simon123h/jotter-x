@@ -158,6 +158,20 @@ onKeyStroke(['Enter', 'e'], (e) => {
   }
 })
 
+onKeyStroke('V', (e) => {
+  if (isTypingInInput(e) || selectedTask.value || isCreatingTask.value) return
+  if (selectedIds.value.size > 0) {
+    e.preventDefault()
+    bulkUpdate({ status: 'done' })
+    return
+  }
+  const target = filteredTasks.value.find((t) => t.id === focusedTaskId.value)
+  if (target) {
+    e.preventDefault()
+    handleToggleDone(target)
+  }
+})
+
 async function bulkUpdate(updates: Partial<Task>) {
   if (!activeProject.value) return
   const ids = [...selectedIds.value]
