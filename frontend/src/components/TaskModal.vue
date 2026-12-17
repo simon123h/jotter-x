@@ -67,11 +67,12 @@ watch(
 
 watch(title, (val) => {
   if (props.task) return;
-  const parsed = parseQuickAdd(val);
+  const parsed = parseQuickAdd(val, props.buckets);
   priority.value = parsed.priority;
   dueDate.value = parsed.due_date ?? "";
   plannedDate.value = parsed.planned_date ?? "";
   tagsText.value = parsed.tags.join(", ");
+  if (parsed.status) status.value = parsed.status;
 });
 
 function toggleCurrentLine(e: KeyboardEvent) {
@@ -106,11 +107,11 @@ function submit() {
     .filter(Boolean);
 
   if (!props.task) {
-    const parsed = parseQuickAdd(title.value);
+    const parsed = parseQuickAdd(title.value, props.buckets);
     const tags = Array.from(new Set([...manualTags, ...parsed.tags]));
     emit("save", {
       title: parsed.title,
-      status: status.value,
+      status: parsed.status ?? status.value,
       priority: priority.value !== "none" ? priority.value : parsed.priority,
       color: color.value || null,
       due_date: dueDate.value || parsed.due_date || null,

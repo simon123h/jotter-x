@@ -4,6 +4,7 @@ export interface ParsedQuickAdd {
   priority: string;
   due_date: string | null;
   planned_date: string | null;
+  status: string | null;
 }
 
 const P_MAP: Record<string, string> = {
@@ -14,31 +15,103 @@ const P_MAP: Record<string, string> = {
   p4: "low",
 };
 
-const TOKEN_RE = /(?:^|\s)(!(?:none|low|medium|high|urgent)|[!/]?p[0-4]|due:\d{4}-\d{2}-\d{2}|plan:\S+|#[A-Za-z0-9_-]+)(?=\s|$)/gi;
+const WEEKDAYS: Record<string, number> = {
+  sun: 0, sunday: 0,
+  mon: 1, monday: 1,
+  tue: 2, tuesday: 2,
+  wed: 3, wednesday: 3,
+  thu: 4, thursday: 4,
+  fri: 5, friday: 5,
+  sat: 6, saturday: 6,
+};
 
-export function parseQuickAdd(raw: string): ParsedQuickAdd {
+function fmtDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function resolveSimpleDate(token: string, now = new Date()): string | null {
+  const lower = token.toLowerCase();
+  if (lower === "today") return fmtDate(now);
+  if (lower === "tomorrow") {
+    const d = new Date(now);
+    d.setDate(d.getDate() + 1);
+    return fmtDate(d);
+  }
+  if (lower in WEEKDAYS) {
+    const target = WEEKDAYS[lower];
+    const diff = ((target - now.getDay() + 7) % 7) || 7;
+    const d = new Date(now);
+    d.setDate(d.getDate() + diff);
+    return fmtDate(d);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(lower)) return lower;
+  const dm = /^(\d{1,2})\.(\d{1,2})\.(?:(\d{4}))?$/.exec(lower);
+  if (dm) {
+    const year = dm[3] ? Number(dm[3]) : now.getFullYear();
+    const month = String(Number(dm[2])).padStart(2, "0");
+    const day = String(Number(dm[1])).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+  return null;
+}
+
+const TOKEN_RE =
+  /(?:^|\s)(!(?:none|low|medium|high|urgent)|[!/]?p[0-4]|due:\d{4}-\d{2}-\d{2}|plan:\S+|#[A-Za-z0-9_-]+|(?:(?:until|bis)\s+|!)?(?:today|tomorrow|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.(?:\d{4})?)|\/[A-Za-z0-9_-]+)(?=\s|$)/gi;
+
+export function parseQuickAdd(raw: string, buckets: string[] = []): ParsedQuickAdd {
   const tags: string[] = [];
   let priority = "none";
   let due_date: string | null = null;
   let planned_date: string | null = null;
+  let status: string | null = null;
 
   const title = raw
-    .replace(TOKEN_RE, (_m, tok: string) => {
+    .replace(TOKEN_RE, (full, tok: string) => {
       const lower = tok.toLowerCase();
       const pKey = lower.startsWith("!") || lower.startsWith("/") ? lower.slice(1) : lower;
       if (pKey in P_MAP) {
         priority = P_MAP[pKey];
-      } else if (lower.startsWith("!")) {
-        priority = lower.slice(1);
-      } else if (lower.startsWith("due:")) {
-        due_date = tok.slice(4);
-      } else if (lower.startsWith("plan:")) {
-        planned_date = tok.slice(5);
-      } else if (tok.startsWith("#")) {
-        tags.push(lower.slice(1));
+        return "";
       }
-      return "";
+      if (/^!(?:none|low|medium|high|urgent)$/.test(lower)) {
+        priority = lower.slice(1);
+        return "";
+      }
+      if (lower.startsWith("due:")) {
+        due_date = tok.slice(4);
+        return "";
+      }
+      if (lower.startsWith("plan:")) {
+        planned_date = tok.slice(5);
+        return "";
+      }
+      if (tok.startsWith("#")) {
+        tags.push(lower.slice(1));
+        return "";
+      }
+      if (tok.startsWith("/")) {
+        const match = buckets.find((b) => b.toLowerCase() === lower.slice(1));
+        if (match) {
+          status = match;
+          return "";
+        }
+        return full;
+      }
+
+      const isDue = lower.startsWith("!") || /^(?:until|bis)\s+/.test(lower);
+      const dateWord = lower.replace(/^(?:!|(?:until|bis)\s+)/, "");
+      const resolved = resolveSimpleDate(dateWord);
+      if (resolved) {
+        if (isDue) due_date = resolved;
+        else planned_date = resolved;
+        return "";
+      }
+      return full;
     })
+    .replace(/\s+/g, " ")
     .trim();
 
   return {
@@ -47,5 +120,6 @@ export function parseQuickAdd(raw: string): ParsedQuickAdd {
     priority,
     due_date,
     planned_date,
+    status,
   };
 }
