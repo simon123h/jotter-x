@@ -336,6 +336,7 @@ const checklistStats = computed(() => {
   color: #1d4ed8;
 }
 .link-pill {
+  color: var(--theme-accent, #2563eb);
   text-decoration: none;
 }
 .link-pill:hover {
