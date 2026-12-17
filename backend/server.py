@@ -109,6 +109,8 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
         buckets = ["todo", "doing", "done"]
         if index_path.is_file():
             meta, _ = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+            if meta.get("archived") is True:
+                continue
             if meta.get("title"):
                 title = str(meta["title"])
             if isinstance(meta.get("buckets"), list) and meta["buckets"]:
