@@ -9,7 +9,7 @@ export const THEMES = [
   { id: 'midnight', label: 'Midnight Violet', dark: true, color: '#6366f1' },
   { id: 'forest', label: 'Emerald Forest', dark: true, color: '#22c55e' },
   { id: 'sakura', label: 'Sakura Rose', dark: true, color: '#f472b6' },
-  { id: 'true-black', label: 'True Black', dark: true, color: '#e2e8f0' },
+  { id: 'true-black', label: 'True Black', dark: true, color: '#000000' },
 ] as const
 
 export type ThemeId = (typeof THEMES)[number]['id']
