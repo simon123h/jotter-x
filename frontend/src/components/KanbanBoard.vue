@@ -1,258 +1,260 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { Eye, EyeOff, MoreVertical, Plus } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
-import { useVaultStore, type Project, type Task } from '../stores/vault'
-import ColumnModal from './ColumnModal.vue'
-import TaskCard from './TaskCard.vue'
+import { computed, ref } from "vue";
+import { Eye, EyeOff, MoreVertical, Plus } from "lucide-vue-next";
+import { t } from "../stores/i18n";
+import { useVaultStore, type Project, type Task } from "../stores/vault";
+import ColumnModal from "./ColumnModal.vue";
+import TaskCard from "./TaskCard.vue";
 
-const store = useVaultStore()
+const store = useVaultStore();
 
 const props = defineProps<{
-  project: Project
-  tasks: Task[]
-  focusedTaskId?: string | null
-  selectedIds?: Set<string>
-}>()
+  project: Project;
+  tasks: Task[];
+  focusedTaskId?: string | null;
+  selectedIds?: Set<string>;
+}>();
 
 const emit = defineEmits<{
-  (e: 'move', task: Task, targetBucket: string, position?: number): void
-  (e: 'reorder-buckets', buckets: string[]): void
-  (e: 'add-bucket', name: string): void
-  (e: 'rename-bucket', from: string, to: string): void
-  (e: 'remove-bucket', name: string): void
-  (e: 'open', task: Task): void
-  (e: 'add-task', bucket: string): void
-  (e: 'toggle-done', task: Task): void
-  (e: 'toggle-select', task: Task): void
-  (e: 'toggle-subtask', task: Task, lineIdx: number): void
-  (e: 'select-many', ids: string[]): void
-  (e: 'filter', token: string): void
-}>()
+  (e: "move", task: Task, targetBucket: string, position?: number): void;
+  (e: "reorder-buckets", buckets: string[]): void;
+  (e: "add-bucket", name: string): void;
+  (e: "rename-bucket", from: string, to: string): void;
+  (e: "remove-bucket", name: string): void;
+  (e: "open", task: Task): void;
+  (e: "add-task", bucket: string): void;
+  (e: "toggle-done", task: Task): void;
+  (e: "toggle-select", task: Task): void;
+  (e: "toggle-subtask", task: Task, lineIdx: number): void;
+  (e: "select-many", ids: string[]): void;
+  (e: "filter", token: string): void;
+}>();
 
-const draggedTask = ref<Task | null>(null)
-const draggedBucket = ref<string | null>(null)
-const dropTargetTaskId = ref<string | null>(null)
-const dropTaskAfter = ref(false)
-const dropTargetBucket = ref<string | null>(null)
-const dropTargetColBucket = ref<string | null>(null)
-const dropColAfter = ref(false)
-const marqueeStart = ref<{ x: number; y: number } | null>(null)
-const marqueeEnd = ref<{ x: number; y: number } | null>(null)
+const draggedTask = ref<Task | null>(null);
+const draggedBucket = ref<string | null>(null);
+const dropTargetTaskId = ref<string | null>(null);
+const dropTaskAfter = ref(false);
+const dropTargetBucket = ref<string | null>(null);
+const dropTargetColBucket = ref<string | null>(null);
+const dropColAfter = ref(false);
+const marqueeStart = ref<{ x: number; y: number } | null>(null);
+const marqueeEnd = ref<{ x: number; y: number } | null>(null);
 
 const marqueeStyle = computed(() => {
-  if (!marqueeStart.value || !marqueeEnd.value) return null
-  const left = Math.min(marqueeStart.value.x, marqueeEnd.value.x)
-  const top = Math.min(marqueeStart.value.y, marqueeEnd.value.y)
-  const width = Math.abs(marqueeEnd.value.x - marqueeStart.value.x)
-  const height = Math.abs(marqueeEnd.value.y - marqueeStart.value.y)
-  return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` }
-})
+  if (!marqueeStart.value || !marqueeEnd.value) return null;
+  const left = Math.min(marqueeStart.value.x, marqueeEnd.value.x);
+  const top = Math.min(marqueeStart.value.y, marqueeEnd.value.y);
+  const width = Math.abs(marqueeEnd.value.x - marqueeStart.value.x);
+  const height = Math.abs(marqueeEnd.value.y - marqueeStart.value.y);
+  return {
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+  };
+});
 
 function onBoardMouseDown(e: MouseEvent) {
-  if (e.button !== 0) return
-  const target = e.target as HTMLElement
-  if (target.closest('.card, .column-header, button, input, select')) return
-  marqueeStart.value = { x: e.clientX, y: e.clientY }
-  marqueeEnd.value = { x: e.clientX, y: e.clientY }
+  if (e.button !== 0) return;
+  const target = e.target as HTMLElement;
+  if (target.closest(".card, .column-header, button, input, select")) return;
+  marqueeStart.value = { x: e.clientX, y: e.clientY };
+  marqueeEnd.value = { x: e.clientX, y: e.clientY };
 
   const onMove = (ev: MouseEvent) => {
-    marqueeEnd.value = { x: ev.clientX, y: ev.clientY }
-    if (!marqueeStart.value) return
-    const l = Math.min(marqueeStart.value.x, ev.clientX)
-    const r = Math.max(marqueeStart.value.x, ev.clientX)
-    const t = Math.min(marqueeStart.value.y, ev.clientY)
-    const b = Math.max(marqueeStart.value.y, ev.clientY)
-    if (r - l < 4 && b - t < 4) return
-    const ids: string[] = []
-    document.querySelectorAll<HTMLElement>('.card[data-task-id]').forEach((el) => {
-      const rect = el.getBoundingClientRect()
+    marqueeEnd.value = { x: ev.clientX, y: ev.clientY };
+    if (!marqueeStart.value) return;
+    const l = Math.min(marqueeStart.value.x, ev.clientX);
+    const r = Math.max(marqueeStart.value.x, ev.clientX);
+    const t = Math.min(marqueeStart.value.y, ev.clientY);
+    const b = Math.max(marqueeStart.value.y, ev.clientY);
+    if (r - l < 4 && b - t < 4) return;
+    const ids: string[] = [];
+    document.querySelectorAll<HTMLElement>(".card[data-task-id]").forEach((el) => {
+      const rect = el.getBoundingClientRect();
       if (rect.right >= l && rect.left <= r && rect.bottom >= t && rect.top <= b) {
-        const id = el.dataset.taskId
-        if (id) ids.push(id)
+        const id = el.dataset.taskId;
+        if (id) ids.push(id);
       }
-    })
-    emit('select-many', ids)
-  }
+    });
+    emit("select-many", ids);
+  };
 
   const onUp = () => {
-    marqueeStart.value = null
-    marqueeEnd.value = null
-    window.removeEventListener('mousemove', onMove)
-    window.removeEventListener('mouseup', onUp)
-  }
+    marqueeStart.value = null;
+    marqueeEnd.value = null;
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+  };
 
-  window.addEventListener('mousemove', onMove)
-  window.addEventListener('mouseup', onUp)
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
 }
-const newBucketName = ref('')
-const menuBucket = ref<string | null>(null)
-const gridVersion = ref(0)
-const horizonDays = ref<number>(Number(localStorage.getItem('my-notes-horizon') || '0') || 0)
+const newBucketName = ref("");
+const menuBucket = ref<string | null>(null);
+const gridVersion = ref(0);
+const horizonDays = ref<number>(Number(localStorage.getItem("my-notes-horizon") || "0") || 0);
 
 function setHorizon(val: string) {
-  const n = Math.max(0, Number(val) || 0)
-  horizonDays.value = n
-  localStorage.setItem('my-notes-horizon', String(n))
+  const n = Math.max(0, Number(val) || 0);
+  horizonDays.value = n;
+  localStorage.setItem("my-notes-horizon", String(n));
 }
 
-const hasDone = computed(() => props.project.buckets.some((b) => b.toLowerCase() === 'done'))
-const hasArchive = computed(() => props.project.buckets.some((b) => b.toLowerCase() === 'archive'))
+const hasDone = computed(() => props.project.buckets.some((b) => b.toLowerCase() === "done"));
+const hasArchive = computed(() => props.project.buckets.some((b) => b.toLowerCase() === "archive"));
 
 const visibleBuckets = computed(() =>
   props.project.buckets.filter((b) => {
-    const lower = b.toLowerCase()
-    if (lower === 'done' && !store.showDone) return false
-    if (lower === 'archive' && !store.showArchive) return false
-    return true
-  }),
-)
+    const lower = b.toLowerCase();
+    if (lower === "done" && !store.showDone) return false;
+    if (lower === "archive" && !store.showArchive) return false;
+    return true;
+  })
+);
 
 function getGridCols(bucket: string): number {
-  void gridVersion.value
-  const raw = localStorage.getItem(`my-notes-col-grid:${props.project.id}:${bucket}`)
-  const n = Number(raw)
-  return n === 2 || n === 3 ? n : 1
+  void gridVersion.value;
+  const raw = localStorage.getItem(`my-notes-col-grid:${props.project.id}:${bucket}`);
+  const n = Number(raw);
+  return n === 2 || n === 3 ? n : 1;
 }
 
 function setGridCols(bucket: string, cols: number) {
-  localStorage.setItem(`my-notes-col-grid:${props.project.id}:${bucket}`, String(cols))
-  gridVersion.value++
+  localStorage.setItem(`my-notes-col-grid:${props.project.id}:${bucket}`, String(cols));
+  gridVersion.value++;
 }
 
 function submitNewBucket() {
-  const name = newBucketName.value.trim()
-  if (!name) return
-  emit('add-bucket', name)
-  newBucketName.value = ''
+  const name = newBucketName.value.trim();
+  if (!name) return;
+  emit("add-bucket", name);
+  newBucketName.value = "";
 }
 
 const displayedBuckets = computed<Array<{ name: string; ghost?: boolean }>>(() => {
-  const list = visibleBuckets.value
-  const dragged = draggedBucket.value
-  if (!dragged) return list.map((name) => ({ name }))
-  const remaining: Array<{ name: string; ghost?: boolean }> = list
-    .filter((b) => b !== dragged)
-    .map((name) => ({ name }))
-  const target = dropTargetColBucket.value
+  const list = visibleBuckets.value;
+  const dragged = draggedBucket.value;
+  if (!dragged) return list.map((name) => ({ name }));
+  const remaining: Array<{ name: string; ghost?: boolean }> = list.filter((b) => b !== dragged).map((name) => ({ name }));
+  const target = dropTargetColBucket.value;
   if (target && target !== dragged) {
-    const idx = remaining.findIndex((b) => b.name === target)
+    const idx = remaining.findIndex((b) => b.name === target);
     if (idx !== -1) {
-      remaining.splice(dropColAfter.value ? idx + 1 : idx, 0, { name: dragged, ghost: true })
-      return remaining
+      remaining.splice(dropColAfter.value ? idx + 1 : idx, 0, {
+        name: dragged,
+        ghost: true,
+      });
+      return remaining;
     }
   }
-  return list.map((name) => ({ name, ghost: name === dragged }))
-})
+  return list.map((name) => ({ name, ghost: name === dragged }));
+});
 
 function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
-  const dragged = draggedTask.value
-  const cutoff =
-    horizonDays.value > 0
-      ? new Date(Date.now() + (horizonDays.value - 1) * 86_400_000).toISOString().slice(0, 10)
-      : null
+  const dragged = draggedTask.value;
+  const cutoff = horizonDays.value > 0 ? new Date(Date.now() + (horizonDays.value - 1) * 86_400_000).toISOString().slice(0, 10) : null;
   const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => {
-    if (t.status !== bucket) return false
+    if (t.status !== bucket) return false;
     if (cutoff && t.planned_date && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date > cutoff) {
-      return false
+      return false;
     }
-    return true
-  })
-  if (!dragged || dropTargetBucket.value !== bucket) return list
+    return true;
+  });
+  if (!dragged || dropTargetBucket.value !== bucket) return list;
 
-  const ghost: Task & { _ghost?: boolean } = { ...dragged, id: `__ghost_${dragged.id}`, _ghost: true }
+  const ghost: Task & { _ghost?: boolean } = {
+    ...dragged,
+    id: `__ghost_${dragged.id}`,
+    _ghost: true,
+  };
   if (dropTargetTaskId.value) {
-    const idx = list.findIndex((t) => t.id === dropTargetTaskId.value)
+    const idx = list.findIndex((t) => t.id === dropTargetTaskId.value);
     if (idx !== -1) {
-      const next = [...list]
-      next.splice(dropTaskAfter.value ? idx + 1 : idx, 0, ghost)
-      return next
+      const next = [...list];
+      next.splice(dropTaskAfter.value ? idx + 1 : idx, 0, ghost);
+      return next;
     }
   }
-  return [...list, ghost]
+  return [...list, ghost];
 }
 function onColDragOver(e: DragEvent, bucket: string, isGhost?: boolean) {
   if (draggedTask.value) {
     if (dropTargetBucket.value !== bucket) {
-      dropTargetTaskId.value = null
+      dropTargetTaskId.value = null;
     }
-    dropTargetBucket.value = bucket
-    return
+    dropTargetBucket.value = bucket;
+    return;
   }
   if (draggedBucket.value && !isGhost) {
-    const el = e.currentTarget as HTMLElement
-    const rect = el.getBoundingClientRect()
-    dropTargetColBucket.value = bucket
-    dropColAfter.value = e.clientX >= rect.left + rect.width / 2
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    dropTargetColBucket.value = bucket;
+    dropColAfter.value = e.clientX >= rect.left + rect.width / 2;
   }
 }
 
 function clearDrag() {
-  draggedTask.value = null
-  draggedBucket.value = null
-  dropTargetTaskId.value = null
-  dropTaskAfter.value = false
-  dropTargetBucket.value = null
-  dropTargetColBucket.value = null
-  dropColAfter.value = false
+  draggedTask.value = null;
+  draggedBucket.value = null;
+  dropTargetTaskId.value = null;
+  dropTaskAfter.value = false;
+  dropTargetBucket.value = null;
+  dropTargetColBucket.value = null;
+  dropColAfter.value = false;
 }
 
 function onDropOnCard(targetTask: Task) {
-  const dragged = draggedTask.value
-  const after = dropTaskAfter.value
+  const dragged = draggedTask.value;
+  const after = dropTaskAfter.value;
   if (!dragged || dragged.id === targetTask.id) {
-    clearDrag()
-    return
+    clearDrag();
+    return;
   }
-  const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id)
-  const idx = colTasks.findIndex((t) => t.id === targetTask.id)
-  let newPos: number
+  const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id);
+  const idx = colTasks.findIndex((t) => t.id === targetTask.id);
+  let newPos: number;
   if (after) {
-    const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null
-    newPos = next ? (targetTask.position + next.position) / 2 : targetTask.position + 1000
+    const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null;
+    newPos = next ? (targetTask.position + next.position) / 2 : targetTask.position + 1000;
   } else {
-    const prev = idx > 0 ? colTasks[idx - 1] : null
-    newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500
+    const prev = idx > 0 ? colTasks[idx - 1] : null;
+    newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500;
   }
-  emit('move', dragged, targetTask.status, newPos)
-  clearDrag()
+  emit("move", dragged, targetTask.status, newPos);
+  clearDrag();
 }
 
 function onDrop(targetBucket: string) {
   if (draggedBucket.value && dropTargetColBucket.value && dropTargetColBucket.value !== draggedBucket.value) {
-    const next = [...props.project.buckets]
-    const fromIdx = next.indexOf(draggedBucket.value)
+    const next = [...props.project.buckets];
+    const fromIdx = next.indexOf(draggedBucket.value);
     if (fromIdx !== -1) {
-      next.splice(fromIdx, 1)
-      const toIdx = next.indexOf(dropTargetColBucket.value)
+      next.splice(fromIdx, 1);
+      const toIdx = next.indexOf(dropTargetColBucket.value);
       if (toIdx !== -1) {
-        next.splice(dropColAfter.value ? toIdx + 1 : toIdx, 0, draggedBucket.value)
-        emit('reorder-buckets', next)
+        next.splice(dropColAfter.value ? toIdx + 1 : toIdx, 0, draggedBucket.value);
+        emit("reorder-buckets", next);
       }
     }
   } else if (draggedTask.value) {
     if (dropTargetTaskId.value && dropTargetTaskId.value !== draggedTask.value.id) {
-      const targetTask = props.tasks.find((t) => t.id === dropTargetTaskId.value)
+      const targetTask = props.tasks.find((t) => t.id === dropTargetTaskId.value);
       if (targetTask && targetTask.status === targetBucket) {
-        onDropOnCard(targetTask)
-        return
+        onDropOnCard(targetTask);
+        return;
       }
     }
     if (draggedTask.value.status !== targetBucket) {
-      emit('move', draggedTask.value, targetBucket)
+      emit("move", draggedTask.value, targetBucket);
     }
   }
-  clearDrag()
+  clearDrag();
 }
 </script>
 
 <template>
-  <div
-    class="board"
-    @mousedown="onBoardMouseDown"
-    @dragover.prevent
-    @drop="onDrop(dropTargetColBucket || '')"
-  >
+  <div class="board" @mousedown="onBoardMouseDown" @dragover.prevent @drop="onDrop(dropTargetColBucket || '')">
     <section
       v-for="col in displayedBuckets"
       :key="col.name"
@@ -261,12 +263,7 @@ function onDrop(targetBucket: string) {
       @dragover.prevent="onColDragOver($event, col.name, col.ghost)"
       @drop.stop="onDrop(col.name)"
     >
-      <header
-        class="column-header"
-        draggable="true"
-        @dragstart="draggedBucket = col.name"
-        @dragend="clearDrag"
-      >
+      <header class="column-header" draggable="true" @dragstart="draggedBucket = col.name" @dragend="clearDrag">
         <div class="column-title">
           <h3>{{ col.name }}</h3>
         </div>
@@ -281,7 +278,12 @@ function onDrop(targetBucket: string) {
         </div>
       </header>
 
-      <div class="cards" :style="{ gridTemplateColumns: `repeat(${getGridCols(col.name)}, minmax(0, 1fr))` }">
+      <div
+        class="cards"
+        :style="{
+          gridTemplateColumns: `repeat(${getGridCols(col.name)}, minmax(0, 1fr))`,
+        }"
+      >
         <TaskCard
           v-for="task in displayedTasks(col.name)"
           :key="task.id"
@@ -290,8 +292,20 @@ function onDrop(targetBucket: string) {
           :is-dragging="draggedTask?.id === task.id && !task._ghost"
           :is-focused="focusedTaskId === task.id && !task._ghost"
           :is-selected="selectedIds?.has(task.id) && !task._ghost"
-          @dragstart="draggedTask = $event; dropTargetBucket = col.name; dropTargetTaskId = $event.id; dropTaskAfter = false"
-          @dragover-card="(t, after) => { if (draggedTask && !task._ghost) { dropTargetTaskId = t.id; dropTaskAfter = after } }"
+          @dragstart="
+            draggedTask = $event;
+            dropTargetBucket = col.name;
+            dropTargetTaskId = $event.id;
+            dropTaskAfter = false;
+          "
+          @dragover-card="
+            (t, after) => {
+              if (draggedTask && !task._ghost) {
+                dropTargetTaskId = t.id;
+                dropTaskAfter = after;
+              }
+            }
+          "
           @dragend="clearDrag"
           @drop-on="onDropOnCard"
           @open="emit('open', $event)"
@@ -322,12 +336,7 @@ function onDrop(targetBucket: string) {
         </button>
         <label class="horizon-row" title="Hide tasks planned further away than N days (0 = off)">
           <span>Horizon (d)</span>
-          <input
-            type="number"
-            min="0"
-            :value="horizonDays"
-            @input="setHorizon(($event.target as HTMLInputElement).value)"
-          />
+          <input type="number" min="0" :value="horizonDays" @input="setHorizon(($event.target as HTMLInputElement).value)" />
         </label>
       </div>
     </div>

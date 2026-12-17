@@ -1,39 +1,39 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Trash2, X } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
+import { onMounted, ref } from "vue";
+import { Trash2, X } from "lucide-vue-next";
+import { t } from "../stores/i18n";
 
 const props = defineProps<{
-  bucket: string
-  canDelete: boolean
-  gridCols: number
-}>()
+  bucket: string;
+  canDelete: boolean;
+  gridCols: number;
+}>();
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'rename', newName: string): void
-  (e: 'set-grid', cols: number): void
-  (e: 'delete'): void
-}>()
+  (e: "close"): void;
+  (e: "rename", newName: string): void;
+  (e: "set-grid", cols: number): void;
+  (e: "delete"): void;
+}>();
 
-const name = ref(props.bucket)
-const cols = ref(props.gridCols)
-const inputRef = ref<HTMLInputElement | null>(null)
+const name = ref(props.bucket);
+const cols = ref(props.gridCols);
+const inputRef = ref<HTMLInputElement | null>(null);
 
 onMounted(() => {
-  inputRef.value?.focus()
-  inputRef.value?.select()
-})
+  inputRef.value?.focus();
+  inputRef.value?.select();
+});
 
 function submit() {
-  const trimmed = name.value.trim()
+  const trimmed = name.value.trim();
   if (trimmed && trimmed !== props.bucket) {
-    emit('rename', trimmed)
+    emit("rename", trimmed);
   }
   if (cols.value !== props.gridCols) {
-    emit('set-grid', cols.value)
+    emit("set-grid", cols.value);
   }
-  emit('close')
+  emit("close");
 }
 </script>
 
@@ -49,25 +49,13 @@ function submit() {
 
       <label>
         {{ t.columnName }}
-        <input
-          ref="inputRef"
-          v-model="name"
-          type="text"
-          @keydown.esc="emit('close')"
-        />
+        <input ref="inputRef" v-model="name" type="text" @keydown.esc="emit('close')" />
       </label>
 
       <label>
         {{ t.cardLayout }}
         <div class="grid-row">
-          <button
-            v-for="n in [1, 2, 3]"
-            :key="n"
-            type="button"
-            class="grid-btn"
-            :class="{ active: cols === n }"
-            @click="cols = n"
-          >
+          <button v-for="n in [1, 2, 3]" :key="n" type="button" class="grid-btn" :class="{ active: cols === n }" @click="cols = n">
             {{ n }}-col
           </button>
         </div>
@@ -78,13 +66,18 @@ function submit() {
           v-if="canDelete"
           type="button"
           class="btn-danger"
-          @click="emit('delete'); emit('close')"
+          @click="
+            emit('delete');
+            emit('close');
+          "
         >
           <Trash2 :size="15" /> {{ t.delete }}
         </button>
         <span v-else />
         <div class="actions">
-          <button type="button" class="btn-secondary" @click="emit('close')">{{ t.cancel }}</button>
+          <button type="button" class="btn-secondary" @click="emit('close')">
+            {{ t.cancel }}
+          </button>
           <button type="submit" class="btn-primary">{{ t.save }}</button>
         </div>
       </footer>

@@ -1,101 +1,101 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import { Archive, Check, Trash2, X } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
-import type { Task } from '../stores/vault'
+import { onMounted, ref, watch } from "vue";
+import { Archive, Check, Trash2, X } from "lucide-vue-next";
+import { t } from "../stores/i18n";
+import type { Task } from "../stores/vault";
 
 const props = defineProps<{
-  task: Task | null
-  buckets: string[]
-  defaultBucket?: string
-}>()
+  task: Task | null;
+  buckets: string[];
+  defaultBucket?: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'save', updates: Partial<Task>): void
-  (e: 'delete'): void
-}>()
+  (e: "close"): void;
+  (e: "save", updates: Partial<Task>): void;
+  (e: "delete"): void;
+}>();
 
 const COLORS = [
-  { id: '', label: 'None', hex: 'transparent' },
-  { id: 'red', label: 'Red', hex: '#ef4444' },
-  { id: 'orange', label: 'Orange', hex: '#f97316' },
-  { id: 'yellow', label: 'Yellow', hex: '#eab308' },
-  { id: 'green', label: 'Green', hex: '#22c55e' },
-  { id: 'blue', label: 'Blue', hex: '#3b82f6' },
-  { id: 'purple', label: 'Purple', hex: '#a855f7' },
-  { id: 'pink', label: 'Pink', hex: '#ec4899' },
-]
+  { id: "", label: "None", hex: "transparent" },
+  { id: "red", label: "Red", hex: "#ef4444" },
+  { id: "orange", label: "Orange", hex: "#f97316" },
+  { id: "yellow", label: "Yellow", hex: "#eab308" },
+  { id: "green", label: "Green", hex: "#22c55e" },
+  { id: "blue", label: "Blue", hex: "#3b82f6" },
+  { id: "purple", label: "Purple", hex: "#a855f7" },
+  { id: "pink", label: "Pink", hex: "#ec4899" },
+];
 
-const titleInputRef = ref<HTMLInputElement | null>(null)
-const title = ref(props.task?.title ?? '')
-const status = ref(props.task?.status ?? props.defaultBucket ?? props.buckets[0] ?? 'todo')
-const priority = ref(props.task?.priority ?? 'none')
-const color = ref(props.task?.color ?? '')
-const dueDate = ref(props.task?.due_date ?? '')
-const plannedDate = ref(props.task?.planned_date ?? '')
-const tagsText = ref(props.task?.tags.join(', ') ?? '')
-const body = ref(props.task?.body ?? '')
-const newChecklistItem = ref('')
+const titleInputRef = ref<HTMLInputElement | null>(null);
+const title = ref(props.task?.title ?? "");
+const status = ref(props.task?.status ?? props.defaultBucket ?? props.buckets[0] ?? "todo");
+const priority = ref(props.task?.priority ?? "none");
+const color = ref(props.task?.color ?? "");
+const dueDate = ref(props.task?.due_date ?? "");
+const plannedDate = ref(props.task?.planned_date ?? "");
+const tagsText = ref(props.task?.tags.join(", ") ?? "");
+const body = ref(props.task?.body ?? "");
+const newChecklistItem = ref("");
 
 function addChecklistItem() {
-  const text = newChecklistItem.value.trim()
-  if (!text) return
-  const line = `- [ ] ${text}`
-  body.value = body.value ? `${body.value.replace(/\n+$/, '')}\n${line}` : line
-  newChecklistItem.value = ''
+  const text = newChecklistItem.value.trim();
+  if (!text) return;
+  const line = `- [ ] ${text}`;
+  body.value = body.value ? `${body.value.replace(/\n+$/, "")}\n${line}` : line;
+  newChecklistItem.value = "";
 }
 
 onMounted(() => {
-  titleInputRef.value?.focus()
-})
+  titleInputRef.value?.focus();
+});
 
 watch(
   () => props.task,
   (t) => {
-    title.value = t?.title ?? ''
-    status.value = t?.status ?? props.buckets[0] ?? 'todo'
-    priority.value = t?.priority ?? 'none'
-    color.value = t?.color ?? ''
-    dueDate.value = t?.due_date ?? ''
-    plannedDate.value = t?.planned_date ?? ''
-    tagsText.value = t?.tags.join(', ') ?? ''
-    body.value = t?.body ?? ''
-  },
-)
+    title.value = t?.title ?? "";
+    status.value = t?.status ?? props.buckets[0] ?? "todo";
+    priority.value = t?.priority ?? "none";
+    color.value = t?.color ?? "";
+    dueDate.value = t?.due_date ?? "";
+    plannedDate.value = t?.planned_date ?? "";
+    tagsText.value = t?.tags.join(", ") ?? "";
+    body.value = t?.body ?? "";
+  }
+);
 
 function toggleCurrentLine(e: KeyboardEvent) {
-  const el = e.target as HTMLTextAreaElement
-  const pos = el.selectionStart
-  const text = body.value
-  const lineStart = text.lastIndexOf('\n', pos - 1) + 1
-  const lineEndIdx = text.indexOf('\n', pos)
-  const lineEnd = lineEndIdx === -1 ? text.length : lineEndIdx
-  const line = text.slice(lineStart, lineEnd)
+  const el = e.target as HTMLTextAreaElement;
+  const pos = el.selectionStart;
+  const text = body.value;
+  const lineStart = text.lastIndexOf("\n", pos - 1) + 1;
+  const lineEndIdx = text.indexOf("\n", pos);
+  const lineEnd = lineEndIdx === -1 ? text.length : lineEndIdx;
+  const line = text.slice(lineStart, lineEnd);
 
-  let nextLine = line
+  let nextLine = line;
   if (/^(\s*- )\[ \]/.test(line)) {
-    nextLine = line.replace(/^(\s*- )\[ \]/, '$1[x]')
+    nextLine = line.replace(/^(\s*- )\[ \]/, "$1[x]");
   } else if (/^(\s*- )\[[xX]\]/.test(line)) {
-    nextLine = line.replace(/^(\s*- )\[[xX]\]/, '$1[ ]')
+    nextLine = line.replace(/^(\s*- )\[[xX]\]/, "$1[ ]");
   } else {
-    nextLine = `- [ ] ${line}`
+    nextLine = `- [ ] ${line}`;
   }
 
-  body.value = text.slice(0, lineStart) + nextLine + text.slice(lineEnd)
+  body.value = text.slice(0, lineStart) + nextLine + text.slice(lineEnd);
   requestAnimationFrame(() => {
-    const delta = nextLine.length - line.length
-    el.selectionStart = el.selectionEnd = Math.max(lineStart, pos + delta)
-  })
+    const delta = nextLine.length - line.length;
+    el.selectionStart = el.selectionEnd = Math.max(lineStart, pos + delta);
+  });
 }
 
 function submit() {
   const tags = tagsText.value
-    .split(',')
-    .map((t) => t.trim().replace(/^#/, '').toLowerCase())
-    .filter(Boolean)
-  emit('save', {
-    title: title.value.trim() || 'Untitled Task',
+    .split(",")
+    .map((t) => t.trim().replace(/^#/, "").toLowerCase())
+    .filter(Boolean);
+  emit("save", {
+    title: title.value.trim() || "Untitled Task",
     status: status.value,
     priority: priority.value,
     color: color.value || null,
@@ -103,8 +103,8 @@ function submit() {
     planned_date: plannedDate.value || null,
     tags,
     body: body.value,
-  })
-  emit('close')
+  });
+  emit("close");
 }
 </script>
 
@@ -120,22 +120,14 @@ function submit() {
 
       <label class="full">
         Notes (Ctrl+Space to toggle checklist)
-        <textarea
-          v-model="body"
-          rows="12"
-          placeholder="Notes..."
-          @keydown.ctrl.space.prevent="toggleCurrentLine"
-        />
+        <textarea v-model="body" rows="12" placeholder="Notes..." @keydown.ctrl.space.prevent="toggleCurrentLine" />
       </label>
 
       <div class="add-checklist">
-        <input
-          v-model="newChecklistItem"
-          type="text"
-          :placeholder="t.addChecklistItem"
-          @keydown.enter.prevent="addChecklistItem"
-        />
-        <button type="button" class="btn-secondary" @click="addChecklistItem">{{ t.add }}</button>
+        <input v-model="newChecklistItem" type="text" :placeholder="t.addChecklistItem" @keydown.enter.prevent="addChecklistItem" />
+        <button type="button" class="btn-secondary" @click="addChecklistItem">
+          {{ t.add }}
+        </button>
       </div>
 
       <div class="fields">
@@ -188,14 +180,15 @@ function submit() {
 
       <footer class="modal-footer">
         <div v-if="task" class="actions">
-          <button class="btn-danger" @click="emit('delete')">
-            <Trash2 :size="15" /> {{ t.delete }}
-          </button>
+          <button class="btn-danger" @click="emit('delete')"><Trash2 :size="15" /> {{ t.delete }}</button>
           <button
             v-if="task.status !== 'done'"
             type="button"
             class="btn-secondary"
-            @click="emit('save', { status: 'done' }); emit('close')"
+            @click="
+              emit('save', { status: 'done' });
+              emit('close');
+            "
           >
             <Check :size="15" /> Done
           </button>
@@ -203,14 +196,19 @@ function submit() {
             v-if="task.status !== 'archive'"
             type="button"
             class="btn-secondary"
-            @click="emit('save', { status: 'archive' }); emit('close')"
+            @click="
+              emit('save', { status: 'archive' });
+              emit('close');
+            "
           >
             <Archive :size="15" /> Archive
           </button>
         </div>
         <span v-else />
         <div class="actions">
-          <button class="btn-secondary" @click="emit('close')">{{ t.cancel }}</button>
+          <button class="btn-secondary" @click="emit('close')">
+            {{ t.cancel }}
+          </button>
           <button class="btn-primary" @click="submit">{{ t.save }}</button>
         </div>
       </footer>
@@ -379,7 +377,9 @@ button {
   border-color: #cbd5e1;
 }
 .color-dot.active {
-  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #4f46e5;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #4f46e5;
 }
 .add-checklist {
   display: flex;

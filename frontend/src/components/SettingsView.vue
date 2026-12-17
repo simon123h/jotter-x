@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ArrowLeft } from 'lucide-vue-next'
-import { activeLang, setLang, t } from '../stores/i18n'
-import { activeTheme, THEMES } from '../stores/theme'
+import { ArrowLeft } from "lucide-vue-next";
+import { activeLang, setLang, t } from "../stores/i18n";
+import { activeTheme, THEMES } from "../stores/theme";
 
-const emit = defineEmits<{ (e: 'close'): void }>()
+const emit = defineEmits<{ (e: "close"): void }>();
 </script>
 
 <template>
@@ -18,33 +18,15 @@ const emit = defineEmits<{ (e: 'close'): void }>()
     <div class="section">
       <div class="section-title">{{ t.language }}</div>
       <div class="lang-row">
-        <button
-          class="theme-btn"
-          :class="{ active: activeLang === 'en' }"
-          @click="setLang('en')"
-        >
-          English
-        </button>
-        <button
-          class="theme-btn"
-          :class="{ active: activeLang === 'de' }"
-          @click="setLang('de')"
-        >
-          Deutsch
-        </button>
+        <button class="theme-btn" :class="{ active: activeLang === 'en' }" @click="setLang('en')">English</button>
+        <button class="theme-btn" :class="{ active: activeLang === 'de' }" @click="setLang('de')">Deutsch</button>
       </div>
     </div>
 
     <div class="section">
       <div class="section-title">{{ t.colorTheme }}</div>
       <div class="theme-grid">
-        <button
-          v-for="th in THEMES"
-          :key="th.id"
-          class="theme-btn"
-          :class="{ active: activeTheme === th.id }"
-          @click="activeTheme = th.id"
-        >
+        <button v-for="th in THEMES" :key="th.id" class="theme-btn" :class="{ active: activeTheme === th.id }" @click="activeTheme = th.id">
           <span class="theme-dot" :style="{ background: th.color }" />
           {{ th.label }}
         </button>

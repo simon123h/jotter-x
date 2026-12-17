@@ -1,76 +1,76 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Calendar, Check, CheckSquare, ExternalLink, Flag } from 'lucide-vue-next'
-import type { Task } from '../stores/vault'
+import { computed } from "vue";
+import { Calendar, Check, CheckSquare, ExternalLink, Flag } from "lucide-vue-next";
+import type { Task } from "../stores/vault";
 
 const props = defineProps<{
-  task: Task
-  isGhost?: boolean
-  isDragging?: boolean
-  isFocused?: boolean
-  isSelected?: boolean
-}>()
+  task: Task;
+  isGhost?: boolean;
+  isDragging?: boolean;
+  isFocused?: boolean;
+  isSelected?: boolean;
+}>();
 const emit = defineEmits<{
-  (e: 'open', task: Task): void
-  (e: 'dragstart', task: Task): void
-  (e: 'dragover-card', task: Task, after: boolean): void
-  (e: 'dragend'): void
-  (e: 'drop-on', task: Task): void
-  (e: 'toggle-done', task: Task): void
-  (e: 'toggle-select', task: Task): void
-  (e: 'toggle-subtask', task: Task, lineIdx: number): void
-  (e: 'filter', token: string): void
-}>()
+  (e: "open", task: Task): void;
+  (e: "dragstart", task: Task): void;
+  (e: "dragover-card", task: Task, after: boolean): void;
+  (e: "dragend"): void;
+  (e: "drop-on", task: Task): void;
+  (e: "toggle-done", task: Task): void;
+  (e: "toggle-select", task: Task): void;
+  (e: "toggle-subtask", task: Task, lineIdx: number): void;
+  (e: "filter", token: string): void;
+}>();
 
 function onDragOver(e: DragEvent) {
-  const el = e.currentTarget as HTMLElement
-  const rect = el.getBoundingClientRect()
-  emit('dragover-card', props.task, e.clientY >= rect.top + rect.height / 2)
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  emit("dragover-card", props.task, e.clientY >= rect.top + rect.height / 2);
 }
 
 const firstLink = computed(() => {
-  const m = props.task.body.match(/https?:\/\/[^\s)>\]]+/)
-  if (!m) return null
+  const m = props.task.body.match(/https?:\/\/[^\s)>\]]+/);
+  if (!m) return null;
   try {
-    const url = m[0]
-    const host = new URL(url).hostname.replace(/^www\./, '')
-    return { url, host }
+    const url = m[0];
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return { url, host };
   } catch {
-    return null
+    return null;
   }
-})
+});
 
 const dueStatus = computed(() => {
-  if (!props.task.due_date || props.task.status === 'done') return null
-  const today = new Date().toISOString().slice(0, 10)
-  if (props.task.due_date < today) return 'overdue'
-  if (props.task.due_date === today) return 'today'
-  return null
-})
+  if (!props.task.due_date || props.task.status === "done") return null;
+  const today = new Date().toISOString().slice(0, 10);
+  if (props.task.due_date < today) return "overdue";
+  if (props.task.due_date === today) return "today";
+  return null;
+});
 
 const topLevelChecklist = computed(() =>
   props.task.body
-    .split('\n')
+    .split("\n")
     .map((line, idx) => {
-      const m = line.match(/^- \[([ xX])\] (.*)$/)
-      if (!m) return null
-      return { idx, checked: m[1].toLowerCase() === 'x', text: m[2] }
+      const m = line.match(/^- \[([ xX])\] (.*)$/);
+      if (!m) return null;
+      return { idx, checked: m[1].toLowerCase() === "x", text: m[2] };
     })
-    .filter((x): x is { idx: number; checked: boolean; text: string } => x !== null),
-)
+    .filter((x): x is { idx: number; checked: boolean; text: string } => x !== null)
+);
 
 const checklistStats = computed(() => {
-  const lines = props.task.body.split('\n')
-  let total = 0
-  let done = 0
+  const lines = props.task.body.split("\n");
+  let total = 0;
+  let done = 0;
   for (const line of lines) {
     if (/^\s*- \[[ xX]\] /.test(line)) {
-      total++
-      if (/^\s*- \[[xX]\] /.test(line)) done++
+      total++;
+      if (/^\s*- \[[xX]\] /.test(line)) done++;
     }
   }
-  return total > 0 ? { done, total } : null
-})
+  return total > 0 ? { done, total } : null;
+});
 </script>
 
 <template>
@@ -79,7 +79,12 @@ const checklistStats = computed(() => {
     :data-task-id="isGhost ? undefined : task.id"
     :class="[
       task.color ? `color-${task.color}` : '',
-      { ghost: isGhost, dragging: isDragging, focused: isFocused, selected: isSelected },
+      {
+        ghost: isGhost,
+        dragging: isDragging,
+        focused: isFocused,
+        selected: isSelected,
+      },
     ]"
     :draggable="!isGhost"
     @dragstart="emit('dragstart', task)"
@@ -107,15 +112,13 @@ const checklistStats = computed(() => {
       <Check :size="13" />
     </button>
 
-    <div class="card-title" :class="{ done: task.status === 'done' }">{{ task.title }}</div>
+    <div class="card-title" :class="{ done: task.status === 'done' }">
+      {{ task.title }}
+    </div>
 
     <div v-if="topLevelChecklist.length" class="card-checklist" @click.stop>
       <label v-for="item in topLevelChecklist" :key="item.idx" class="sub-item">
-        <input
-          type="checkbox"
-          :checked="item.checked"
-          @change="emit('toggle-subtask', task, item.idx)"
-        />
+        <input type="checkbox" :checked="item.checked" @change="emit('toggle-subtask', task, item.idx)" />
         <span :class="{ done: item.checked }">{{ item.text }}</span>
       </label>
     </div>
@@ -130,29 +133,12 @@ const checklistStats = computed(() => {
       >
         <Flag :size="13" />
       </span>
-      <span v-if="task.due_date" class="meta-pill" :class="dueStatus">
-        <Calendar :size="12" /> {{ task.due_date }}
-      </span>
-      <span v-if="checklistStats" class="meta-pill">
-        <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }}
-      </span>
-      <a
-        v-if="firstLink"
-        :href="firstLink.url"
-        target="_blank"
-        rel="noopener"
-        class="meta-pill link-pill"
-        @click.stop
-      >
+      <span v-if="task.due_date" class="meta-pill" :class="dueStatus"> <Calendar :size="12" /> {{ task.due_date }} </span>
+      <span v-if="checklistStats" class="meta-pill"> <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }} </span>
+      <a v-if="firstLink" :href="firstLink.url" target="_blank" rel="noopener" class="meta-pill link-pill" @click.stop>
         <ExternalLink :size="11" /> {{ firstLink.host }}
       </a>
-      <span
-        v-for="tag in task.tags"
-        :key="tag"
-        class="tag"
-        title="Filter by tag"
-        @click.stop="emit('filter', `#${tag}`)"
-      >
+      <span v-for="tag in task.tags" :key="tag" class="tag" title="Filter by tag" @click.stop="emit('filter', `#${tag}`)">
         #{{ tag }}
       </span>
     </div>
@@ -167,7 +153,9 @@ const checklistStats = computed(() => {
   border-radius: 4px;
   padding: 0.7rem 0.8rem;
   cursor: pointer;
-  transition: box-shadow 0.15s, border-color 0.15s;
+  transition:
+    box-shadow 0.15s,
+    border-color 0.15s;
 }
 .card:hover {
   border-color: #cbd5e1;
@@ -306,10 +294,18 @@ const checklistStats = computed(() => {
   align-items: center;
   cursor: pointer;
 }
-.priority-flag.urgent { color: #ef4444; }
-.priority-flag.high { color: #f97316; }
-.priority-flag.medium { color: #eab308; }
-.priority-flag.low { color: #3b82f6; }
+.priority-flag.urgent {
+  color: #ef4444;
+}
+.priority-flag.high {
+  color: #f97316;
+}
+.priority-flag.medium {
+  color: #eab308;
+}
+.priority-flag.low {
+  color: #3b82f6;
+}
 .card-meta {
   display: flex;
   flex-wrap: wrap;

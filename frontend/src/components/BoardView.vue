@@ -1,237 +1,237 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useKeyboard } from '../composables/useKeyboard'
-import { useVaultStore, type Project, type Task } from '../stores/vault'
-import BulkActionBar from './BulkActionBar.vue'
-import BulkColorModal from './BulkColorModal.vue'
-import BulkDateModal from './BulkDateModal.vue'
-import BulkPickModal from './BulkPickModal.vue'
-import BulkTagModal from './BulkTagModal.vue'
-import KanbanBoard from './KanbanBoard.vue'
-import ShortcutsModal from './ShortcutsModal.vue'
-import TaskModal from './TaskModal.vue'
+import { computed, ref } from "vue";
+import { useKeyboard } from "../composables/useKeyboard";
+import { useVaultStore, type Project, type Task } from "../stores/vault";
+import BulkActionBar from "./BulkActionBar.vue";
+import BulkColorModal from "./BulkColorModal.vue";
+import BulkDateModal from "./BulkDateModal.vue";
+import BulkPickModal from "./BulkPickModal.vue";
+import BulkTagModal from "./BulkTagModal.vue";
+import KanbanBoard from "./KanbanBoard.vue";
+import ShortcutsModal from "./ShortcutsModal.vue";
+import TaskModal from "./TaskModal.vue";
 
 const props = defineProps<{
-  project: Project
-  filterText: string
-  isCreatingTask: boolean
-  showShortcuts: boolean
-}>()
+  project: Project;
+  filterText: string;
+  isCreatingTask: boolean;
+  showShortcuts: boolean;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:filterText', value: string): void
-  (e: 'update:isCreatingTask', value: boolean): void
-  (e: 'update:showShortcuts', value: boolean): void
-  (e: 'focus-search'): void
-  (e: 'close-app-modals'): void
-}>()
+  (e: "update:filterText", value: string): void;
+  (e: "update:isCreatingTask", value: boolean): void;
+  (e: "update:showShortcuts", value: boolean): void;
+  (e: "focus-search"): void;
+  (e: "close-app-modals"): void;
+}>();
 
-const store = useVaultStore()
-const selectedTask = ref<Task | null>(null)
-const createBucket = ref<string | undefined>(undefined)
-const showBulkTags = ref(false)
-const showBulkColor = ref(false)
-const bulkPickMode = ref<'column' | 'project' | 'priority' | null>(null)
-const bulkDateMode = ref<'due' | 'plan' | null>(null)
-const focusedTaskId = ref<string | null>(null)
-const selectedIds = ref<Set<string>>(new Set())
+const store = useVaultStore();
+const selectedTask = ref<Task | null>(null);
+const createBucket = ref<string | undefined>(undefined);
+const showBulkTags = ref(false);
+const showBulkColor = ref(false);
+const bulkPickMode = ref<"column" | "project" | "priority" | null>(null);
+const bulkDateMode = ref<"due" | "plan" | null>(null);
+const focusedTaskId = ref<string | null>(null);
+const selectedIds = ref<Set<string>>(new Set());
 
 function openCreateModal(bucket?: string) {
-  createBucket.value = bucket
-  emit('update:isCreatingTask', true)
+  createBucket.value = bucket;
+  emit("update:isCreatingTask", true);
 }
 
 function visibleColumnBuckets(): string[] {
   return props.project.buckets.filter((b) => {
-    const l = b.toLowerCase()
-    if (l === 'done' && !store.showDone) return false
-    if (l === 'archive' && !store.showArchive) return false
-    return true
-  })
+    const l = b.toLowerCase();
+    if (l === "done" && !store.showDone) return false;
+    if (l === "archive" && !store.showArchive) return false;
+    return true;
+  });
 }
 
 const targetIds = computed(() => {
-  if (selectedIds.value.size > 0) return [...selectedIds.value]
-  return focusedTaskId.value ? [focusedTaskId.value] : []
-})
+  if (selectedIds.value.size > 0) return [...selectedIds.value];
+  return focusedTaskId.value ? [focusedTaskId.value] : [];
+});
 
 const allProjectTags = computed(() => {
-  const set = new Set<string>()
+  const set = new Set<string>();
   for (const t of store.tasks) {
-    for (const tag of t.tags) set.add(tag)
+    for (const tag of t.tags) set.add(tag);
   }
-  return [...set].sort()
-})
+  return [...set].sort();
+});
 
-const selectedTasksList = computed(() =>
-  store.tasks.filter((t) => targetIds.value.includes(t.id)),
-)
+const selectedTasksList = computed(() => store.tasks.filter((t) => targetIds.value.includes(t.id)));
 
 function withinDays(iso: string | null | undefined, days: number): boolean {
-  if (!iso) return false
-  const ms = Date.parse(iso)
-  return !Number.isNaN(ms) && Date.now() - ms <= days * 86_400_000
+  if (!iso) return false;
+  const ms = Date.parse(iso);
+  return !Number.isNaN(ms) && Date.now() - ms <= days * 86_400_000;
 }
 
 const filteredTasks = computed(() => {
-  const q = props.filterText.trim().toLowerCase()
-  if (!q) return store.tasks
-  const tokens = q.split(/\s+/)
+  const q = props.filterText.trim().toLowerCase();
+  if (!q) return store.tasks;
+  const tokens = q.split(/\s+/);
   return store.tasks.filter((t) =>
     tokens.every((tok) => {
-      if (tok.startsWith('#')) return t.tags.some((tag) => tag.includes(tok.slice(1)))
-      if (tok === '!important') return t.priority === 'high' || t.priority === 'urgent'
-      const pMap: Record<string, string> = { '!p0': 'none', '!p1': 'low', '!p2': 'medium', '!p3': 'high', '!p4': 'urgent' }
-      if (tok in pMap) return t.priority === pMap[tok]
-      if (tok.startsWith('!')) return t.priority === tok.slice(1)
-      const recentMatch = tok.match(/^recent:(\d+)d$/)
-      if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]))
-      const reviewMatch = tok.match(/^review:(\d+)d$/)
-      if (reviewMatch) return t.status === 'done' && withinDays(t.updated_at, Number(reviewMatch[1]))
-      if (tok === 'due:today') return t.due_date === new Date().toISOString().slice(0, 10)
-      const dueDaysMatch = tok.match(/^due:(\d+)d$/)
+      if (tok.startsWith("#")) return t.tags.some((tag) => tag.includes(tok.slice(1)));
+      if (tok === "!important") return t.priority === "high" || t.priority === "urgent";
+      const pMap: Record<string, string> = {
+        "!p0": "none",
+        "!p1": "low",
+        "!p2": "medium",
+        "!p3": "high",
+        "!p4": "urgent",
+      };
+      if (tok in pMap) return t.priority === pMap[tok];
+      if (tok.startsWith("!")) return t.priority === tok.slice(1);
+      const recentMatch = tok.match(/^recent:(\d+)d$/);
+      if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]));
+      const reviewMatch = tok.match(/^review:(\d+)d$/);
+      if (reviewMatch) return t.status === "done" && withinDays(t.updated_at, Number(reviewMatch[1]));
+      if (tok === "due:today") return t.due_date === new Date().toISOString().slice(0, 10);
+      const dueDaysMatch = tok.match(/^due:(\d+)d$/);
       if (dueDaysMatch) {
-        const days = Math.max(1, Number(dueDaysMatch[1]))
-        const cutoff = new Date(Date.now() + (days - 1) * 86_400_000).toISOString().slice(0, 10)
-        return !!t.due_date && t.status !== 'done' && t.due_date <= cutoff
+        const days = Math.max(1, Number(dueDaysMatch[1]));
+        const cutoff = new Date(Date.now() + (days - 1) * 86_400_000).toISOString().slice(0, 10);
+        return !!t.due_date && t.status !== "done" && t.due_date <= cutoff;
       }
-      if (tok === 'due:overdue') {
-        return !!t.due_date && t.status !== 'done' && t.due_date < new Date().toISOString().slice(0, 10)
+      if (tok === "due:overdue") {
+        return !!t.due_date && t.status !== "done" && t.due_date < new Date().toISOString().slice(0, 10);
       }
-      if (tok.startsWith('due:')) return t.due_date === tok.slice(4)
-      if (tok === 'plan:today') {
+      if (tok.startsWith("due:")) return t.due_date === tok.slice(4);
+      if (tok === "plan:today") {
         return (
           !!t.planned_date &&
-          t.status !== 'done' &&
+          t.status !== "done" &&
           /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
           t.planned_date <= new Date().toISOString().slice(0, 10)
-        )
+        );
       }
-      if (tok === 'plan:overdue') {
+      if (tok === "plan:overdue") {
         return (
           !!t.planned_date &&
-          t.status !== 'done' &&
+          t.status !== "done" &&
           /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
           t.planned_date < new Date().toISOString().slice(0, 10)
-        )
+        );
       }
-      const planDaysMatch = tok.match(/^plan:(\d+)d$/)
+      const planDaysMatch = tok.match(/^plan:(\d+)d$/);
       if (planDaysMatch) {
-        const days = Math.max(1, Number(planDaysMatch[1]))
-        const cutoff = new Date(Date.now() + (days - 1) * 86_400_000).toISOString().slice(0, 10)
-        return (
-          !!t.planned_date &&
-          t.status !== 'done' &&
-          /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
-          t.planned_date <= cutoff
-        )
+        const days = Math.max(1, Number(planDaysMatch[1]));
+        const cutoff = new Date(Date.now() + (days - 1) * 86_400_000).toISOString().slice(0, 10);
+        return !!t.planned_date && t.status !== "done" && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date <= cutoff;
       }
-      if (tok.startsWith('plan:')) return t.planned_date === tok.slice(5)
-      return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok)
-    }),
-  )
-})
+      if (tok.startsWith("plan:")) return t.planned_date === tok.slice(5);
+      return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok);
+    })
+  );
+});
 
 async function bulkUpdate(updates: Partial<Task>) {
-  if (!targetIds.value.length) return
-  const ids = [...targetIds.value]
-  selectedIds.value = new Set()
-  await Promise.all(ids.map((id) => store.updateTask(props.project.id, id, updates)))
+  if (!targetIds.value.length) return;
+  const ids = [...targetIds.value];
+  selectedIds.value = new Set();
+  await Promise.all(ids.map((id) => store.updateTask(props.project.id, id, updates)));
   if (updates.project_id && updates.project_id !== props.project.id) {
-    store.tasks = store.tasks.filter((t) => !ids.includes(t.id))
+    store.tasks = store.tasks.filter((t) => !ids.includes(t.id));
   }
 }
 
 async function bulkAddTag(tag: string) {
-  const ids = [...targetIds.value]
+  const ids = [...targetIds.value];
   await Promise.all(
     ids.map((id) => {
-      const t = store.tasks.find((x) => x.id === id)
-      const tags = t ? [...new Set([...t.tags, tag])] : [tag]
-      return store.updateTask(props.project.id, id, { tags })
-    }),
-  )
+      const t = store.tasks.find((x) => x.id === id);
+      const tags = t ? [...new Set([...t.tags, tag])] : [tag];
+      return store.updateTask(props.project.id, id, { tags });
+    })
+  );
 }
 
 async function bulkRemoveTag(tag: string) {
-  const ids = [...targetIds.value]
+  const ids = [...targetIds.value];
   await Promise.all(
     ids.map((id) => {
-      const t = store.tasks.find((x) => x.id === id)
-      if (!t) return Promise.resolve()
-      return store.updateTask(props.project.id, id, { tags: t.tags.filter((x) => x !== tag) })
-    }),
-  )
+      const t = store.tasks.find((x) => x.id === id);
+      if (!t) return Promise.resolve();
+      return store.updateTask(props.project.id, id, {
+        tags: t.tags.filter((x) => x !== tag),
+      });
+    })
+  );
 }
 
 async function bulkDelete() {
-  if (!targetIds.value.length) return
-  const ids = [...targetIds.value]
-  selectedIds.value = new Set()
-  await Promise.all(ids.map((id) => store.deleteTask(props.project.id, id)))
+  if (!targetIds.value.length) return;
+  const ids = [...targetIds.value];
+  selectedIds.value = new Set();
+  await Promise.all(ids.map((id) => store.deleteTask(props.project.id, id)));
 }
 
 async function handleMoveTask(task: Task, targetBucket: string, position?: number) {
-  const updates: Partial<Task> = { status: targetBucket }
-  if (position !== undefined) updates.position = position
-  await store.updateTask(props.project.id, task.id, updates)
+  const updates: Partial<Task> = { status: targetBucket };
+  if (position !== undefined) updates.position = position;
+  await store.updateTask(props.project.id, task.id, updates);
 }
 
 async function handleToggleDone(task: Task) {
-  const target = task.status === 'done' ? (props.project.buckets[0] ?? 'todo') : 'done'
-  await store.updateTask(props.project.id, task.id, { status: target })
+  const target = task.status === "done" ? (props.project.buckets[0] ?? "todo") : "done";
+  await store.updateTask(props.project.id, task.id, { status: target });
 }
 
 async function handleToggleSubtask(task: Task, lineIdx: number) {
-  const lines = task.body.split('\n')
-  const line = lines[lineIdx]
-  if (!line) return
-  lines[lineIdx] = line.replace(/^(- )\[([ xX])\]/, (_m, prefix, state) =>
-    state.toLowerCase() === 'x' ? `${prefix}[ ]` : `${prefix}[x]`,
-  )
-  await store.updateTask(props.project.id, task.id, { body: lines.join('\n') })
+  const lines = task.body.split("\n");
+  const line = lines[lineIdx];
+  if (!line) return;
+  lines[lineIdx] = line.replace(/^(- )\[([ xX])\]/, (_m, prefix, state) => (state.toLowerCase() === "x" ? `${prefix}[ ]` : `${prefix}[x]`));
+  await store.updateTask(props.project.id, task.id, { body: lines.join("\n") });
 }
 
 async function handleSaveTask(updates: Partial<Task>) {
   if (props.isCreatingTask) {
-    const bucket = updates.status || props.project.buckets[0] || 'todo'
-    const maxPos = store.tasks
-      .filter((t) => t.status === bucket)
-      .reduce((m, t) => Math.max(m, t.position), 0)
-    await store.createTask(props.project.id, { ...updates, position: maxPos + 1000 })
-    emit('update:isCreatingTask', false)
-    return
+    const bucket = updates.status || props.project.buckets[0] || "todo";
+    const maxPos = store.tasks.filter((t) => t.status === bucket).reduce((m, t) => Math.max(m, t.position), 0);
+    await store.createTask(props.project.id, {
+      ...updates,
+      position: maxPos + 1000,
+    });
+    emit("update:isCreatingTask", false);
+    return;
   }
-  if (!selectedTask.value) return
-  const taskId = selectedTask.value.id
-  const updated = await store.updateTask(props.project.id, taskId, updates)
-  if (selectedTask.value?.id === taskId) selectedTask.value = updated
+  if (!selectedTask.value) return;
+  const taskId = selectedTask.value.id;
+  const updated = await store.updateTask(props.project.id, taskId, updates);
+  if (selectedTask.value?.id === taskId) selectedTask.value = updated;
 }
 
 async function handleDeleteTask() {
-  if (!selectedTask.value) return
-  await store.deleteTask(props.project.id, selectedTask.value.id)
-  selectedTask.value = null
+  if (!selectedTask.value) return;
+  await store.deleteTask(props.project.id, selectedTask.value.id);
+  selectedTask.value = null;
 }
 
 function toggleSelectTask(task: Task) {
-  const next = new Set(selectedIds.value)
-  if (next.has(task.id)) next.delete(task.id)
-  else next.add(task.id)
-  selectedIds.value = next
+  const next = new Set(selectedIds.value);
+  if (next.has(task.id)) next.delete(task.id);
+  else next.add(task.id);
+  selectedIds.value = next;
 }
 
 function toggleFilter(token: string) {
-  const current = props.filterText.trim()
-  const parts = current ? current.split(/\s+/) : []
+  const current = props.filterText.trim();
+  const parts = current ? current.split(/\s+/) : [];
   if (parts.includes(token)) {
-    emit('update:filterText', parts.filter((p) => p !== token).join(' '))
-    return
+    emit("update:filterText", parts.filter((p) => p !== token).join(" "));
+    return;
   }
-  if (token.startsWith('review:') && !store.showDone) {
-    store.toggleHiddenColumn('done')
+  if (token.startsWith("review:") && !store.showDone) {
+    store.toggleHiddenColumn("done");
   }
-  emit('update:filterText', [...parts, token].join(' '))
+  emit("update:filterText", [...parts, token].join(" "));
 }
 
 useKeyboard({
@@ -253,35 +253,35 @@ useKeyboard({
   selectedIds,
   targetIds,
   onQuickAdd: () => openCreateModal(),
-  onFocusSearch: () => emit('focus-search'),
-  onToggleShortcuts: () => emit('update:showShortcuts', !props.showShortcuts),
+  onFocusSearch: () => emit("focus-search"),
+  onToggleShortcuts: () => emit("update:showShortcuts", !props.showShortcuts),
   onCloseModals: () => {
-    selectedTask.value = null
-    emit('update:isCreatingTask', false)
-    emit('update:showShortcuts', false)
-    emit('close-app-modals')
-    showBulkTags.value = false
-    showBulkColor.value = false
-    bulkPickMode.value = null
-    bulkDateMode.value = null
+    selectedTask.value = null;
+    emit("update:isCreatingTask", false);
+    emit("update:showShortcuts", false);
+    emit("close-app-modals");
+    showBulkTags.value = false;
+    showBulkColor.value = false;
+    bulkPickMode.value = null;
+    bulkDateMode.value = null;
   },
   onOpenTask: (task) => {
-    selectedTask.value = task
+    selectedTask.value = task;
   },
   onToggleDone: handleToggleDone,
   onBulkUpdate: bulkUpdate,
   onOpenBulkTags: () => {
-    showBulkTags.value = true
+    showBulkTags.value = true;
   },
   onOpenBulkColor: () => {
-    showBulkColor.value = true
+    showBulkColor.value = true;
   },
   onOpenBulkPick: (mode) => {
-    bulkPickMode.value = mode
+    bulkPickMode.value = mode;
   },
-})
+});
 
-defineExpose({ toggleFilter })
+defineExpose({ toggleFilter });
 </script>
 
 <template>
@@ -309,18 +309,18 @@ defineExpose({ toggleFilter })
     :task="selectedTask"
     :buckets="project.buckets"
     :default-bucket="createBucket"
-    @close="selectedTask = null; emit('update:isCreatingTask', false); createBucket = undefined"
+    @close="
+      selectedTask = null;
+      emit('update:isCreatingTask', false);
+      createBucket = undefined;
+    "
     @save="handleSaveTask"
     @delete="handleDeleteTask"
   />
 
   <ShortcutsModal v-if="showShortcuts" @close="emit('update:showShortcuts', false)" />
 
-  <BulkColorModal
-    v-if="showBulkColor && targetIds.length > 0"
-    @close="showBulkColor = false"
-    @select="(color) => bulkUpdate({ color })"
-  />
+  <BulkColorModal v-if="showBulkColor && targetIds.length > 0" @close="showBulkColor = false" @select="(color) => bulkUpdate({ color })" />
 
   <BulkTagModal
     v-if="showBulkTags && targetIds.length > 0"
@@ -333,13 +333,7 @@ defineExpose({ toggleFilter })
 
   <BulkPickModal
     v-if="bulkPickMode && targetIds.length > 0"
-    :title="
-      bulkPickMode === 'column'
-        ? 'Move to Column'
-        : bulkPickMode === 'project'
-          ? 'Move to Project'
-          : 'Set Priority'
-    "
+    :title="bulkPickMode === 'column' ? 'Move to Column' : bulkPickMode === 'project' ? 'Move to Project' : 'Set Priority'"
     :items="
       bulkPickMode === 'column'
         ? project.buckets.map((b) => ({ id: b, label: b }))
@@ -355,14 +349,7 @@ defineExpose({ toggleFilter })
     "
     @close="bulkPickMode = null"
     @select="
-      (id) =>
-        bulkUpdate(
-          bulkPickMode === 'column'
-            ? { status: id }
-            : bulkPickMode === 'project'
-              ? { project_id: id }
-              : { priority: id },
-        )
+      (id) => bulkUpdate(bulkPickMode === 'column' ? { status: id } : bulkPickMode === 'project' ? { project_id: id } : { priority: id })
     "
   />
 

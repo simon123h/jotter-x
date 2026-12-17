@@ -1,36 +1,36 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { Folder, Plus, Settings } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
-import type { Project } from '../stores/vault'
+import { ref } from "vue";
+import { Folder, Plus, Settings } from "lucide-vue-next";
+import { t } from "../stores/i18n";
+import type { Project } from "../stores/vault";
 
 const props = defineProps<{
-  projects: Project[]
-  activeProjectId: string | null
-}>()
+  projects: Project[];
+  activeProjectId: string | null;
+}>();
 
 const emit = defineEmits<{
-  (e: 'open', id: string): void
-  (e: 'rename', id: string, title: string): void
-  (e: 'reorder', ids: string[]): void
-  (e: 'create'): void
-  (e: 'open-settings'): void
-}>()
+  (e: "open", id: string): void;
+  (e: "rename", id: string, title: string): void;
+  (e: "reorder", ids: string[]): void;
+  (e: "create"): void;
+  (e: "open-settings"): void;
+}>();
 
-const draggedProjectId = ref<string | null>(null)
+const draggedProjectId = ref<string | null>(null);
 
 function onDropProject(targetId: string) {
-  const fromId = draggedProjectId.value
-  draggedProjectId.value = null
-  if (!fromId || fromId === targetId) return
-  const ids = props.projects.map((p) => p.id)
-  const fromIdx = ids.indexOf(fromId)
-  if (fromIdx === -1) return
-  ids.splice(fromIdx, 1)
-  const toIdx = ids.indexOf(targetId)
-  if (toIdx === -1) return
-  ids.splice(toIdx, 0, fromId)
-  emit('reorder', ids)
+  const fromId = draggedProjectId.value;
+  draggedProjectId.value = null;
+  if (!fromId || fromId === targetId) return;
+  const ids = props.projects.map((p) => p.id);
+  const fromIdx = ids.indexOf(fromId);
+  if (fromIdx === -1) return;
+  ids.splice(fromIdx, 1);
+  const toIdx = ids.indexOf(targetId);
+  if (toIdx === -1) return;
+  ids.splice(toIdx, 0, fromId);
+  emit("reorder", ids);
 }
 </script>
 

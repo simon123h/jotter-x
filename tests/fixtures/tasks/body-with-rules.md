@@ -1,6 +1,7 @@
 ---
 title: Horizontal rules
 ---
+
 Intro
 
 ---
@@ -8,4 +9,5 @@ Intro
 Middle
 
 ---
+
 End

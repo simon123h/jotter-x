@@ -61,13 +61,13 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 
 ## 4. Backend API
 
-| Method | Path | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/projects` | List all projects (`id`, `title`, `buckets`) |
-| `GET` | `/api/projects/{project_id}/tasks` | List all tasks in a project |
-| `POST` | `/api/projects/{project_id}/tasks` | Create a new task |
-| `PATCH` | `/api/projects/{project_id}/tasks/{task_id}` | Update task fields, status, position, or body |
-| `DELETE` | `/api/projects/{project_id}/tasks/{task_id}` | Delete a task file |
+| Method   | Path                                         | Description                                   |
+| :------- | :------------------------------------------- | :-------------------------------------------- |
+| `GET`    | `/api/projects`                              | List all projects (`id`, `title`, `buckets`)  |
+| `GET`    | `/api/projects/{project_id}/tasks`           | List all tasks in a project                   |
+| `POST`   | `/api/projects/{project_id}/tasks`           | Create a new task                             |
+| `PATCH`  | `/api/projects/{project_id}/tasks/{task_id}` | Update task fields, status, position, or body |
+| `DELETE` | `/api/projects/{project_id}/tasks/{task_id}` | Delete a task file                            |
 
 ## 5. Vault & Frontmatter Rules
 

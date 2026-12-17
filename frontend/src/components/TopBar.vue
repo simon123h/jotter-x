@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { HelpCircle, Menu, Plus, Search } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
+import { ref } from "vue";
+import { HelpCircle, Menu, Plus, Search } from "lucide-vue-next";
+import { t } from "../stores/i18n";
 
 defineProps<{
-  projectTitle: string
-  hasProject: boolean
-  filterText: string
-}>()
+  projectTitle: string;
+  hasProject: boolean;
+  filterText: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'toggle-sidebar'): void
-  (e: 'update:filterText', value: string): void
-  (e: 'toggle-filter', token: string): void
-  (e: 'add-task'): void
-  (e: 'open-shortcuts'): void
-}>()
+  (e: "toggle-sidebar"): void;
+  (e: "update:filterText", value: string): void;
+  (e: "toggle-filter", token: string): void;
+  (e: "add-task"): void;
+  (e: "open-shortcuts"): void;
+}>();
 
-const searchInputRef = ref<HTMLInputElement | null>(null)
-defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
+const searchInputRef = ref<HTMLInputElement | null>(null);
+defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
 </script>
 
 <template>
@@ -80,9 +80,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() })
       >
         {{ t.review7d }}
       </button>
-      <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')">
-        <Plus :size="16" /> {{ t.addTask }}
-      </button>
+      <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')"><Plus :size="16" /> {{ t.addTask }}</button>
       <button type="button" class="menu-btn" title="Keyboard shortcuts (?)" @click="emit('open-shortcuts')">
         <HelpCircle :size="17" />
       </button>

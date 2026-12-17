@@ -1,24 +1,24 @@
 <script setup lang="ts">
-import { Archive, CalendarClock, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
-import type { Task } from '../stores/vault'
+import { Archive, CalendarClock, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from "lucide-vue-next";
+import { t } from "../stores/i18n";
+import type { Task } from "../stores/vault";
 
 defineProps<{
-  count: number
-}>()
+  count: number;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update', updates: Partial<Task>): void
-  (e: 'open-column'): void
-  (e: 'open-project'): void
-  (e: 'open-priority'): void
-  (e: 'open-due'): void
-  (e: 'open-plan'): void
-  (e: 'open-color'): void
-  (e: 'open-tags'): void
-  (e: 'delete'): void
-  (e: 'clear'): void
-}>()
+  (e: "update", updates: Partial<Task>): void;
+  (e: "open-column"): void;
+  (e: "open-project"): void;
+  (e: "open-priority"): void;
+  (e: "open-due"): void;
+  (e: "open-plan"): void;
+  (e: "open-color"): void;
+  (e: "open-tags"): void;
+  (e: "delete"): void;
+  (e: "clear"): void;
+}>();
 </script>
 
 <template>
@@ -34,9 +34,7 @@ const emit = defineEmits<{
     <button type="button" class="bulk-btn" title="Set priority (p)" @click="emit('open-priority')">
       <Flag :size="14" /> {{ t.priority }} <kbd>p</kbd>
     </button>
-    <button type="button" class="bulk-btn" title="Set due date" @click="emit('open-due')">
-      <CalendarClock :size="14" /> {{ t.due }}
-    </button>
+    <button type="button" class="bulk-btn" title="Set due date" @click="emit('open-due')"><CalendarClock :size="14" /> {{ t.due }}</button>
     <button type="button" class="bulk-btn" title="Set planned date" @click="emit('open-plan')">
       <CalendarDays :size="14" /> {{ t.plan }}
     </button>
@@ -46,20 +44,10 @@ const emit = defineEmits<{
     <button type="button" class="bulk-btn" title="Edit tags (t)" @click="emit('open-tags')">
       <Tag :size="14" /> {{ t.tag }} <kbd>t</kbd>
     </button>
-    <button
-      type="button"
-      class="bulk-btn primary"
-      title="Mark done (Shift+V)"
-      @click="emit('update', { status: 'done' })"
-    >
+    <button type="button" class="bulk-btn primary" title="Mark done (Shift+V)" @click="emit('update', { status: 'done' })">
       <Check :size="14" /> {{ t.done }} <kbd>⇧V</kbd>
     </button>
-    <button
-      type="button"
-      class="bulk-btn"
-      title="Archive (Shift+A)"
-      @click="emit('update', { status: 'archive' })"
-    >
+    <button type="button" class="bulk-btn" title="Archive (Shift+A)" @click="emit('update', { status: 'archive' })">
       <Archive :size="14" /> {{ t.archive }} <kbd>⇧A</kbd>
     </button>
     <button type="button" class="bulk-btn danger" title="Delete selected" @click="emit('delete')">

@@ -1,78 +1,82 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
-import { useVaultStore } from './vault'
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createPinia, setActivePinia } from "pinia";
+import { useVaultStore } from "./vault";
 
 function mockFetch(responses: Array<{ status?: number; json: unknown }>) {
-  const queue = [...responses]
+  const queue = [...responses];
   return vi.fn(async () => {
-    const next = queue.shift() ?? { status: 200, json: {} }
+    const next = queue.shift() ?? { status: 200, json: {} };
     return {
       ok: (next.status ?? 200) < 400,
       status: next.status ?? 200,
       json: async () => next.json,
-    } as Response
-  })
+    } as Response;
+  });
 }
 
-describe('useVaultStore', () => {
+describe("useVaultStore", () => {
   beforeEach(() => {
-    setActivePinia(createPinia())
-  })
+    setActivePinia(createPinia());
+  });
 
-  it('loads projects, selects project, and manages tasks & buckets', async () => {
-    const proj = { id: 'work', title: 'Work', buckets: ['todo', 'doing', 'done'] }
+  it("loads projects, selects project, and manages tasks & buckets", async () => {
+    const proj = {
+      id: "work",
+      title: "Work",
+      buckets: ["todo", "doing", "done"],
+    };
     const task1 = {
-      id: 't1',
-      project_id: 'work',
-      title: 'Task 1',
-      status: 'todo',
+      id: "t1",
+      project_id: "work",
+      title: "Task 1",
+      status: "todo",
       position: 1000,
       tags: [],
       due_date: null,
       planned_date: null,
-      priority: 'none',
+      priority: "none",
       color: null,
-      body: '',
-    }
+      body: "",
+    };
     globalThis.fetch = mockFetch([
       { json: [proj] },
       { json: [task1] },
-      { json: { ...task1, id: 't2', title: 'Task 2', position: 2000 } },
-      { json: { ...task1, status: 'doing' } },
+      { json: { ...task1, id: "t2", title: "Task 2", position: 2000 } },
+      { json: { ...task1, status: "doing" } },
       { json: {} },
       { json: {} },
       { json: {} },
       { json: {} },
       { json: [task1] },
-    ])
+    ]);
 
-    const store = useVaultStore()
-    await store.loadProjects()
-    expect(store.activeProjectId).toBe('work')
-    expect(store.tasks).toHaveLength(1)
+    const store = useVaultStore();
+    await store.loadProjects();
+    expect(store.activeProjectId).toBe("work");
+    expect(store.tasks).toHaveLength(1);
 
-    await store.createTask('work', { title: 'Task 2' })
-    expect(store.tasks).toHaveLength(2)
+    await store.createTask("work", { title: "Task 2" });
+    expect(store.tasks).toHaveLength(2);
 
-    await store.updateTask('work', 't1', { status: 'doing' })
-    expect(store.tasks.find((t) => t.id === 't1')?.status).toBe('doing')
+    await store.updateTask("work", "t1", { status: "doing" });
+    expect(store.tasks.find((t) => t.id === "t1")?.status).toBe("doing");
 
-    await store.renameProject('work', 'Work 2')
-    expect(store.projects[0].title).toBe('Work 2')
+    await store.renameProject("work", "Work 2");
+    expect(store.projects[0].title).toBe("Work 2");
 
-    await store.addBucket('work', 'review')
-    expect(store.projects[0].buckets).toContain('review')
+    await store.addBucket("work", "review");
+    expect(store.projects[0].buckets).toContain("review");
 
-    await store.renameBucket('work', 'doing', 'in-progress')
-    expect(store.projects[0].buckets).toContain('in-progress')
+    await store.renameBucket("work", "doing", "in-progress");
+    expect(store.projects[0].buckets).toContain("in-progress");
 
-    await store.removeBucket('work', 'review')
-    expect(store.projects[0].buckets).not.toContain('review')
+    await store.removeBucket("work", "review");
+    expect(store.projects[0].buckets).not.toContain("review");
 
-    await store.deleteTask('work', 't2')
-    expect(store.tasks).toHaveLength(1)
+    await store.deleteTask("work", "t2");
+    expect(store.tasks).toHaveLength(1);
 
-    await store.toggleHiddenColumn('done')
-    expect(store.showDone).toBe(true)
-  })
-})
+    await store.toggleHiddenColumn("done");
+    expect(store.showDone).toBe(true);
+  });
+});

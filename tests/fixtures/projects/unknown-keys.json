@@ -64,10 +64,7 @@
       "owner": "sam",
       "review": {
         "every": "week",
-        "days": [
-          "mon",
-          "thu"
-        ]
+        "days": ["mon", "thu"]
       }
     },
     "body": "# Shared board\n\nNotes written by hand.\n"

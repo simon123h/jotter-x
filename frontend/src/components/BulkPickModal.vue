@@ -1,34 +1,34 @@
 <script setup lang="ts">
-import { onKeyStroke } from '@vueuse/core'
-import { X } from 'lucide-vue-next'
+import { onKeyStroke } from "@vueuse/core";
+import { X } from "lucide-vue-next";
 
 const props = defineProps<{
-  title: string
-  items: Array<{ id: string; label: string }>
-}>()
+  title: string;
+  items: Array<{ id: string; label: string }>;
+}>();
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'select', id: string): void
-}>()
+  (e: "close"): void;
+  (e: "select", id: string): void;
+}>();
 
 function pick(id: string) {
-  emit('select', id)
-  emit('close')
+  emit("select", id);
+  emit("close");
 }
 
-onKeyStroke(['1', '2', '3', '4', '5', '6', '7', '8', '9'], (e) => {
-  const idx = Number(e.key) - 1
+onKeyStroke(["1", "2", "3", "4", "5", "6", "7", "8", "9"], (e) => {
+  const idx = Number(e.key) - 1;
   if (props.items[idx]) {
-    e.preventDefault()
-    pick(props.items[idx].id)
+    e.preventDefault();
+    pick(props.items[idx].id);
   }
-})
+});
 
-onKeyStroke('Escape', (e) => {
-  e.preventDefault()
-  emit('close')
-})
+onKeyStroke("Escape", (e) => {
+  e.preventDefault();
+  emit("close");
+});
 </script>
 
 <template>
@@ -41,13 +41,7 @@ onKeyStroke('Escape', (e) => {
         </button>
       </header>
       <div class="pick-list">
-        <button
-          v-for="(item, idx) in items"
-          :key="item.id"
-          type="button"
-          class="pick-item"
-          @click="pick(item.id)"
-        >
+        <button v-for="(item, idx) in items" :key="item.id" type="button" class="pick-item" @click="pick(item.id)">
           <span class="label">{{ item.label }}</span>
           <kbd v-if="idx < 9">{{ idx + 1 }}</kbd>
         </button>

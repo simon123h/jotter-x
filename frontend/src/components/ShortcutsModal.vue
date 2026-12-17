@@ -1,45 +1,45 @@
 <script setup lang="ts">
-import { onKeyStroke } from '@vueuse/core'
-import { X } from 'lucide-vue-next'
+import { onKeyStroke } from "@vueuse/core";
+import { X } from "lucide-vue-next";
 
-const emit = defineEmits<{ (e: 'close'): void }>()
+const emit = defineEmits<{ (e: "close"): void }>();
 
-onKeyStroke('Escape', (e) => {
-  e.preventDefault()
-  emit('close')
-})
+onKeyStroke("Escape", (e) => {
+  e.preventDefault();
+  emit("close");
+});
 
 const GROUPS = [
   {
-    title: 'General',
+    title: "General",
     items: [
-      ['q', 'New task'],
-      ['/', 'Focus search'],
-      ['?', 'Keyboard shortcuts'],
-      ['Esc', 'Close modal / clear selection'],
+      ["q", "New task"],
+      ["/", "Focus search"],
+      ["?", "Keyboard shortcuts"],
+      ["Esc", "Close modal / clear selection"],
     ],
   },
   {
-    title: 'Navigation & Selection',
+    title: "Navigation & Selection",
     items: [
-      ['↑ ↓ ← →', 'Move focus'],
-      ['Enter / e', 'Open focused task'],
-      ['Space', 'Toggle selection'],
+      ["↑ ↓ ← →", "Move focus"],
+      ["Enter / e", "Open focused task"],
+      ["Space", "Toggle selection"],
     ],
   },
   {
-    title: 'Task & Bulk Actions',
+    title: "Task & Bulk Actions",
     items: [
-      ['⇧V', 'Mark done'],
-      ['⇧A', 'Archive'],
-      ['m', 'Move to column'],
-      ['⇧P', 'Move to project'],
-      ['p', 'Set priority (0–4)'],
-      ['c', 'Set color (0–7)'],
-      ['t', 'Edit tags'],
+      ["⇧V", "Mark done"],
+      ["⇧A", "Archive"],
+      ["m", "Move to column"],
+      ["⇧P", "Move to project"],
+      ["p", "Set priority (0–4)"],
+      ["c", "Set color (0–7)"],
+      ["t", "Edit tags"],
     ],
   },
-]
+];
 </script>
 
 <template>

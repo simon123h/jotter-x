@@ -1,32 +1,32 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { X } from 'lucide-vue-next'
-import { t } from '../stores/i18n'
+import { onMounted, ref } from "vue";
+import { X } from "lucide-vue-next";
+import { t } from "../stores/i18n";
 
 const props = defineProps<{
-  title: string
-  initialValue?: string
-  placeholder?: string
-}>()
+  title: string;
+  initialValue?: string;
+  placeholder?: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'submit', value: string): void
-}>()
+  (e: "close"): void;
+  (e: "submit", value: string): void;
+}>();
 
-const value = ref(props.initialValue ?? '')
-const inputRef = ref<HTMLInputElement | null>(null)
+const value = ref(props.initialValue ?? "");
+const inputRef = ref<HTMLInputElement | null>(null);
 
 onMounted(() => {
-  inputRef.value?.focus()
-  inputRef.value?.select()
-})
+  inputRef.value?.focus();
+  inputRef.value?.select();
+});
 
 function onSubmit() {
-  const trimmed = value.value.trim()
-  if (!trimmed) return
-  emit('submit', trimmed)
-  emit('close')
+  const trimmed = value.value.trim();
+  if (!trimmed) return;
+  emit("submit", trimmed);
+  emit("close");
 }
 </script>
 
@@ -40,16 +40,12 @@ function onSubmit() {
         </button>
       </header>
 
-      <input
-        ref="inputRef"
-        v-model="value"
-        type="text"
-        :placeholder="placeholder ?? ''"
-        @keydown.esc="emit('close')"
-      />
+      <input ref="inputRef" v-model="value" type="text" :placeholder="placeholder ?? ''" @keydown.esc="emit('close')" />
 
       <footer class="modal-footer">
-        <button type="button" class="btn-secondary" @click="emit('close')">{{ t.cancel }}</button>
+        <button type="button" class="btn-secondary" @click="emit('close')">
+          {{ t.cancel }}
+        </button>
         <button type="submit" class="btn-primary">{{ t.save }}</button>
       </footer>
     </form>

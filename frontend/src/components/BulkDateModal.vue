@@ -1,38 +1,38 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { onKeyStroke } from '@vueuse/core'
-import { X } from 'lucide-vue-next'
+import { onMounted, ref } from "vue";
+import { onKeyStroke } from "@vueuse/core";
+import { X } from "lucide-vue-next";
 
 defineProps<{
-  title: string
-}>()
+  title: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'close'): void
-  (e: 'select', date: string | null): void
-}>()
+  (e: "close"): void;
+  (e: "select", date: string | null): void;
+}>();
 
-const customDate = ref('')
-const inputRef = ref<HTMLInputElement | null>(null)
+const customDate = ref("");
+const inputRef = ref<HTMLInputElement | null>(null);
 
 onMounted(() => {
-  inputRef.value?.focus()
-})
+  inputRef.value?.focus();
+});
 
-onKeyStroke('Escape', (e) => {
-  e.preventDefault()
-  emit('close')
-})
+onKeyStroke("Escape", (e) => {
+  e.preventDefault();
+  emit("close");
+});
 
 function addDays(days: number): string {
-  const d = new Date()
-  d.setDate(d.getDate() + days)
-  return d.toISOString().slice(0, 10)
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0, 10);
 }
 
 function pick(date: string | null) {
-  emit('select', date)
-  emit('close')
+  emit("select", date);
+  emit("close");
 }
 </script>
 
