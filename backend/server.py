@@ -11,6 +11,7 @@ import random
 import re
 import string
 import sys
+import time
 import unicodedata
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -426,10 +427,9 @@ def load_dotenv(path: Path = Path(".env")) -> None:
         os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 
-def purge_old_done(vault_dir: Path, days: int) -> int:
-    if days <= 0:
-        return 0
-    cutoff = datetime.now(UTC).timestamp() - days * 86_400
+def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int]:
+    cutoff = datetime.now(UTC).timestamp() - days * 86_400 if days > 0 else None
+    loaded = 0
     purged = 0
     for proj_dir in vault_dir.iterdir():
         if not proj_dir.is_dir() or proj_dir.name.startswith("."):
@@ -438,19 +438,20 @@ def purge_old_done(vault_dir: Path, days: int) -> int:
             if md_file.name.startswith(".") or md_file.name.lower() in IGNORED_FILES:
                 continue
             try:
-                task = read_task_file(md_file, proj_dir.name)
+                task = read_task_cached(md_file, proj_dir.name)
             except yaml.YAMLError:
                 continue
-            if task["status"].lower() != "done" or not task.get("updated_at"):
-                continue
-            try:
-                ts = datetime.fromisoformat(task["updated_at"]).timestamp()
-            except ValueError:
-                continue
-            if ts < cutoff:
-                md_file.unlink()
-                purged += 1
-    return purged
+            if cutoff and task["status"].lower() == "done" and task.get("updated_at"):
+                try:
+                    if datetime.fromisoformat(task["updated_at"]).timestamp() < cutoff:
+                        md_file.unlink()
+                        _TASK_CACHE.pop(md_file, None)
+                        purged += 1
+                        continue
+                except ValueError:
+                    pass
+            loaded += 1
+    return loaded, purged
 
 
 def main() -> None:
@@ -468,7 +469,10 @@ def main() -> None:
 
     VaultHandler.vault_dir = args.vault.resolve()
     VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
-    purged = purge_old_done(VaultHandler.vault_dir, args.purge_done_days)
+    t0 = time.perf_counter()
+    loaded, purged = purge_old_done(VaultHandler.vault_dir, args.purge_done_days)
+    elapsed = time.perf_counter() - t0
+    print(f"Loaded {loaded} tasks in {elapsed:.2f}s")
     if purged:
         print(f"Purged {purged} done tasks older than {args.purge_done_days} days")
     VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
