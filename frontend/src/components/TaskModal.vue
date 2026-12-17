@@ -118,11 +118,11 @@ function submit() {
       </header>
 
       <label class="full">
-        Notes (Markdown — Ctrl+Space to toggle checklist)
+        Notes (Ctrl+Space to toggle checklist)
         <textarea
           v-model="body"
           rows="12"
-          placeholder="Write notes or - [ ] checklist items..."
+          placeholder="Notes..."
           @keydown.ctrl.space.prevent="toggleCurrentLine"
         />
       </label>
