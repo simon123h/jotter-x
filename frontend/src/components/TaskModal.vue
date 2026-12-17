@@ -38,6 +38,8 @@ const plannedDate = ref(props.task?.planned_date ?? "");
 const tagsText = ref(props.task?.tags.join(", ") ?? "");
 const body = ref(props.task?.body ?? "");
 const newChecklistItem = ref("");
+const ignoredTokens = ref<Set<string>>(new Set());
+const detectedTokens = ref<string[]>([]);
 
 function addChecklistItem() {
   const text = newChecklistItem.value.trim();
@@ -62,18 +64,28 @@ watch(
     plannedDate.value = t?.planned_date ?? "";
     tagsText.value = t?.tags.join(", ") ?? "";
     body.value = t?.body ?? "";
+    ignoredTokens.value = new Set();
+    detectedTokens.value = [];
   }
 );
 
-watch(title, (val) => {
+function syncFromTitle(val: string) {
   if (props.task) return;
-  const parsed = parseQuickAdd(val, props.buckets);
+  const parsed = parseQuickAdd(val, props.buckets, ignoredTokens.value);
   priority.value = parsed.priority;
   dueDate.value = parsed.due_date ?? "";
   plannedDate.value = parsed.planned_date ?? "";
   tagsText.value = parsed.tags.join(", ");
   if (parsed.status) status.value = parsed.status;
-});
+  detectedTokens.value = parsed.matchedTokens;
+}
+
+function ignoreToken(tok: string) {
+  ignoredTokens.value = new Set(ignoredTokens.value).add(tok.toLowerCase());
+  syncFromTitle(title.value);
+}
+
+watch(title, syncFromTitle);
 
 function toggleCurrentLine(e: KeyboardEvent) {
   const el = e.target as HTMLTextAreaElement;
@@ -107,7 +119,7 @@ function submit() {
     .filter(Boolean);
 
   if (!props.task) {
-    const parsed = parseQuickAdd(title.value, props.buckets);
+    const parsed = parseQuickAdd(title.value, props.buckets, ignoredTokens.value);
     const tags = Array.from(new Set([...manualTags, ...parsed.tags]));
     emit("save", {
       title: parsed.title,
@@ -144,6 +156,19 @@ function submit() {
           <X :size="18" />
         </button>
       </header>
+
+      <div v-if="!task && detectedTokens.length" class="token-pills">
+        <button
+          v-for="tok in detectedTokens"
+          :key="tok"
+          type="button"
+          class="token-pill"
+          title="Keep as plain text"
+          @click="ignoreToken(tok)"
+        >
+          {{ tok }} <span aria-hidden="true">×</span>
+        </button>
+      </div>
 
       <label class="full">
         Notes (Ctrl+Space to toggle checklist)
@@ -283,6 +308,31 @@ function submit() {
   color: var(--theme-text-input);
   border-radius: 6px;
   padding: 0.45rem 0.6rem;
+}
+
+.token-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: -6px;
+}
+
+.token-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-base);
+  color: var(--theme-text-muted);
+  cursor: pointer;
+}
+
+.token-pill:hover {
+  color: var(--theme-text-input);
+  border-color: var(--theme-accent);
 }
 .icon-btn {
   background: transparent;

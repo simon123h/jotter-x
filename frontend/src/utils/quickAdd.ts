@@ -5,6 +5,7 @@ export interface ParsedQuickAdd {
   due_date: string | null;
   planned_date: string | null;
   status: string | null;
+  matchedTokens: string[];
 }
 
 const P_MAP: Record<string, string> = {
@@ -66,8 +67,13 @@ function resolveSimpleDate(token: string, now = new Date()): string | null {
 const TOKEN_RE =
   /(?:^|\s)(!(?:none|low|medium|high|urgent)|[!/]?p[0-4]|due:\d{4}-\d{2}-\d{2}|plan:\S+|#[A-Za-z0-9_-]+|(?:(?:until|bis)\s+|!)?(?:today|heu|tomorrow|mor|next\s+week|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.(?:\d{4})?)|\/[A-Za-z0-9_-]+)(?=\s|$)/gi;
 
-export function parseQuickAdd(raw: string, buckets: string[] = []): ParsedQuickAdd {
+export function parseQuickAdd(
+  raw: string,
+  buckets: string[] = [],
+  ignoredTokens?: Set<string>
+): ParsedQuickAdd {
   const tags: string[] = [];
+  const matchedTokens: string[] = [];
   let priority = "none";
   let due_date: string | null = null;
   let planned_date: string | null = null;
@@ -76,31 +82,38 @@ export function parseQuickAdd(raw: string, buckets: string[] = []): ParsedQuickA
   const title = raw
     .replace(TOKEN_RE, (full, tok: string) => {
       const lower = tok.toLowerCase();
+      if (ignoredTokens?.has(lower)) return full;
       const pKey = lower.startsWith("!") || lower.startsWith("/") ? lower.slice(1) : lower;
       if (pKey in P_MAP) {
         priority = P_MAP[pKey];
+        matchedTokens.push(tok);
         return "";
       }
       if (/^!(?:none|low|medium|high|urgent)$/.test(lower)) {
         priority = lower.slice(1);
+        matchedTokens.push(tok);
         return "";
       }
       if (lower.startsWith("due:")) {
         due_date = tok.slice(4);
+        matchedTokens.push(tok);
         return "";
       }
       if (lower.startsWith("plan:")) {
         planned_date = tok.slice(5);
+        matchedTokens.push(tok);
         return "";
       }
       if (tok.startsWith("#")) {
         tags.push(lower.slice(1));
+        matchedTokens.push(tok);
         return "";
       }
       if (tok.startsWith("/")) {
         const match = buckets.find((b) => b.toLowerCase() === lower.slice(1));
         if (match) {
           status = match;
+          matchedTokens.push(tok);
           return "";
         }
         return full;
@@ -112,6 +125,7 @@ export function parseQuickAdd(raw: string, buckets: string[] = []): ParsedQuickA
       if (resolved) {
         if (isDue) due_date = resolved;
         else planned_date = resolved;
+        matchedTokens.push(tok);
         return "";
       }
       return full;
@@ -126,5 +140,6 @@ export function parseQuickAdd(raw: string, buckets: string[] = []): ParsedQuickA
     due_date,
     planned_date,
     status,
+    matchedTokens,
   };
 }

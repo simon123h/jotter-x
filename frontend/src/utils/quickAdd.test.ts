@@ -11,6 +11,7 @@ describe("parseQuickAdd", () => {
       due_date: "2026-12-20",
       planned_date: "2026-W51",
       status: null,
+      matchedTokens: ["!high", "#auth", "#urgent", "due:2026-12-20", "plan:2026-W51"],
     });
   });
 
