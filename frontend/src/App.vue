@@ -11,7 +11,7 @@ import BulkTagModal from './components/BulkTagModal.vue'
 import KanbanBoard from './components/KanbanBoard.vue'
 import ProjectSidebar from './components/ProjectSidebar.vue'
 import PromptModal from './components/PromptModal.vue'
-import SettingsModal from './components/SettingsModal.vue'
+import SettingsView from './components/SettingsView.vue'
 import ShortcutsModal from './components/ShortcutsModal.vue'
 import TaskModal from './components/TaskModal.vue'
 import TopBar from './components/TopBar.vue'
@@ -72,6 +72,7 @@ watch(
 )
 
 function openProject(projectId: string) {
+  showSettings.value = false
   store.selectProject(projectId)
   router.push({ name: 'project', params: { projectId } })
 }
@@ -387,8 +388,9 @@ function toggleFilter(token: string) {
       />
 
       <main class="board-area">
+        <SettingsView v-if="showSettings" @close="showSettings = false" />
         <KanbanBoard
-          v-if="activeProject"
+          v-else-if="activeProject"
           :project="activeProject"
           :tasks="filteredTasks"
           :focused-task-id="focusedTaskId"
@@ -419,7 +421,6 @@ function toggleFilter(token: string) {
       @delete="handleDeleteTask"
     />
 
-    <SettingsModal v-if="showSettings" @close="showSettings = false" />
     <ShortcutsModal v-if="showShortcuts" @close="showShortcuts = false" />
 
     <PromptModal
