@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useEventListener } from '@vueuse/core'
 import { useKeyboard } from './composables/useKeyboard'
 import BulkActionBar from './components/BulkActionBar.vue'
 import BulkColorModal from './components/BulkColorModal.vue'
@@ -45,6 +46,19 @@ onMounted(async () => {
   await store.loadProjects(paramId)
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     router.replace({ name: 'project', params: { projectId: store.activeProjectId } })
+  }
+})
+
+useEventListener(window, 'focus', () => {
+  if (
+    store.activeProjectId &&
+    !selectedTask.value &&
+    !isCreatingTask.value &&
+    !showSettings.value &&
+    !showShortcuts.value &&
+    !projectPrompt.value
+  ) {
+    store.selectProject(store.activeProjectId)
   }
 })
 
