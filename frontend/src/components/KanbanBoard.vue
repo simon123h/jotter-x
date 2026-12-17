@@ -256,7 +256,7 @@ function onDrop(targetBucket: string) {
       class="column"
       :class="[`grid-${getGridCols(col.name)}`, { ghost: col.ghost }]"
       @dragover.prevent="onColDragOver($event, col.name, col.ghost)"
-      @drop="onDrop(col.name)"
+      @drop.stop="onDrop(col.name)"
     >
       <header
         class="column-header"
