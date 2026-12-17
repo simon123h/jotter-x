@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from "vue";
 import { Archive, Check, Trash2, X } from "lucide-vue-next";
 import { t } from "../stores/i18n";
 import type { Task } from "../stores/vault";
+import { parseQuickAdd } from "../utils/quickAdd";
 
 const props = defineProps<{
   task: Task | null;
@@ -90,20 +91,36 @@ function toggleCurrentLine(e: KeyboardEvent) {
 }
 
 function submit() {
-  const tags = tagsText.value
+  const manualTags = tagsText.value
     .split(",")
     .map((t) => t.trim().replace(/^#/, "").toLowerCase())
     .filter(Boolean);
-  emit("save", {
-    title: title.value.trim() || "Untitled Task",
-    status: status.value,
-    priority: priority.value,
-    color: color.value || null,
-    due_date: dueDate.value || null,
-    planned_date: plannedDate.value || null,
-    tags,
-    body: body.value,
-  });
+
+  if (!props.task) {
+    const parsed = parseQuickAdd(title.value);
+    const tags = Array.from(new Set([...manualTags, ...parsed.tags]));
+    emit("save", {
+      title: parsed.title,
+      status: status.value,
+      priority: priority.value !== "none" ? priority.value : parsed.priority,
+      color: color.value || null,
+      due_date: dueDate.value || parsed.due_date || null,
+      planned_date: plannedDate.value || parsed.planned_date || null,
+      tags,
+      body: body.value,
+    });
+  } else {
+    emit("save", {
+      title: title.value.trim() || "Untitled Task",
+      status: status.value,
+      priority: priority.value,
+      color: color.value || null,
+      due_date: dueDate.value || null,
+      planned_date: plannedDate.value || null,
+      tags: manualTags,
+      body: body.value,
+    });
+  }
   emit("close");
 }
 </script>
