@@ -69,6 +69,19 @@ def test_http_crud_exclude_and_cross_project_move(tmp_path: Path) -> None:
 
         status, body = _req(f"{base}/api/projects/p2/tasks/{tid}", "DELETE")
         assert status == 204 and body is None
+
+        status, new_proj = _req(f"{base}/api/projects", "POST", {"title": "New Proj"})
+        assert status == 201 and isinstance(new_proj, dict) and new_proj["id"] == "new-proj"
+
+        _req(f"{base}/api/projects/new-proj/tasks", "POST", {"title": "T1", "status": "todo"})
+        status, _ = _req(
+            f"{base}/api/projects/new-proj",
+            "PATCH",
+            {"title": "Renamed", "buckets": ["backlog", "done"], "rename_bucket": {"from": "todo", "to": "backlog"}},
+        )
+        assert status == 200
+        _, proj_tasks = _req(f"{base}/api/projects/new-proj/tasks")
+        assert isinstance(proj_tasks, list) and proj_tasks[0]["status"] == "backlog"
     finally:
         srv.shutdown()
         srv.server_close()
