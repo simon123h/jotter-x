@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
-import { Archive, Check, Trash2, X } from "lucide-vue-next";
+import { Archive, Check, Trash2 } from "lucide-vue-next";
 import { t } from "../stores/i18n";
 import type { Task } from "../stores/vault";
 import { parseQuickAdd } from "../utils/quickAdd";
@@ -152,9 +152,6 @@ function submit() {
     <div class="modal" @keydown.ctrl.enter="submit" @keydown.meta.enter="submit">
       <header class="modal-header">
         <input ref="titleInputRef" v-model="title" class="title-input" :placeholder="t.taskTitle" />
-        <button class="icon-btn" title="Close" @click="emit('close')">
-          <X :size="18" />
-        </button>
       </header>
 
       <div class="token-pills-wrap" :class="{ open: !task && detectedTokens.length }">
