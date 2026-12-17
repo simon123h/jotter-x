@@ -65,6 +65,15 @@ watch(
   }
 );
 
+watch(title, (val) => {
+  if (props.task) return;
+  const parsed = parseQuickAdd(val);
+  priority.value = parsed.priority;
+  dueDate.value = parsed.due_date ?? "";
+  plannedDate.value = parsed.planned_date ?? "";
+  tagsText.value = parsed.tags.join(", ");
+});
+
 function toggleCurrentLine(e: KeyboardEvent) {
   const el = e.target as HTMLTextAreaElement;
   const pos = el.selectionStart;
