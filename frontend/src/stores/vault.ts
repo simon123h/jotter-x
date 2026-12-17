@@ -80,7 +80,6 @@ export const useVaultStore = defineStore('vault', () => {
 
   async function selectProject(projectId: string, force = false) {
     const switching = force || activeProjectId.value !== projectId
-    activeProjectId.value = projectId
     const seq = ++loadSeq
     const genAtStart = mutationGen
     const excluded: string[] = []
@@ -91,11 +90,12 @@ export const useVaultStore = defineStore('vault', () => {
       const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`)
       if (!res.ok) return
       const data: Task[] = await res.json()
-      // Drop responses superseded by a newer load or by a project switch.
-      if (seq !== loadSeq || activeProjectId.value !== projectId) return
+      // Drop responses superseded by a newer load.
+      if (seq !== loadSeq) return
       // Drop background refreshes that overlapped a write: they may contain
       // pre-write data. Explicit project switches always apply.
       if (!switching && (pendingMutations > 0 || mutationGen !== genAtStart)) return
+      activeProjectId.value = projectId
       tasks.value = data
     } catch {
       // keep existing tasks on network error
