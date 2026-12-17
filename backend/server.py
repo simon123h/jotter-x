@@ -405,19 +405,51 @@ def load_dotenv(path: Path = Path(".env")) -> None:
         os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 
+def purge_old_done(vault_dir: Path, days: int) -> int:
+    if days <= 0:
+        return 0
+    cutoff = datetime.now(UTC).timestamp() - days * 86_400
+    purged = 0
+    for proj_dir in vault_dir.iterdir():
+        if not proj_dir.is_dir() or proj_dir.name.startswith("."):
+            continue
+        for md_file in proj_dir.glob("*.md"):
+            if md_file.name.startswith(".") or md_file.name.lower() in IGNORED_FILES:
+                continue
+            try:
+                task = read_task_file(md_file, proj_dir.name)
+            except yaml.YAMLError:
+                continue
+            if task["status"].lower() != "done" or not task.get("updated_at"):
+                continue
+            try:
+                ts = datetime.fromisoformat(task["updated_at"]).timestamp()
+            except ValueError:
+                continue
+            if ts < cutoff:
+                md_file.unlink()
+                purged += 1
+    return purged
+
+
 def main() -> None:
     load_dotenv()
     default_vault = os.environ.get("VAULT_PATH") or os.environ.get("JOTTER_VAULT") or "./vault"
     default_static = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+    default_purge = int(os.environ.get("PURGE_DONE_DAYS") or 0)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, default=Path(default_vault), help="Path to the vault")
     parser.add_argument("--static", type=Path, default=default_static, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--purge-done-days", type=int, default=default_purge, help="Purge done tasks older than N days on startup (0 = off)")
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
     VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
+    purged = purge_old_done(VaultHandler.vault_dir, args.purge_done_days)
+    if purged:
+        print(f"Purged {purged} done tasks older than {args.purge_done_days} days")
     VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
     server = QuietHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
