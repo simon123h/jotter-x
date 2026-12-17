@@ -5,4 +5,4 @@ requires-python = ">=3.10"
 dependencies = ["pyyaml>=6.0.4"]
 
 [project.optional-dependencies]
-dev = ["pytest>=9.2.0", "pytest-cov>=5.0"]
+dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0"]
