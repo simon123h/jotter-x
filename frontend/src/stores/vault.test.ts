@@ -79,4 +79,33 @@ describe("useVaultStore", () => {
     await store.toggleHiddenColumn("done");
     expect(store.showDone).toBe(true);
   });
+
+  it("creates projects and reorders projects and buckets", async () => {
+    const p1 = { id: "work", title: "Work", buckets: ["todo", "doing", "done"] };
+    const p2 = { id: "home", title: "Home", buckets: ["todo", "done"] };
+    globalThis.fetch = mockFetch([
+      { json: [p1] },
+      { json: [] },
+      { json: p2 },
+      { json: [] },
+      { json: {} },
+      { json: {} },
+    ]);
+
+    const store = useVaultStore();
+    await store.loadProjects();
+    await store.createProject("Home");
+    expect(store.projects.map((p) => p.id)).toEqual(["work", "home"]);
+    expect(store.activeProjectId).toBe("home");
+
+    await store.reorderProjects(["home", "work"]);
+    expect(store.projects.map((p) => p.id)).toEqual(["home", "work"]);
+
+    await store.reorderBuckets("work", ["done", "doing", "todo"]);
+    expect(store.projects.find((p) => p.id === "work")?.buckets).toEqual([
+      "done",
+      "doing",
+      "todo",
+    ]);
+  });
 });

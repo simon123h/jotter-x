@@ -85,3 +85,33 @@ def test_http_crud_exclude_and_cross_project_move(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_purge_old_done(tmp_path: Path) -> None:
+    proj = tmp_path / "demo"
+    proj.mkdir()
+    (proj / "old-done.md").write_text(
+        "---\ntitle: Old Done\nstatus: done\nupdated_at: '2020-01-01T00:00:00+00:00'\n---\n",
+        encoding="utf-8",
+    )
+    (proj / "new-done.md").write_text(
+        "---\ntitle: New Done\nstatus: done\nupdated_at: '2099-01-01T00:00:00+00:00'\n---\n",
+        encoding="utf-8",
+    )
+    (proj / "old-todo.md").write_text(
+        "---\ntitle: Old Todo\nstatus: todo\nupdated_at: '2020-01-01T00:00:00+00:00'\n---\n",
+        encoding="utf-8",
+    )
+
+    from server import purge_old_done
+
+    loaded, purged, load_s, purge_s = purge_old_done(tmp_path, 90)
+    assert loaded == 2
+    assert purged == 1
+    assert load_s >= 0.0 and purge_s >= 0.0
+    assert not (proj / "old-done.md").exists()
+    assert (proj / "new-done.md").exists()
+    assert (proj / "old-todo.md").exists()
+
+    loaded2, purged2, _, _ = purge_old_done(tmp_path, 0)
+    assert loaded2 == 2 and purged2 == 0
