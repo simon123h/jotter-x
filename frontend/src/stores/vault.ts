@@ -31,6 +31,25 @@ export const useVaultStore = defineStore('vault', () => {
   const showDone = ref(false)
   const showArchive = ref(false)
 
+  // Guards against stale reads overwriting optimistic state: a full task
+  // reload (e.g. triggered by window focus, which browsers fire right after a
+  // drag & drop) can race with an in-flight PATCH and return the old version.
+  let pendingMutations = 0
+  let mutationGen = 0
+  let loadSeq = 0
+  const taskReqSeq = new Map<string, number>()
+
+  async function trackMutation<T>(fn: () => Promise<T>): Promise<T> {
+    pendingMutations++
+    mutationGen++
+    try {
+      return await fn()
+    } finally {
+      pendingMutations--
+      mutationGen++
+    }
+  }
+
   async function loadProjects(initialProjectId?: string) {
     try {
       const res = await fetch('/api/projects')
@@ -59,8 +78,11 @@ export const useVaultStore = defineStore('vault', () => {
     return created
   }
 
-  async function selectProject(projectId: string) {
+  async function selectProject(projectId: string, force = false) {
+    const switching = force || activeProjectId.value !== projectId
     activeProjectId.value = projectId
+    const seq = ++loadSeq
+    const genAtStart = mutationGen
     const excluded: string[] = []
     if (!showDone.value) excluded.push('done')
     if (!showArchive.value) excluded.push('archive')
@@ -68,7 +90,13 @@ export const useVaultStore = defineStore('vault', () => {
     try {
       const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`)
       if (!res.ok) return
-      tasks.value = await res.json()
+      const data: Task[] = await res.json()
+      // Drop responses superseded by a newer load or by a project switch.
+      if (seq !== loadSeq || activeProjectId.value !== projectId) return
+      // Drop background refreshes that overlapped a write: they may contain
+      // pre-write data. Explicit project switches always apply.
+      if (!switching && (pendingMutations > 0 || mutationGen !== genAtStart)) return
+      tasks.value = data
     } catch {
       // keep existing tasks on network error
     }
@@ -78,40 +106,48 @@ export const useVaultStore = defineStore('vault', () => {
     if (which === 'done') showDone.value = !showDone.value
     else showArchive.value = !showArchive.value
     if (activeProjectId.value) {
-      await selectProject(activeProjectId.value)
+      await selectProject(activeProjectId.value, true)
     }
   }
 
   async function createTask(projectId: string, payload: Partial<Task>) {
-    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+    return trackMutation(async () => {
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      const created: Task = await res.json()
+      tasks.value.push(created)
+      return created
     })
-    const created: Task = await res.json()
-    tasks.value.push(created)
-    return created
   }
 
   async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
-    const idx = tasks.value.findIndex((t) => t.id === taskId)
-    if (idx !== -1) {
-      tasks.value[idx] = { ...tasks.value[idx], ...updates }
+    return trackMutation(async () => {
+      const idx = tasks.value.findIndex((t) => t.id === taskId)
+      if (idx !== -1) {
+        tasks.value[idx] = { ...tasks.value[idx], ...updates }
+        tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
+      }
+      const reqSeq = (taskReqSeq.get(taskId) ?? 0) + 1
+      taskReqSeq.set(taskId, reqSeq)
+      const res = await fetch(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updates),
+        },
+      )
+      const updated: Task = await res.json()
+      // Ignore responses of older PATCHes for the same task (rapid re-moves).
+      if (taskReqSeq.get(taskId) !== reqSeq) return updated
+      const freshIdx = tasks.value.findIndex((t) => t.id === taskId)
+      if (freshIdx !== -1) tasks.value[freshIdx] = updated
       tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
-    }
-    const res = await fetch(
-      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
-      {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updates),
-      },
-    )
-    const updated: Task = await res.json()
-    const freshIdx = tasks.value.findIndex((t) => t.id === taskId)
-    if (freshIdx !== -1) tasks.value[freshIdx] = updated
-    tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title))
-    return updated
+      return updated
+    })
   }
 
   async function renameProject(projectId: string, title: string) {
@@ -178,9 +214,11 @@ export const useVaultStore = defineStore('vault', () => {
   }
 
   async function deleteTask(projectId: string, taskId: string) {
-    await fetch(
-      `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
-      { method: 'DELETE' },
+    await trackMutation(() =>
+      fetch(
+        `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}`,
+        { method: 'DELETE' },
+      ),
     )
     tasks.value = tasks.value.filter((t) => t.id !== taskId)
   }

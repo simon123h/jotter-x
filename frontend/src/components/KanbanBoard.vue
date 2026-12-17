@@ -200,8 +200,10 @@ function clearDrag() {
 function onDropOnCard(targetTask: Task) {
   const dragged = draggedTask.value
   const after = dropTaskAfter.value
-  clearDrag()
-  if (!dragged || dragged.id === targetTask.id) return
+  if (!dragged || dragged.id === targetTask.id) {
+    clearDrag()
+    return
+  }
   const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id)
   const idx = colTasks.findIndex((t) => t.id === targetTask.id)
   let newPos: number
@@ -213,6 +215,7 @@ function onDropOnCard(targetTask: Task) {
     newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500
   }
   emit('move', dragged, targetTask.status, newPos)
+  clearDrag()
 }
 
 function onDrop(targetBucket: string) {
