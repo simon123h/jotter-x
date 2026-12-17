@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { Archive, Check, Trash2, X } from 'lucide-vue-next'
+import { t } from '../stores/i18n'
 import type { Task } from '../stores/vault'
 
 const props = defineProps<{
@@ -111,7 +112,7 @@ function submit() {
   <div class="backdrop" @click.self="emit('close')">
     <div class="modal" @keydown.ctrl.enter="submit" @keydown.meta.enter="submit">
       <header class="modal-header">
-        <input ref="titleInputRef" v-model="title" class="title-input" placeholder="Task title" />
+        <input ref="titleInputRef" v-model="title" class="title-input" :placeholder="t.taskTitle" />
         <button class="icon-btn" title="Close" @click="emit('close')">
           <X :size="18" />
         </button>
@@ -131,21 +132,21 @@ function submit() {
         <input
           v-model="newChecklistItem"
           type="text"
-          placeholder="Add checklist item"
+          :placeholder="t.addChecklistItem"
           @keydown.enter.prevent="addChecklistItem"
         />
-        <button type="button" class="btn-secondary" @click="addChecklistItem">Add</button>
+        <button type="button" class="btn-secondary" @click="addChecklistItem">{{ t.add }}</button>
       </div>
 
       <div class="fields">
         <label>
-          Bucket
+          {{ t.bucket }}
           <select v-model="status">
             <option v-for="b in buckets" :key="b" :value="b">{{ b }}</option>
           </select>
         </label>
         <label>
-          Priority
+          {{ t.priority }}
           <select v-model="priority">
             <option value="none">none</option>
             <option value="low">low</option>
@@ -155,17 +156,17 @@ function submit() {
           </select>
         </label>
         <label>
-          Due date
+          {{ t.dueDate }}
           <input v-model="dueDate" type="date" />
         </label>
         <label>
-          Planned
+          {{ t.planned }}
           <input v-model="plannedDate" type="text" placeholder="YYYY-MM-DD or YYYY-Www" />
         </label>
       </div>
 
       <label class="full">
-        Color
+        {{ t.color }}
         <div class="color-row">
           <button
             v-for="c in COLORS"
@@ -188,7 +189,7 @@ function submit() {
       <footer class="modal-footer">
         <div v-if="task" class="actions">
           <button class="btn-danger" @click="emit('delete')">
-            <Trash2 :size="15" /> Delete
+            <Trash2 :size="15" /> {{ t.delete }}
           </button>
           <button
             v-if="task.status !== 'done'"
@@ -209,8 +210,8 @@ function submit() {
         </div>
         <span v-else />
         <div class="actions">
-          <button class="btn-secondary" @click="emit('close')">Cancel</button>
-          <button class="btn-primary" @click="submit">Save</button>
+          <button class="btn-secondary" @click="emit('close')">{{ t.cancel }}</button>
+          <button class="btn-primary" @click="submit">{{ t.save }}</button>
         </div>
       </footer>
     </div>
