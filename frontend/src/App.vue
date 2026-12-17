@@ -325,7 +325,11 @@ async function handleToggleSubtask(task: Task, lineIdx: number) {
 async function handleSaveTask(updates: Partial<Task>) {
   if (!activeProject.value) return
   if (isCreatingTask.value) {
-    await store.createTask(activeProject.value.id, updates)
+    const bucket = updates.status || activeProject.value.buckets[0] || 'todo'
+    const maxPos = store.tasks
+      .filter((t) => t.status === bucket)
+      .reduce((m, t) => Math.max(m, t.position), 0)
+    await store.createTask(activeProject.value.id, { ...updates, position: maxPos + 1000 })
     isCreatingTask.value = false
     return
   }

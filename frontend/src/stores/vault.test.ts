@@ -7,6 +7,7 @@ function mockFetch(responses: Array<{ status?: number; json: unknown }>) {
   return vi.fn(async () => {
     const next = queue.shift() ?? { status: 200, json: {} }
     return {
+      ok: (next.status ?? 200) < 400,
       status: next.status ?? 200,
       json: async () => next.json,
     } as Response

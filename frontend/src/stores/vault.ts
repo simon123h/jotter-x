@@ -31,13 +31,18 @@ export const useVaultStore = defineStore('vault', () => {
   const showArchive = ref(false)
 
   async function loadProjects(initialProjectId?: string) {
-    const res = await fetch('/api/projects')
-    projects.value = await res.json()
-    const target =
-      (initialProjectId && projects.value.find((p) => p.id === initialProjectId)?.id) ||
-      projects.value[0]?.id
-    if (target) {
-      await selectProject(target)
+    try {
+      const res = await fetch('/api/projects')
+      if (!res.ok) return
+      projects.value = await res.json()
+      const target =
+        (initialProjectId && projects.value.find((p) => p.id === initialProjectId)?.id) ||
+        projects.value[0]?.id
+      if (target) {
+        await selectProject(target)
+      }
+    } catch {
+      // keep existing state on network error
     }
   }
 
@@ -59,8 +64,13 @@ export const useVaultStore = defineStore('vault', () => {
     if (!showDone.value) excluded.push('done')
     if (!showArchive.value) excluded.push('archive')
     const qs = excluded.length ? `?exclude=${excluded.join(',')}` : ''
-    const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`)
-    tasks.value = await res.json()
+    try {
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`)
+      if (!res.ok) return
+      tasks.value = await res.json()
+    } catch {
+      // keep existing tasks on network error
+    }
   }
 
   async function toggleHiddenColumn(which: 'done' | 'archive') {
