@@ -17,13 +17,20 @@ const P_MAP: Record<string, string> = {
 };
 
 const WEEKDAYS: Record<string, number> = {
-  sun: 0, sunday: 0,
-  mon: 1, monday: 1,
-  tue: 2, tuesday: 2,
-  wed: 3, wednesday: 3,
-  thu: 4, thursday: 4,
-  fri: 5, friday: 5,
-  sat: 6, saturday: 6,
+  sun: 0,
+  sunday: 0,
+  mon: 1,
+  monday: 1,
+  tue: 2,
+  tuesday: 2,
+  wed: 3,
+  wednesday: 3,
+  thu: 4,
+  thursday: 4,
+  fri: 5,
+  friday: 5,
+  sat: 6,
+  saturday: 6,
 };
 
 function fmtDate(d: Date): string {
@@ -48,7 +55,7 @@ function resolveSimpleDate(token: string, now = new Date()): string | null {
   }
   if (lower in WEEKDAYS) {
     const target = WEEKDAYS[lower];
-    const diff = ((target - now.getDay() + 7) % 7) || 7;
+    const diff = (target - now.getDay() + 7) % 7 || 7;
     const d = new Date(now);
     d.setDate(d.getDate() + diff);
     return fmtDate(d);
@@ -67,11 +74,7 @@ function resolveSimpleDate(token: string, now = new Date()): string | null {
 const TOKEN_RE =
   /(?:^|\s)(!(?:none|low|medium|high|urgent)|[!/]?p[0-4]|due:\d{4}-\d{2}-\d{2}|plan:\S+|#[A-Za-z0-9_-]+|(?:(?:until|bis)\s+|!)?(?:today|heu|tomorrow|mor|next\s+week|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.(?:\d{4})?)|\/[A-Za-z0-9_-]+)(?=\s|$)/gi;
 
-export function parseQuickAdd(
-  raw: string,
-  buckets: string[] = [],
-  ignoredTokens?: Set<string>
-): ParsedQuickAdd {
+export function parseQuickAdd(raw: string, buckets: string[] = [], ignoredTokens?: Set<string>): ParsedQuickAdd {
   const tags: string[] = [];
   const matchedTokens: string[] = [];
   let priority = "none";

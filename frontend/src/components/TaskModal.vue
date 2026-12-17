@@ -314,7 +314,10 @@ function submit() {
   grid-template-rows: 0fr;
   opacity: 0;
   margin-top: -12px;
-  transition: grid-template-rows 0.18s ease, opacity 0.18s ease, margin-top 0.18s ease;
+  transition:
+    grid-template-rows 0.18s ease,
+    opacity 0.18s ease,
+    margin-top 0.18s ease;
 }
 
 .token-pills-wrap.open {
