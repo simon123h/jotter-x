@@ -6,12 +6,13 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 
 ## 2. Tech Stack & Constraints
 
-- **Backend:** Python 3.10+ using stdlib `http.server` (`ThreadingHTTPServer`) + `pyyaml` (no web framework).
-- **Frontend:** Vue 3 (Composition API) + TypeScript + Vite.
+- **Backend:** Python 3.10+ using stdlib `http.server` (`ThreadingHTTPServer`) + `pyyaml` (no web framework). Defaults to port `8080` and serves `../frontend/dist` when present.
+- **Frontend:** Vue 3 (Composition API) + TypeScript + Vite (`build.minify: false`).
   - **Runtime dependencies:** `vue`, `pinia`, `vue-router`, `lucide-vue-next`, `@vueuse/core`.
-  - **Dev dependencies:** `vite`, `@vitejs/plugin-vue`, `typescript`, `vue-tsc`, `vitest`, `@vue/test-utils`.
-- **Node.js:** Must be compatible with **Node 20** (no Node 22+-only APIs or Vite/tooling versions that drop Node 20).
+  - **Dev dependencies:** `vite` (^6.2.3), `@vitejs/plugin-vue`, `typescript`, `vue-tsc` (^3.3.13), `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`.
+- **Node.js:** Must be compatible with **Node 20** (no Node 22+-only APIs or tooling versions that drop Node 20).
 - **Storage:** Direct filesystem reads/writes to the configured vault directory. No SQLite index (`tasks.db`), no background file watchers.
+- **UI Preferences (`localStorage`):** Color theme (`my-notes-theme`), language `en`/`de` (`my-notes-lang`), per-column 1/2/3-col grid (`my-notes-col-grid:*`), sidebar project order (`my-notes-project-order`), and planning horizon (`my-notes-horizon`).
 
 ## 3. Scope
 
