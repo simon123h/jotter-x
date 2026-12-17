@@ -65,7 +65,6 @@ watch(
 
 function openProject(projectId: string) {
   showSettings.value = false;
-  store.selectProject(projectId);
   router.push({ name: "project", params: { projectId } });
 }
 
