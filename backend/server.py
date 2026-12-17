@@ -122,6 +122,19 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
     return projects
 
 
+_TASK_CACHE: dict[Path, tuple[int, dict[str, Any]]] = {}
+
+
+def read_task_cached(path: Path, project_id: str) -> dict[str, Any]:
+    mtime = path.stat().st_mtime_ns
+    cached = _TASK_CACHE.get(path)
+    if cached and cached[0] == mtime:
+        return dict(cached[1])
+    task = read_task_file(path, project_id)
+    _TASK_CACHE[path] = (mtime, task)
+    return dict(task)
+
+
 def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
     meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
     due = meta.get("due_date") or meta.get("dueDate")
@@ -237,7 +250,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             query = parse_qs(urlparse(self.path).query)
             excluded = {s.strip().lower() for s in query.get("exclude", [""])[0].split(",") if s.strip()}
             tasks = [
-                read_task_file(p, parts[2])
+                read_task_cached(p, parts[2])
                 for p in sorted(proj_dir.glob("*.md"))
                 if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES
             ]
