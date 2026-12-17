@@ -5,7 +5,7 @@
     "frontend"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=24.0.0"
   },
   "scripts": {
     "dev": "sh -c 'python3 backend/server.py & PID=$!; trap \"kill $PID 2>/dev/null || true\" EXIT INT TERM; npm --prefix frontend run dev'",

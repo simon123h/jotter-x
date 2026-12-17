@@ -19,8 +19,16 @@ export default defineConfig({
     minify: false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ["vue", "pinia", "vue-router", "@vueuse/core", "lucide-vue-next"],
+        manualChunks(id) {
+          if (
+            id.includes("node_modules/vue/") ||
+            id.includes("node_modules/pinia/") ||
+            id.includes("node_modules/vue-router/") ||
+            id.includes("node_modules/@vueuse/core/") ||
+            id.includes("node_modules/lucide-vue-next/")
+          ) {
+            return "vendor";
+          }
         },
       },
     },

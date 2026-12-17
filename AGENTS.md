@@ -16,7 +16,7 @@ Minimal, local-first Kanban web UI for managing a Markdown task vault.
 
 ## Constraints & Conventions
 
-- **Node.js 20 compatibility** is a hard requirement (`engines.node >= 20.0.0`).
+- **Node.js 24+** for frontend development/CI (`engines.node >= 24.0.0`); runtime deployment via release `.zip` requires Python 3.10+ only.
 - **Vite build:** `build.minify` is `false` for readable output.
 - **No database/index:** Reads and writes `<vault>/<project>/<task>.md` directly using atomic writes (`os.replace()`), preserving unknown frontmatter keys.
 - **Commits:** Use Conventional Commits (`feat`, `fix`, `style`, `refactor`, `test`, `docs`, `chore`, `ci`).
