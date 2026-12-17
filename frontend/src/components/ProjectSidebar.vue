@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Folder, Plus, Settings } from "lucide-vue-next";
 import { t } from "../stores/i18n";
 import type { Project } from "../stores/vault";
@@ -18,19 +18,39 @@ const emit = defineEmits<{
 }>();
 
 const draggedProjectId = ref<string | null>(null);
+const dragOverProjectId = ref<string | null>(null);
 
-function onDropProject(targetId: string) {
+const displayProjects = computed(() => {
   const fromId = draggedProjectId.value;
+  const toId = dragOverProjectId.value;
+  if (!fromId || !toId || fromId === toId) return props.projects;
+  const list = [...props.projects];
+  const fromIdx = list.findIndex((p) => p.id === fromId);
+  const toIdx = list.findIndex((p) => p.id === toId);
+  if (fromIdx === -1 || toIdx === -1) return props.projects;
+  const [moved] = list.splice(fromIdx, 1);
+  list.splice(toIdx, 0, moved);
+  return list;
+});
+
+function onDragEnter(targetId: string) {
+  if (!draggedProjectId.value || targetId === draggedProjectId.value) return;
+  dragOverProjectId.value = dragOverProjectId.value === targetId ? null : targetId;
+}
+
+function onDropProject() {
+  const fromId = draggedProjectId.value;
+  const toId = dragOverProjectId.value;
+  const ids = displayProjects.value.map((p) => p.id);
   draggedProjectId.value = null;
-  if (!fromId || fromId === targetId) return;
-  const ids = props.projects.map((p) => p.id);
-  const fromIdx = ids.indexOf(fromId);
-  if (fromIdx === -1) return;
-  ids.splice(fromIdx, 1);
-  const toIdx = ids.indexOf(targetId);
-  if (toIdx === -1) return;
-  ids.splice(toIdx, 0, fromId);
+  dragOverProjectId.value = null;
+  if (!fromId || !toId || fromId === toId) return;
   emit("reorder", ids);
+}
+
+function onDragEnd() {
+  draggedProjectId.value = null;
+  dragOverProjectId.value = null;
 }
 </script>
 
@@ -38,15 +58,19 @@ function onDropProject(targetId: string) {
   <aside class="sidebar">
     <ul class="project-list">
       <li
-        v-for="p in projects"
+        v-for="p in displayProjects"
         :key="p.id"
-        :class="{ active: p.id === activeProjectId }"
+        :class="{
+          active: p.id === activeProjectId,
+          'drag-ghost': p.id === draggedProjectId,
+        }"
         draggable="true"
         title="Double-click to rename, drag to reorder"
         @dragstart="draggedProjectId = p.id"
+        @dragenter.prevent="onDragEnter(p.id)"
         @dragover.prevent
-        @drop="onDropProject(p.id)"
-        @dragend="draggedProjectId = null"
+        @drop="onDropProject()"
+        @dragend="onDragEnd()"
         @click="emit('open', p.id)"
         @dblclick="emit('rename', p.id, p.title)"
       >
@@ -125,5 +149,12 @@ function onDropProject(targetId: string) {
 .settings-btn:hover {
   background: var(--theme-bg-card);
   color: var(--theme-text-main);
+}
+.project-list li.drag-ghost {
+  opacity: 0.4;
+}
+.project-list li.drag-over {
+  outline: 1px dashed var(--accent);
+  background: var(--bg-hover, rgba(255, 255, 255, 0.06));
 }
 </style>
