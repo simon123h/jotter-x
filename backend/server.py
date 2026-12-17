@@ -10,6 +10,7 @@ import os
 import random
 import re
 import string
+import sys
 import unicodedata
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -383,6 +384,14 @@ class VaultHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
 
+class QuietHTTPServer(ThreadingHTTPServer):
+    def handle_error(self, request: Any, client_address: Any) -> None:
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def load_dotenv(path: Path = Path(".env")) -> None:
     if not path.is_file():
         return
@@ -408,7 +417,7 @@ def main() -> None:
     VaultHandler.vault_dir = args.vault.resolve()
     VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
     VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
-    server = ThreadingHTTPServer((args.host, args.port), VaultHandler)
+    server = QuietHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
     server.serve_forever()
 
