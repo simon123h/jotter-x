@@ -151,7 +151,7 @@ const checklistStats = computed(() => {
   background: var(--theme-bg-card);
   border: 1px solid var(--theme-border);
   border-radius: 4px;
-  padding: 0.7rem 0.8rem;
+  padding: 10px 12px;
   cursor: pointer;
   transition:
     box-shadow 0.15s,
