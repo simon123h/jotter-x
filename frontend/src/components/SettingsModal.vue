@@ -46,6 +46,7 @@ const emit = defineEmits<{ (e: 'close'): void }>()
             :class="{ active: activeTheme === t.id, dark: t.dark }"
             @click="activeTheme = t.id"
           >
+            <span class="theme-dot" :style="{ background: t.color }" />
             {{ t.label }}
           </button>
         </div>
@@ -106,13 +107,23 @@ const emit = defineEmits<{ (e: 'close'): void }>()
   gap: 0.5rem;
 }
 .theme-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   padding: 0.55rem 0.5rem;
   border-radius: 8px;
-  border: 1px solid var(--border-color, #cbd5e1);
-  background: var(--bg-subtle, #f8fafc);
-  color: var(--text-primary, #0f172a);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
   font-size: 0.82rem;
   cursor: pointer;
+}
+.theme-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 .theme-btn.active {
   border-color: var(--accent, #4f46e5);

@@ -1,15 +1,15 @@
 import { ref, watch } from 'vue'
 
 export const THEMES = [
-  { id: 'nordic-light', label: 'Nordic Light', dark: false },
-  { id: 'desert-light', label: 'Desert Light', dark: false },
-  { id: 'earth-light', label: 'Earth Light', dark: false },
-  { id: 'frost', label: 'Frost', dark: true },
-  { id: 'cyberpunk', label: 'Cyberpunk', dark: true },
-  { id: 'midnight', label: 'Midnight', dark: true },
-  { id: 'forest', label: 'Forest', dark: true },
-  { id: 'sakura', label: 'Sakura', dark: true },
-  { id: 'true-black', label: 'True Black', dark: true },
+  { id: 'nordic-light', label: 'Nordic Light', dark: false, color: '#1d4ed8' },
+  { id: 'desert-light', label: 'Desert Light', dark: false, color: '#c2410c' },
+  { id: 'earth-light', label: 'Earth Light', dark: false, color: '#15803d' },
+  { id: 'frost', label: 'Frost', dark: true, color: '#38bdf8' },
+  { id: 'cyberpunk', label: 'Cyberpunk', dark: true, color: '#ec4899' },
+  { id: 'midnight', label: 'Midnight', dark: true, color: '#6366f1' },
+  { id: 'forest', label: 'Forest', dark: true, color: '#22c55e' },
+  { id: 'sakura', label: 'Sakura', dark: true, color: '#f472b6' },
+  { id: 'true-black', label: 'True Black', dark: true, color: '#e2e8f0' },
 ] as const
 
 export type ThemeId = (typeof THEMES)[number]['id']
