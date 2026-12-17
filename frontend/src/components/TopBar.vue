@@ -118,6 +118,10 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
+  min-width: 196px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .search-box {
   position: relative;
