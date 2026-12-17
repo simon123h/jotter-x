@@ -5,6 +5,13 @@ export default defineConfig({
   plugins: [vue()],
   build: {
     minify: false,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ["vue", "pinia", "vue-router", "@vueuse/core", "lucide-vue-next"],
+        },
+      },
+    },
   },
   server: {
     port: 5173,
