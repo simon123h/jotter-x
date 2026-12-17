@@ -478,7 +478,11 @@ def main() -> None:
     VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
     server = QuietHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down...")
+        server.server_close()
 
 
 if __name__ == "__main__":
