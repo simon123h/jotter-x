@@ -173,6 +173,9 @@ function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
 }
 function onColDragOver(e: DragEvent, bucket: string, isGhost?: boolean) {
   if (draggedTask.value) {
+    if (dropTargetBucket.value !== bucket) {
+      dropTargetTaskId.value = null
+    }
     dropTargetBucket.value = bucket
     return
   }
@@ -227,7 +230,7 @@ function onDrop(targetBucket: string) {
   } else if (draggedTask.value) {
     if (dropTargetTaskId.value && dropTargetTaskId.value !== draggedTask.value.id) {
       const targetTask = props.tasks.find((t) => t.id === dropTargetTaskId.value)
-      if (targetTask) {
+      if (targetTask && targetTask.status === targetBucket) {
         onDropOnCard(targetTask)
         return
       }
