@@ -41,7 +41,7 @@ jobs:
             echo "## Changes" > release_notes.md
             git log --pretty=format:"- %s (%h)" "${{ github.ref_name }}" >> release_notes.md
           fi
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: my-tasks-${{ github.ref_name }}.zip
           body_path: release_notes.md
