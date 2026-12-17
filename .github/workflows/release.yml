@@ -23,7 +23,7 @@ jobs:
           mkdir -p release/my-tasks/backend release/my-tasks/frontend
           cp backend/server.py release/my-tasks/backend/
           pip install --no-binary :all: --target release/my-tasks/backend "pyyaml>=6.0"
-          rm -rf release/my-tasks/backend/yaml/_yaml* release/my-tasks/backend/*/__pycache__
+          rm -rf release/my-tasks/backend/_yaml release/my-tasks/backend/yaml/_yaml* release/my-tasks/backend/*/__pycache__
           cp -r frontend/dist release/my-tasks/frontend/dist
           cp README.md release/my-tasks/
           (cd release && zip -r "../my-tasks-${{ github.ref_name }}.zip" my-tasks)
