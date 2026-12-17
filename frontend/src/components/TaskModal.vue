@@ -157,17 +157,19 @@ function submit() {
         </button>
       </header>
 
-      <div v-if="!task && detectedTokens.length" class="token-pills">
-        <button
-          v-for="tok in detectedTokens"
-          :key="tok"
-          type="button"
-          class="token-pill"
-          title="Keep as plain text"
-          @click="ignoreToken(tok)"
-        >
-          {{ tok }} <span aria-hidden="true">×</span>
-        </button>
+      <div class="token-pills-wrap" :class="{ open: !task && detectedTokens.length }">
+        <div class="token-pills">
+          <button
+            v-for="tok in detectedTokens"
+            :key="tok"
+            type="button"
+            class="token-pill"
+            title="Keep as plain text"
+            @click="ignoreToken(tok)"
+          >
+            {{ tok }} <span aria-hidden="true">×</span>
+          </button>
+        </div>
       </div>
 
       <label class="full">
@@ -310,11 +312,25 @@ function submit() {
   padding: 0.45rem 0.6rem;
 }
 
+.token-pills-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: -12px;
+  transition: grid-template-rows 0.18s ease, opacity 0.18s ease, margin-top 0.18s ease;
+}
+
+.token-pills-wrap.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  margin-top: -6px;
+}
+
 .token-pills {
+  overflow: hidden;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: -6px;
 }
 
 .token-pill {
