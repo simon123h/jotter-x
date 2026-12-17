@@ -1,0 +1,30 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm --prefix frontend install
+      - run: npm --prefix frontend run build
+      - name: Package release zip
+        run: |
+          mkdir -p release/my-tasks/backend release/my-tasks/frontend
+          cp backend/server.py backend/pyproject.toml release/my-tasks/backend/
+          cp -r frontend/dist release/my-tasks/frontend/dist
+          cp README.md release/my-tasks/
+          (cd release && zip -r "../my-tasks-${{ github.ref_name }}.zip" my-tasks)
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: my-tasks-${{ github.ref_name }}.zip
