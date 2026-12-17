@@ -130,6 +130,11 @@ function submit() {
         </button>
       </div>
 
+      <label class="full">
+        Tags
+        <input v-model="tagsText" type="text" placeholder="comma separated" />
+      </label>
+
       <div class="fields">
         <label>
           {{ t.bucket }}
@@ -156,11 +161,6 @@ function submit() {
           <input v-model="plannedDate" type="date" />
         </label>
       </div>
-
-      <label class="full">
-        Tags
-        <input v-model="tagsText" type="text" placeholder="comma separated" />
-      </label>
 
       <label class="full">
         {{ t.color }}
