@@ -153,9 +153,14 @@ function submit() {
         </label>
         <label>
           {{ t.planned }}
-          <input v-model="plannedDate" type="text" placeholder="YYYY-MM-DD or YYYY-Www" />
+          <input v-model="plannedDate" type="date" />
         </label>
       </div>
+
+      <label class="full">
+        Tags
+        <input v-model="tagsText" type="text" placeholder="comma separated" />
+      </label>
 
       <label class="full">
         {{ t.color }}
@@ -171,11 +176,6 @@ function submit() {
             @click="color = c.id"
           />
         </div>
-      </label>
-
-      <label class="full">
-        Tags
-        <input v-model="tagsText" type="text" placeholder="comma separated" />
       </label>
 
       <footer class="modal-footer">
