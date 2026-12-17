@@ -402,7 +402,7 @@ def main() -> None:
     parser.add_argument("--vault", type=Path, default=Path(default_vault), help="Path to the vault")
     parser.add_argument("--static", type=Path, default=default_static, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8421)
+    parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
