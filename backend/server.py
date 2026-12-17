@@ -11,6 +11,7 @@ import random
 import re
 import string
 import sys
+import threading
 import time
 import unicodedata
 from datetime import UTC, datetime
@@ -130,15 +131,18 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
 
 
 _TASK_CACHE: dict[Path, tuple[int, dict[str, Any]]] = {}
+_CACHE_LOCK = threading.Lock()
 
 
 def read_task_cached(path: Path, project_id: str) -> dict[str, Any]:
     mtime = path.stat().st_mtime_ns
-    cached = _TASK_CACHE.get(path)
+    with _CACHE_LOCK:
+        cached = _TASK_CACHE.get(path)
     if cached and cached[0] == mtime:
         return dict(cached[1])
     task = read_task_file(path, project_id)
-    _TASK_CACHE[path] = (mtime, task)
+    with _CACHE_LOCK:
+        _TASK_CACHE[path] = (mtime, task)
     return dict(task)
 
 
@@ -447,10 +451,12 @@ def load_dotenv(path: Path = Path(".env")) -> None:
         os.environ.setdefault(key.strip(), val.strip().strip('"').strip("'"))
 
 
-def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int]:
+def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
+    t0 = time.perf_counter()
     cutoff = datetime.now(UTC).timestamp() - days * 86_400 if days > 0 else None
     loaded = 0
     purged = 0
+    purge_elapsed = 0.0
     for proj_dir in vault_dir.iterdir():
         if not proj_dir.is_dir() or proj_dir.name.startswith("."):
             continue
@@ -464,14 +470,18 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int]:
             if cutoff and task["status"].lower() == "done" and task.get("updated_at"):
                 try:
                     if datetime.fromisoformat(task["updated_at"]).timestamp() < cutoff:
+                        tp0 = time.perf_counter()
                         md_file.unlink()
-                        _TASK_CACHE.pop(md_file, None)
+                        with _CACHE_LOCK:
+                            _TASK_CACHE.pop(md_file, None)
+                        purge_elapsed += time.perf_counter() - tp0
                         purged += 1
                         continue
                 except ValueError:
                     pass
             loaded += 1
-    return loaded, purged
+    load_elapsed = max(0.0, time.perf_counter() - t0 - purge_elapsed)
+    return loaded, purged, load_elapsed, purge_elapsed
 
 
 def main() -> None:
@@ -489,15 +499,19 @@ def main() -> None:
 
     VaultHandler.vault_dir = args.vault.resolve()
     VaultHandler.vault_dir.mkdir(parents=True, exist_ok=True)
-    t0 = time.perf_counter()
-    loaded, purged = purge_old_done(VaultHandler.vault_dir, args.purge_done_days)
-    elapsed = time.perf_counter() - t0
-    print(f"Loaded {loaded} tasks in {elapsed:.2f}s")
-    if purged:
-        print(f"Purged {purged} done tasks older than {args.purge_done_days} days")
     VaultHandler.static_dir = args.static.resolve() if args.static and args.static.is_dir() else None
     server = QuietHTTPServer((args.host, args.port), VaultHandler)
     print(f"Serving {VaultHandler.vault_dir} on http://{args.host}:{args.port}")
+
+    def _startup_scan() -> None:
+        loaded, purged, load_elapsed, purge_elapsed = purge_old_done(
+            VaultHandler.vault_dir, args.purge_done_days
+        )
+        print(f"Loaded {loaded} tasks in {load_elapsed:.2f}s")
+        if purged:
+            print(f"Purged {purged} done tasks older than {args.purge_done_days} days in {purge_elapsed:.2f}s")
+
+    threading.Thread(target=_startup_scan, daemon=True).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
