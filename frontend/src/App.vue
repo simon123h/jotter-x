@@ -381,6 +381,7 @@ function toggleFilter(token: string) {
         :active-project-id="store.activeProjectId"
         @open="openProject"
         @rename="(id, title) => (projectPrompt = { mode: 'rename', projectId: id, initial: title })"
+        @reorder="store.reorderProjects($event)"
         @create="projectPrompt = { mode: 'create' }"
         @open-settings="showSettings = true"
       />

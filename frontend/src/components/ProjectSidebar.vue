@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { Folder, Plus, Settings } from 'lucide-vue-next'
 import { t } from '../stores/i18n'
 import type { Project } from '../stores/vault'
@@ -12,40 +12,25 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: 'open', id: string): void
   (e: 'rename', id: string, title: string): void
+  (e: 'reorder', ids: string[]): void
   (e: 'create'): void
   (e: 'open-settings'): void
 }>()
 
 const draggedProjectId = ref<string | null>(null)
-const projectOrderVersion = ref(0)
-
-const orderedProjects = computed(() => {
-  void projectOrderVersion.value
-  const saved: string[] = JSON.parse(localStorage.getItem('my-notes-project-order') || '[]')
-  if (!saved.length) return props.projects
-  return [...props.projects].sort((a, b) => {
-    const ia = saved.indexOf(a.id)
-    const ib = saved.indexOf(b.id)
-    if (ia === -1 && ib === -1) return 0
-    if (ia === -1) return 1
-    if (ib === -1) return -1
-    return ia - ib
-  })
-})
 
 function onDropProject(targetId: string) {
   const fromId = draggedProjectId.value
   draggedProjectId.value = null
   if (!fromId || fromId === targetId) return
-  const ids = orderedProjects.value.map((p) => p.id)
+  const ids = props.projects.map((p) => p.id)
   const fromIdx = ids.indexOf(fromId)
   if (fromIdx === -1) return
   ids.splice(fromIdx, 1)
   const toIdx = ids.indexOf(targetId)
   if (toIdx === -1) return
   ids.splice(toIdx, 0, fromId)
-  localStorage.setItem('my-notes-project-order', JSON.stringify(ids))
-  projectOrderVersion.value++
+  emit('reorder', ids)
 }
 </script>
 
@@ -53,7 +38,7 @@ function onDropProject(targetId: string) {
   <aside class="sidebar">
     <ul class="project-list">
       <li
-        v-for="p in orderedProjects"
+        v-for="p in projects"
         :key="p.id"
         :class="{ active: p.id === activeProjectId }"
         draggable="true"

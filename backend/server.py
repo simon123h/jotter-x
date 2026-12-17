@@ -107,6 +107,7 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
         index_path = entry / "index.md"
         title = entry.name
         buckets = ["todo", "doing", "done"]
+        pos = 1000.0
         if index_path.is_file():
             meta, _ = parse_frontmatter(index_path.read_text(encoding="utf-8"))
             if meta.get("archived") is True:
@@ -118,7 +119,12 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
                     str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b)
                     for b in meta["buckets"]
                 ]
-        projects.append({"id": entry.name, "title": title, "buckets": buckets})
+            try:
+                pos = float(meta.get("position", 1000.0))
+            except (TypeError, ValueError):
+                pos = 1000.0
+        projects.append({"id": entry.name, "title": title, "buckets": buckets, "position": pos})
+    projects.sort(key=lambda p: (p["position"], p["title"].lower()))
     return projects
 
 
@@ -331,6 +337,8 @@ class VaultHandler(BaseHTTPRequestHandler):
                 meta, body = parse_frontmatter(index_path.read_text(encoding="utf-8"))
             if isinstance(updates.get("title"), str) and updates["title"].strip():
                 meta["title"] = updates["title"].strip()
+            if "position" in updates:
+                meta["position"] = float(updates["position"])
             if isinstance(updates.get("buckets"), list):
                 meta["buckets"] = [str(b) for b in updates["buckets"]]
             rename = updates.get("rename_bucket")

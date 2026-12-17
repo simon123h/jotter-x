@@ -27,7 +27,7 @@ def test_list_projects(tmp_path: Path) -> None:
     (proj / "index.md").write_text("---\ntitle: Work\nbuckets: [todo, done]\n---\n", encoding="utf-8")
 
     projects = list_projects(tmp_path)
-    assert projects == [{"id": "work", "title": "Work", "buckets": ["todo", "done"]}]
+    assert projects == [{"id": "work", "title": "Work", "buckets": ["todo", "done"], "position": 1000.0}]
 
 
 def _req(url: str, method: str = "GET", payload: dict | None = None) -> tuple[int, dict | list | None]:

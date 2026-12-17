@@ -5,6 +5,7 @@ export interface Project {
   id: string
   title: string
   buckets: string[]
+  position?: number
 }
 
 export interface Task {
@@ -123,6 +124,20 @@ export const useVaultStore = defineStore('vault', () => {
     })
   }
 
+  async function reorderProjects(orderedIds: string[]) {
+    const map = new Map(projects.value.map((p) => [p.id, p]))
+    projects.value = orderedIds.map((id) => map.get(id)).filter((p): p is Project => !!p)
+    await Promise.all(
+      orderedIds.map((id, idx) =>
+        fetch(`/api/projects/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ position: (idx + 1) * 1000 }),
+        }),
+      ),
+    )
+  }
+
   async function reorderBuckets(projectId: string, buckets: string[]) {
     const proj = projects.value.find((p) => p.id === projectId)
     if (proj) proj.buckets = buckets
@@ -179,6 +194,7 @@ export const useVaultStore = defineStore('vault', () => {
     loadProjects,
     createProject,
     renameProject,
+    reorderProjects,
     reorderBuckets,
     addBucket,
     renameBucket,
