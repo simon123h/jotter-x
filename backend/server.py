@@ -436,13 +436,13 @@ def main() -> None:
     load_dotenv()
     default_vault = os.environ.get("VAULT_PATH") or os.environ.get("JOTTER_VAULT") or "./vault"
     default_static = Path(__file__).resolve().parent.parent / "frontend" / "dist"
-    default_purge = int(os.environ.get("PURGE_DONE_DAYS") or 0)
+    default_purge = int(os.environ.get("PURGE_DONE_DAYS") or 90)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, default=Path(default_vault), help="Path to the vault")
     parser.add_argument("--static", type=Path, default=default_static, help="Optional static dist directory")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8080)
-    parser.add_argument("--purge-done-days", type=int, default=default_purge, help="Purge done tasks older than N days on startup (0 = off)")
+    parser.add_argument("--purge-done-days", type=int, default=default_purge, help="Purge done tasks older than N days on startup (default: 90, 0 = off)")
     args = parser.parse_args()
 
     VaultHandler.vault_dir = args.vault.resolve()
