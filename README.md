@@ -1,18 +1,40 @@
 # my-tasks
 
-A minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
+A minimal, local-first Kanban web UI for managing a Markdown task vault.
 
-## Overview
+## Features
 
-- **Backend:** Lightweight Python HTTP API that reads and writes `<vault>/<project>/<task>.md` files directly (no database or background sync).
-- **Frontend:** Vue 3 + Vite + TypeScript single-page app.
-- **Format:** Compatible with Jotter Vault Format v1 (preserves unknown frontmatter keys).
+- **Kanban board:** Flat-lane columns with 1/2/3-column card grids, drag-and-drop reordering (tasks, columns, projects) with ghost previews, and hidden `done` / `archive` toggles.
+- **Task editor:** Markdown notes, `Ctrl+Space` checklist toggle, `Add checklist item` input, `Ctrl+Enter` save, colors, priorities, due/planned dates, and tags.
+- **Keyboard-driven:** `↑`/`↓`/`←`/`→` navigation, `Space` multi-select + marquee selection, bulk action bar (`m`, `⇧P`, `p`, `c`, `t`, `⇧V`, `⇧A`), and `?` shortcut cheatsheet.
+- **Filtering:** Instant search by text, `#tag`, `!priority` / `!p0`–`!p4` / `!important`, `recent:<N>d`, `review:<N>d`, `plan:<N>d`, `due:<N>d`, plus quick-filter pills.
+- **Themes & i18n:** 9 color themes and English / German UI (`localStorage`).
 
-## Requirements
+## Quick Start (Release Zip)
 
-- Python 3.10+
-- Node.js 20+
+Download `my-tasks-vX.Y.Z.zip` from GitHub Releases (includes pre-built `frontend/dist/` and vendored pure-Python `pyyaml`—no `npm` or `pip` required):
+
+```bash
+unzip my-tasks-vX.Y.Z.zip
+cd my-tasks
+python3 backend/server.py --vault /path/to/your/vault
+```
+
+Open `http://127.0.0.1:8421` in your browser.
+
+## Run from Source
+
+Requires Python 3.10+ (with `pyyaml`) and Node.js 20+:
+
+```bash
+npm install
+npm run dev     # starts backend (:8421) + Vite dev server (:5173)
+npm run build   # builds frontend/dist/
+npm run serve   # serves backend + frontend/dist/ on :8421
+```
 
 ## Documentation
 
 - [Application Specification](docs/specs/spec.md)
+- [Architecture (arc42)](docs/architecture.md)
+- [ADRs](docs/adr/0001-minimal-stack.md)
