@@ -1,9 +1,13 @@
+import json
 import sys
+import threading
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from server import list_projects, parse_frontmatter, slugify
+from server import VaultHandler, list_projects, parse_frontmatter, slugify
 
 
 def test_parse_frontmatter_and_slugify() -> None:
@@ -24,3 +28,47 @@ def test_list_projects(tmp_path: Path) -> None:
 
     projects = list_projects(tmp_path)
     assert projects == [{"id": "work", "title": "Work", "buckets": ["todo", "done"]}]
+
+
+def _req(url: str, method: str = "GET", payload: dict | None = None) -> tuple[int, dict | list | None]:
+    data = json.dumps(payload).encode("utf-8") if payload is not None else None
+    headers = {"Content-Type": "application/json"} if data is not None else {}
+    req = Request(url, data=data, headers=headers, method=method)
+    with urlopen(req) as resp:
+        raw = resp.read()
+        return resp.status, json.loads(raw) if raw else None
+
+
+def test_http_crud_exclude_and_cross_project_move(tmp_path: Path) -> None:
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p1" / "index.md").write_text("---\ntitle: P1\nbuckets: [todo, doing, done]\n---\n")
+    (tmp_path / "p2").mkdir()
+    (tmp_path / "p2" / "index.md").write_text("---\ntitle: P2\nbuckets: [inbox, done]\n---\n")
+
+    VaultHandler.vault_dir = tmp_path
+    VaultHandler.static_dir = None
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), VaultHandler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        status, created = _req(f"{base}/api/projects/p1/tasks", "POST", {"title": "My Task", "status": "doing"})
+        assert status == 201 and isinstance(created, dict)
+        tid = created["id"]
+
+        _req(f"{base}/api/projects/p1/tasks", "POST", {"title": "Done Task", "status": "done"})
+        _, filtered = _req(f"{base}/api/projects/p1/tasks?exclude=done")
+        assert isinstance(filtered, list) and len(filtered) == 1
+
+        status, moved = _req(f"{base}/api/projects/p1/tasks/{tid}", "PATCH", {"project_id": "p2"})
+        assert status == 200 and isinstance(moved, dict)
+        assert moved["project_id"] == "p2" and moved["status"] == "inbox"
+        assert (tmp_path / "p2" / f"{tid}.md").is_file()
+        assert not (tmp_path / "p1" / f"{tid}.md").exists()
+
+        status, body = _req(f"{base}/api/projects/p2/tasks/{tid}", "DELETE")
+        assert status == 204 and body is None
+    finally:
+        srv.shutdown()
+        srv.server_close()
