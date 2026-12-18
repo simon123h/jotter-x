@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Archive, CalendarClock, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from "lucide-vue-next";
+import { AlarmClock, Archive, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from "lucide-vue-next";
 import { t } from "../stores/i18n";
 import type { Task } from "../stores/vault";
 
@@ -35,7 +35,7 @@ const emit = defineEmits<{
       <Flag :size="14" /> {{ t.priority }} <kbd>p</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set due date (d)" @click="emit('open-due')">
-      <CalendarClock :size="14" /> {{ t.due }} <kbd>d</kbd>
+      <AlarmClock :size="14" /> {{ t.due }} <kbd>d</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set planned date (s)" @click="emit('open-plan')">
       <CalendarDays :size="14" /> {{ t.plan }} <kbd>s</kbd>

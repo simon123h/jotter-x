@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { Calendar, Check, CheckSquare, ExternalLink, Flag } from "lucide-vue-next";
+import { AlarmClock, CalendarDays, Check, CheckSquare, ExternalLink, Flag } from "lucide-vue-next";
 import type { Task } from "../stores/vault";
 
 const props = defineProps<{
@@ -47,6 +47,28 @@ const dueStatus = computed(() => {
   if (props.task.due_date === today) return "today";
   return null;
 });
+
+function formatTaskDate(dateStr: string): string {
+  const [yStr, mStr, dStr] = dateStr.split("-");
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const day = Number(dStr);
+  if (!year || !month || !day) return dateStr;
+
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(year, month - 1, day);
+  const diffDays = Math.round((target.getTime() - today.getTime()) / 86_400_000);
+
+  if (diffDays === 0) return "today";
+  if (diffDays === -1) return "yesterday";
+  if (diffDays < 0 && diffDays >= -9) return `${Math.abs(diffDays)}d ago`;
+  if (diffDays < -9) return `${Math.ceil(Math.abs(diffDays) / 7)}w ago`;
+  if (diffDays >= 1 && diffDays <= 9) return `in ${diffDays}d`;
+  if (diffDays > 9 && diffDays <= 28) return `in ${Math.ceil(diffDays / 7)}w`;
+  if (diffDays > 28 && diffDays <= 365) return `${day}.${month}.`;
+  return `${day}.${month}.${year}`;
+}
 
 const topLevelChecklist = computed(() =>
   props.task.body
@@ -123,7 +145,7 @@ const checklistStats = computed(() => {
       </label>
     </div>
 
-    <div v-if="task.priority !== 'none' || task.due_date || checklistStats || firstLink || task.tags.length" class="card-meta">
+    <div v-if="task.priority !== 'none' || task.due_date || task.planned_date || checklistStats || firstLink || task.tags.length" class="card-meta">
       <span
         v-if="task.priority !== 'none'"
         class="priority-flag"
@@ -133,7 +155,12 @@ const checklistStats = computed(() => {
       >
         <Flag :size="13" />
       </span>
-      <span v-if="task.due_date" class="meta-pill" :class="dueStatus"> <Calendar :size="12" /> {{ task.due_date }} </span>
+      <span v-if="task.due_date" class="meta-pill due-pill" :class="dueStatus" :title="`Due date: ${task.due_date}`">
+        <AlarmClock :size="12" /> {{ formatTaskDate(task.due_date) }}
+      </span>
+      <span v-if="task.planned_date" class="meta-pill" :title="`Planned date: ${task.planned_date}`">
+        <CalendarDays :size="12" /> {{ formatTaskDate(task.planned_date) }}
+      </span>
       <span v-if="checklistStats" class="meta-pill"> <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }} </span>
       <a v-if="firstLink" :href="firstLink.url" target="_blank" rel="noopener" class="meta-pill link-pill" @click.stop>
         <ExternalLink :size="11" /> {{ firstLink.host }}
@@ -323,13 +350,17 @@ const checklistStats = computed(() => {
   padding: 0.1rem 0.4rem;
   border-radius: 4px;
 }
+.meta-pill.due-pill {
+  background: #fef3c7;
+  color: #b45309;
+}
 .meta-pill.overdue {
   background: #fee2e2;
   color: #b91c1c;
 }
 .meta-pill.today {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #ffedd5;
+  color: #c2410c;
 }
 .link-pill {
   color: var(--theme-accent, #2563eb);
