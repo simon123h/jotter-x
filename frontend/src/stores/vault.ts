@@ -28,6 +28,7 @@ export interface Task {
 export const useVaultStore = defineStore("vault", () => {
   const projects = ref<Project[]>([]);
   const tasks = ref<Task[]>([]);
+  const allTasks = ref<Task[]>([]);
   const activeProjectId = ref<string | null>(null);
   const showDone = ref(false);
   const showArchive = ref(false);
@@ -86,7 +87,11 @@ export const useVaultStore = defineStore("vault", () => {
     if (!showArchive.value) excluded.push("archive");
     const qs = excluded.length ? `?exclude=${excluded.join(",")}` : "";
     try {
-      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`);
+      const url =
+        projectId === "__all__"
+          ? `/api/tasks${qs}`
+          : `/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`;
+      const res = await fetch(url);
       if (!res.ok) return;
       const data: Task[] = await res.json();
       // Drop responses superseded by a newer load.
@@ -218,7 +223,14 @@ export const useVaultStore = defineStore("vault", () => {
     tasks.value = tasks.value.filter((t) => t.id !== taskId);
   }
 
+  async function loadAllTasks() {
+    const res = await fetch("/api/tasks");
+    if (res.ok) allTasks.value = await res.json();
+  }
+
   return {
+    allTasks,
+    loadAllTasks,
     projects,
     tasks,
     activeProjectId,

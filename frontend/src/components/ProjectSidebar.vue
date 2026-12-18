@@ -58,6 +58,13 @@ function onDragEnd() {
   <aside class="sidebar">
     <ul class="project-list">
       <li
+        :class="{ active: activeProjectId === '__all__' }"
+        @click="emit('open', '__all__')"
+      >
+        <Folder :size="15" />
+        <span>All projects</span>
+      </li>
+      <li
         v-for="p in displayProjects"
         :key="p.id"
         :class="{
