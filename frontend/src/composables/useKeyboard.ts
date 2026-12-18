@@ -145,9 +145,9 @@ export function useKeyboard(opts: UseKeyboardOptions) {
     else if (e.key === "s") opts.onOpenBulkDate("plan");
     else if (e.key === "A") opts.onBulkUpdate({ status: "archive" });
     else if (e.key === "0") opts.onBulkUpdate({ priority: "none" });
-    else if (e.key === "1") opts.onBulkUpdate({ priority: "low" });
-    else if (e.key === "2") opts.onBulkUpdate({ priority: "medium" });
-    else if (e.key === "3") opts.onBulkUpdate({ priority: "high" });
-    else if (e.key === "4") opts.onBulkUpdate({ priority: "urgent" });
+    else if (e.key === "1") opts.onBulkUpdate({ priority: "urgent" });
+    else if (e.key === "2") opts.onBulkUpdate({ priority: "high" });
+    else if (e.key === "3") opts.onBulkUpdate({ priority: "medium" });
+    else if (e.key === "4") opts.onBulkUpdate({ priority: "low" });
   });
 }

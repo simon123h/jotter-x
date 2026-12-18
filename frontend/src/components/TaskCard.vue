@@ -153,7 +153,7 @@ const checklistStats = computed(() => {
         :title="`Priority: ${task.priority} (click to filter)`"
         @click.stop="emit('filter', `!${task.priority}`)"
       >
-        <Flag :size="13" />
+        <Flag :size="13" :fill="task.priority === 'high' || task.priority === 'urgent' ? 'currentColor' : 'none'" />
       </span>
       <span v-if="task.due_date" class="meta-pill due-pill" :class="dueStatus" :title="`Due date: ${task.due_date}`">
         <AlarmClock :size="12" /> {{ formatTaskDate(task.due_date) }}

@@ -4,7 +4,7 @@ import { X } from "lucide-vue-next";
 
 const props = defineProps<{
   title: string;
-  items: Array<{ id: string; label: string }>;
+  items: Array<{ id: string; label: string; shortcut?: string }>;
 }>();
 
 const emit = defineEmits<{
@@ -17,11 +17,15 @@ function pick(id: string) {
   emit("close");
 }
 
-onKeyStroke(["1", "2", "3", "4", "5", "6", "7", "8", "9"], (e) => {
-  const idx = Number(e.key) - 1;
-  if (props.items[idx]) {
+function getShortcut(item: { shortcut?: string }, idx: number): string | undefined {
+  return item.shortcut ?? (idx < 9 ? String(idx + 1) : undefined);
+}
+
+onKeyStroke(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"], (e) => {
+  const match = props.items.find((item, idx) => getShortcut(item, idx) === e.key);
+  if (match) {
     e.preventDefault();
-    pick(props.items[idx].id);
+    pick(match.id);
   }
 });
 
@@ -43,7 +47,7 @@ onKeyStroke("Escape", (e) => {
       <div class="pick-list">
         <button v-for="(item, idx) in items" :key="item.id" type="button" class="pick-item" @click="pick(item.id)">
           <span class="label">{{ item.label }}</span>
-          <kbd v-if="idx < 9">{{ idx + 1 }}</kbd>
+          <kbd v-if="getShortcut(item, idx)">{{ getShortcut(item, idx) }}</kbd>
         </button>
       </div>
     </div>

@@ -354,11 +354,11 @@ defineExpose({ toggleFilter });
         : bulkPickMode === 'project'
           ? store.projects.filter((x) => x.id !== project.id).map((p) => ({ id: p.id, label: p.title }))
           : [
-              { id: 'none', label: 'None' },
-              { id: 'low', label: 'Low' },
-              { id: 'medium', label: 'Medium' },
-              { id: 'high', label: 'High' },
               { id: 'urgent', label: 'Urgent' },
+              { id: 'high', label: 'High' },
+              { id: 'medium', label: 'Medium' },
+              { id: 'low', label: 'Low' },
+              { id: 'none', label: 'None', shortcut: '0' },
             ]
     "
     @close="bulkPickMode = null"
