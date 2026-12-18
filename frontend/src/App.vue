@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import BoardView from "./components/BoardView.vue";
+import ViewRenderer from "./components/ViewRenderer.vue";
+import { BUILT_IN_VIEWS } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
@@ -19,6 +21,12 @@ const showShortcuts = ref(false);
 const sidebarOpen = ref(true);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
+const activeViewId = ref("kanban");
+const activeView = computed(() => BUILT_IN_VIEWS.find((v) => v.id === activeViewId.value) ?? BUILT_IN_VIEWS[0]);
+
+function selectView(id: string) {
+  activeViewId.value = id;
+}
 const projectPrompt = ref<{
   mode: "create" | "rename";
   projectId?: string;
@@ -104,7 +112,25 @@ async function handleProjectPrompt(value: string) {
       />
 
       <main class="board-area">
+        <div v-if="!showSettings" class="view-switcher">
+          <button
+            v-for="v in BUILT_IN_VIEWS"
+            :key="v.id"
+            class="view-tab"
+            :class="{ active: activeViewId === v.id }"
+            @click="selectView(v.id)"
+          >
+            {{ v.name }}
+          </button>
+        </div>
         <SettingsView v-if="showSettings" @close="showSettings = false" />
+        <ViewRenderer
+          v-else-if="activeViewId !== 'kanban'"
+          :view="activeView"
+          :tasks="store.tasks"
+          :project-buckets="activeProject?.buckets ?? ['todo', 'doing', 'done']"
+          @drop-task="(t, patch) => store.updateTask(t.project_id, t.id, patch)"
+        />
         <BoardView
           v-else-if="activeProject"
           ref="boardViewRef"
@@ -159,6 +185,27 @@ async function handleProjectPrompt(value: string) {
   padding: 0;
   overflow: hidden;
 }
+.view-switcher {
+  display: flex;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.view-tab {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.view-tab.active {
+  background: var(--bg-active);
+  color: var(--text);
+  border-color: var(--border);
+}
 </style>
 
 <style>
@@ -166,5 +213,26 @@ html,
 body {
   margin: 0;
   padding: 0;
+}
+.view-switcher {
+  display: flex;
+  gap: 4px;
+  padding: 6px 16px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.view-tab {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.view-tab.active {
+  background: var(--bg-active);
+  color: var(--text);
+  border-color: var(--border);
 }
 </style>

@@ -273,6 +273,21 @@ class VaultHandler(BaseHTTPRequestHandler):
         if parts == ["api", "projects"]:
             self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
             return
+        if parts == ["api", "tasks"]:
+            query = parse_qs(urlparse(self.path).query)
+            excluded = {s.strip().lower() for s in query.get("exclude", [""])[0].split(",") if s.strip()}
+            tasks: list[dict[str, Any]] = []
+            for proj_dir in sorted(self.vault_dir.iterdir()):
+                if not proj_dir.is_dir() or proj_dir.name.startswith("."):
+                    continue
+                for p in sorted(proj_dir.glob("*.md")):
+                    if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES:
+                        tasks.append(read_task_cached(p, proj_dir.name))
+            if excluded:
+                tasks = [t for t in tasks if t["status"].lower() not in excluded]
+            tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
+            self._send_json(HTTPStatus.OK, tasks)
+            return
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
             proj_dir = self.vault_dir / parts[2]
             if not proj_dir.is_dir():
