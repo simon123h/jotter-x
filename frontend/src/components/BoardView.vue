@@ -178,6 +178,16 @@ async function handleMoveTask(task: Task, targetBucket: string, position?: numbe
   await store.updateTask(props.project.id, task.id, updates);
 }
 
+async function handleMoveTasks(moves: Array<{ task: Task; position?: number }>, targetBucket: string) {
+  await Promise.all(
+    moves.map(({ task, position }) => {
+      const updates: Partial<Task> = { status: targetBucket };
+      if (position !== undefined) updates.position = position;
+      return store.updateTask(props.project.id, task.id, updates);
+    }),
+  );
+}
+
 async function handleToggleDone(task: Task) {
   const target = task.status === "done" ? (props.project.buckets[0] ?? "todo") : "done";
   await store.updateTask(props.project.id, task.id, { status: target });
@@ -291,6 +301,7 @@ defineExpose({ toggleFilter });
     :focused-task-id="focusedTaskId"
     :selected-ids="selectedIds"
     @move="handleMoveTask"
+    @move-many="handleMoveTasks"
     @reorder-buckets="store.reorderBuckets(project.id, $event)"
     @add-bucket="store.addBucket(project.id, $event)"
     @rename-bucket="(from, to) => store.renameBucket(project.id, from, to)"

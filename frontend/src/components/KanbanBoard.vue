@@ -17,6 +17,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "move", task: Task, targetBucket: string, position?: number): void;
+  (e: "move-many", moves: Array<{ task: Task; position?: number }>, targetBucket: string): void;
   (e: "reorder-buckets", buckets: string[]): void;
   (e: "add-bucket", name: string): void;
   (e: "rename-bucket", from: string, to: string): void;
@@ -204,6 +205,15 @@ function clearDrag() {
   dropColAfter.value = false;
 }
 
+function getMovingTasks(dragged: Task): Task[] {
+  if (props.selectedIds?.has(dragged.id) && props.selectedIds.size > 1) {
+    return props.tasks
+      .filter((t) => props.selectedIds!.has(t.id))
+      .sort((a, b) => a.position - b.position);
+  }
+  return [dragged];
+}
+
 function onDropOnCard(targetTask: Task) {
   const dragged = draggedTask.value;
   const after = dropTaskAfter.value;
@@ -211,17 +221,43 @@ function onDropOnCard(targetTask: Task) {
     clearDrag();
     return;
   }
-  const colTasks = props.tasks.filter((t) => t.status === targetTask.status && t.id !== dragged.id);
-  const idx = colTasks.findIndex((t) => t.id === targetTask.id);
-  let newPos: number;
-  if (after) {
-    const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null;
-    newPos = next ? (targetTask.position + next.position) / 2 : targetTask.position + 1000;
-  } else {
-    const prev = idx > 0 ? colTasks[idx - 1] : null;
-    newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500;
+  const movingTasks = getMovingTasks(dragged);
+  if (movingTasks.length > 1 && dragged.status === targetTask.status) {
+    clearDrag();
+    return;
   }
-  emit("move", dragged, targetTask.status, newPos);
+  const movingIds = new Set(movingTasks.map((t) => t.id));
+  const colTasks = props.tasks.filter((t) => t.status === targetTask.status && !movingIds.has(t.id));
+  const idx = colTasks.findIndex((t) => t.id === targetTask.id);
+  if (movingTasks.length === 1) {
+    let newPos: number;
+    if (after) {
+      const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null;
+      newPos = next ? (targetTask.position + next.position) / 2 : targetTask.position + 1000;
+    } else {
+      const prev = idx > 0 ? colTasks[idx - 1] : null;
+      newPos = prev ? (prev.position + targetTask.position) / 2 : targetTask.position - 500;
+    }
+    emit("move", dragged, targetTask.status, newPos);
+  } else {
+    const k = movingTasks.length;
+    const moves = movingTasks.map((task, i) => {
+      let position: number;
+      if (after) {
+        const next = idx < colTasks.length - 1 ? colTasks[idx + 1] : null;
+        position = next
+          ? targetTask.position + ((next.position - targetTask.position) / (k + 1)) * (i + 1)
+          : targetTask.position + 1000 * (i + 1);
+      } else {
+        const prev = idx > 0 ? colTasks[idx - 1] : null;
+        position = prev
+          ? prev.position + ((targetTask.position - prev.position) / (k + 1)) * (i + 1)
+          : targetTask.position - 1000 * (k - i);
+      }
+      return { task, position };
+    });
+    emit("move-many", moves, targetTask.status);
+  }
   clearDrag();
 }
 
@@ -246,7 +282,19 @@ function onDrop(targetBucket: string) {
       }
     }
     if (draggedTask.value.status !== targetBucket) {
-      emit("move", draggedTask.value, targetBucket);
+      const movingTasks = getMovingTasks(draggedTask.value);
+      if (movingTasks.length === 1) {
+        emit("move", draggedTask.value, targetBucket);
+      } else {
+        const movingIds = new Set(movingTasks.map((t) => t.id));
+        const colTasks = props.tasks.filter((t) => t.status === targetBucket && !movingIds.has(t.id));
+        const lastPos = colTasks.length > 0 ? Math.max(...colTasks.map((t) => t.position)) : 0;
+        const moves = movingTasks.map((task, i) => ({
+          task,
+          position: lastPos + 1000 * (i + 1),
+        }));
+        emit("move-many", moves, targetBucket);
+      }
     }
   }
   clearDrag();
