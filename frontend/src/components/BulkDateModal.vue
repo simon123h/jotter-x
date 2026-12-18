@@ -24,6 +24,15 @@ onKeyStroke("Escape", (e) => {
   emit("close");
 });
 
+onKeyStroke(["t", "m", "w", "c"], (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  e.preventDefault();
+  if (e.key === "t") pick(addDays(0));
+  else if (e.key === "m") pick(addDays(1));
+  else if (e.key === "w") pick(addDays(7));
+  else if (e.key === "c") pick(null);
+});
+
 function addDays(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -47,10 +56,10 @@ function pick(date: string | null) {
       </header>
 
       <div class="presets">
-        <button type="button" class="preset-btn" @click="pick(addDays(0))">Today</button>
-        <button type="button" class="preset-btn" @click="pick(addDays(1))">Tomorrow</button>
-        <button type="button" class="preset-btn" @click="pick(addDays(7))">+7 days</button>
-        <button type="button" class="preset-btn clear" @click="pick(null)">Clear</button>
+        <button type="button" class="preset-btn" title="Today (t)" @click="pick(addDays(0))">Today <kbd>t</kbd></button>
+        <button type="button" class="preset-btn" title="Tomorrow (m)" @click="pick(addDays(1))">Tomorrow <kbd>m</kbd></button>
+        <button type="button" class="preset-btn" title="+7 days (w)" @click="pick(addDays(7))">+7 days <kbd>w</kbd></button>
+        <button type="button" class="preset-btn clear" title="Clear (c)" @click="pick(null)">Clear <kbd>c</kbd></button>
       </div>
 
       <form class="date-row" @submit.prevent="customDate && pick(customDate)">
@@ -103,6 +112,10 @@ function pick(date: string | null) {
   gap: 0.4rem;
 }
 .preset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   padding: 0.4rem 0.6rem;
   border-radius: 6px;
   border: 1px solid var(--theme-border);
@@ -110,6 +123,14 @@ function pick(date: string | null) {
   color: var(--theme-text-main);
   font-size: 0.85rem;
   cursor: pointer;
+}
+.preset-btn kbd {
+  font-size: 0.7rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  border: 1px solid var(--theme-border);
+  color: var(--theme-text-muted);
+  font-family: inherit;
 }
 .preset-btn.clear {
   color: #dc2626;

@@ -34,9 +34,11 @@ const emit = defineEmits<{
     <button type="button" class="bulk-btn" title="Set priority (p)" @click="emit('open-priority')">
       <Flag :size="14" /> {{ t.priority }} <kbd>p</kbd>
     </button>
-    <button type="button" class="bulk-btn" title="Set due date" @click="emit('open-due')"><CalendarClock :size="14" /> {{ t.due }}</button>
-    <button type="button" class="bulk-btn" title="Set planned date" @click="emit('open-plan')">
-      <CalendarDays :size="14" /> {{ t.plan }}
+    <button type="button" class="bulk-btn" title="Set due date (d)" @click="emit('open-due')">
+      <CalendarClock :size="14" /> {{ t.due }} <kbd>d</kbd>
+    </button>
+    <button type="button" class="bulk-btn" title="Set planned date (s)" @click="emit('open-plan')">
+      <CalendarDays :size="14" /> {{ t.plan }} <kbd>s</kbd>
     </button>
     <button type="button" class="bulk-btn" title="Set color (c)" @click="emit('open-color')">
       <Palette :size="14" /> {{ t.color }} <kbd>c</kbd>
@@ -81,6 +83,8 @@ const emit = defineEmits<{
 .bulk-count {
   font-weight: 600;
   color: var(--theme-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .bulk-divider {
   width: 1px;

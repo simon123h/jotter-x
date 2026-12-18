@@ -21,6 +21,7 @@ interface UseKeyboardOptions {
   onOpenBulkTags: () => void;
   onOpenBulkColor: () => void;
   onOpenBulkPick: (mode: "column" | "project" | "priority") => void;
+  onOpenBulkDate: (mode: "due" | "plan") => void;
 }
 
 function isTypingInInput(e: KeyboardEvent) {
@@ -130,7 +131,7 @@ export function useKeyboard(opts: UseKeyboardOptions) {
     }
   });
 
-  onKeyStroke(["t", "c", "m", "p", "P", "A", "0", "1", "2", "3", "4"], (e) => {
+  onKeyStroke(["t", "c", "m", "p", "P", "d", "s", "A", "0", "1", "2", "3", "4"], (e) => {
     if (isTypingInInput(e) || opts.isModalOpen() || opts.isBulkModalOpen() || opts.targetIds.value.length === 0) {
       return;
     }
@@ -140,6 +141,8 @@ export function useKeyboard(opts: UseKeyboardOptions) {
     else if (e.key === "m") opts.onOpenBulkPick("column");
     else if (e.key === "p") opts.onOpenBulkPick("priority");
     else if (e.key === "P") opts.onOpenBulkPick("project");
+    else if (e.key === "d") opts.onOpenBulkDate("due");
+    else if (e.key === "s") opts.onOpenBulkDate("plan");
     else if (e.key === "A") opts.onBulkUpdate({ status: "archive" });
     else if (e.key === "0") opts.onBulkUpdate({ priority: "none" });
     else if (e.key === "1") opts.onBulkUpdate({ priority: "low" });

@@ -289,6 +289,9 @@ useKeyboard({
   onOpenBulkPick: (mode) => {
     bulkPickMode.value = mode;
   },
+  onOpenBulkDate: (mode) => {
+    bulkDateMode.value = mode;
+  },
 });
 
 defineExpose({ toggleFilter });
