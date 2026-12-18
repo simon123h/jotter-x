@@ -161,6 +161,7 @@ def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
 
     created = meta.get("created_at") or meta.get("createdAt")
     updated = meta.get("updated_at") or meta.get("updatedAt")
+    rec = meta.get("repeat") or meta.get("recurrence") or meta.get("rrule")
     return {
         "id": path.stem,
         "project_id": project_id,
@@ -174,6 +175,7 @@ def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
         "color": str(meta["color"]) if meta.get("color") else None,
         "created_at": str(created) if created else None,
         "updated_at": str(updated) if updated else None,
+        "recurrence": str(rec) if rec else None,
         "body": body,
     }
 

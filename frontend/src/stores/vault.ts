@@ -17,6 +17,7 @@ export interface Task {
   tags: string[];
   due_date: string | null;
   planned_date: string | null;
+  recurrence?: string | null;
   priority: string;
   color: string | null;
   created_at?: string | null;

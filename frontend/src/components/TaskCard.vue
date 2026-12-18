@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { AlarmClock, CalendarDays, Check, CheckSquare, ExternalLink, Flag } from "lucide-vue-next";
+import { AlarmClock, CalendarDays, Check, CheckSquare, ExternalLink, Flag, Repeat } from "lucide-vue-next";
 import type { Task } from "../stores/vault";
 
 const props = defineProps<{
@@ -145,7 +145,10 @@ const checklistStats = computed(() => {
       </label>
     </div>
 
-    <div v-if="task.priority !== 'none' || task.due_date || task.planned_date || checklistStats || firstLink || task.tags.length" class="card-meta">
+    <div
+      v-if="task.priority !== 'none' || task.due_date || task.planned_date || task.recurrence || checklistStats || firstLink || task.tags.length"
+      class="card-meta"
+    >
       <span
         v-if="task.priority !== 'none'"
         class="priority-flag"
@@ -160,6 +163,9 @@ const checklistStats = computed(() => {
       </span>
       <span v-if="task.planned_date" class="meta-pill" :title="`Planned date: ${task.planned_date}`">
         <CalendarDays :size="12" /> {{ formatTaskDate(task.planned_date) }}
+      </span>
+      <span v-if="task.recurrence" class="meta-pill" :title="`Recurring: ${task.recurrence}`">
+        <Repeat :size="12" />
       </span>
       <span v-if="checklistStats" class="meta-pill"> <CheckSquare :size="12" /> {{ checklistStats.done }}/{{ checklistStats.total }} </span>
       <a v-if="firstLink" :href="firstLink.url" target="_blank" rel="noopener" class="meta-pill link-pill" @click.stop>
