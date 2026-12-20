@@ -53,11 +53,11 @@ Determines how tasks are bucketed into sections/columns:
 | --- | --- | --- | --- | --- | --- | --- |
 | **Kanban** | `columns` | — | `project == $active and status != archive` | `status` | `position asc` | — |
 | **List** | `list` | — | `project == $active and status != archive` | `status` | `position asc` | — |
-| **Tags** | `columns` | — | `status != archive` | `tags` | `position asc` | — |
-| **Upcoming** | `list` | — | `due != null or planned != null` | `dateBucket` | `due asc` | — |
-| **Recents** | `list` | — | `created_at >= -7d` | `none` | `created_at desc` | `50` |
-| **Review** | `list` | — | `status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
-| **Eisenhower** | `columns` | `2` | `status != done and status != archive` | `eisenhower` | `priority desc` | — |
+| **Tags** | `columns` | — | `project == $active and status != archive` | `tags` | `position asc` | — |
+| **Upcoming** | `list` | — | `project == $active and due != null or project == $active and planned != null` | `dateBucket` | `due asc` | — |
+| **Recents** | `list` | — | `project == $active and created_at >= -7d` | `none` | `created_at desc` | `50` |
+| **Review** | `list` | — | `project == $active and status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
+| **Eisenhower** | `columns` | `2` | `project == $active and status != done and status != archive` | `eisenhower` | `priority desc` | — |
 
 ## 4. Drag-and-Drop (`onDrop`)
 
