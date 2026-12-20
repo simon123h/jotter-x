@@ -6,7 +6,7 @@ Minimal, local-first Kanban web UI for managing a Markdown task vault.
 
 - `backend/server.py`: Python 3.10+ stdlib `ThreadingHTTPServer` + `pyyaml` API and static file server (defaults `--static` to `../frontend/dist`, `--port` to `8080`, `--vault` from `.env` `VAULT_PATH` or `./vault`).
 - `backend/tests/`: `pytest` unit tests and golden vault-format fixture tests (`tests/fixtures/`).
-- `frontend/src/`: Vue 3 (Composition API) + TypeScript + Pinia + Vue Router + `lucide-vue-next` + `@vueuse/core`.
+- `frontend/src/`: Vue 3 (Composition API) + TypeScript + Pinia + Vue Router + `@lucide/vue` + `@vueuse/core`.
   - `components/`: `TopBar.vue`, `ProjectSidebar.vue`, `KanbanBoard.vue`, `TaskCard.vue`, `TaskModal.vue`, `ColumnModal.vue`, `PromptModal.vue`, `SettingsModal.vue`, `ShortcutsModal.vue`, `BulkActionBar.vue`, `BulkPickModal.vue`, `BulkColorModal.vue`, `BulkDateModal.vue`, `BulkTagModal.vue`.
   - `composables/useKeyboard.ts`: Keyboard navigation and shortcut handlers.
   - `stores/`: `vault.ts`, `theme.ts`, `i18n.ts`.

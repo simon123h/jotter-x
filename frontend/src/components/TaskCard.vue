@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { AlarmClock, CalendarDays, Check, CheckSquare, ExternalLink, Flag, Repeat } from "lucide-vue-next";
+import { AlarmClock, CalendarDays, Check, CheckSquare, ExternalLink, Flag, Repeat } from "@lucide/vue";
 import type { Task } from "../stores/vault";
 
 const props = defineProps<{

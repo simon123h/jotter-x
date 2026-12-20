@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { HelpCircle, Menu, Plus, Search } from "lucide-vue-next";
+import { HelpCircle, Menu, Plus, Search } from "@lucide/vue";
 import { t } from "../stores/i18n";
 
 defineProps<{

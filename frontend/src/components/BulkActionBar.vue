@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AlarmClock, Archive, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from "lucide-vue-next";
+import { AlarmClock, Archive, CalendarDays, Check, Columns3, Flag, Folder, Palette, Tag, Trash2, X } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import type { Task } from "../stores/vault";
 

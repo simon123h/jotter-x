@@ -14,7 +14,7 @@ This document follows the **arc42** template.
 ## 2. Architecture Constraints
 
 - **Backend:** Python 3.10+ using stdlib `http.server` and `pyyaml` only.
-- **Frontend:** Vue 3 (Composition API), TypeScript, Vite, Pinia, Vue Router, `lucide-vue-next`, `@vueuse/core`.
+- **Frontend:** Vue 3 (Composition API), TypeScript, Vite, Pinia, Vue Router, `@lucide/vue`, `@vueuse/core`.
 - **Node.js:** Hard requirement on Node.js 20 compatibility.
 - **Storage:** Direct filesystem access to `<vault>/<project>/<task>.md`—no SQLite index or background sync.
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
-import { Archive, Check, Trash2 } from "lucide-vue-next";
+import { Archive, Check, Trash2 } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import type { Task } from "../stores/vault";
 import { parseQuickAdd } from "../utils/quickAdd";

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { Trash2, X } from "lucide-vue-next";
+import { Trash2, X } from "@lucide/vue";
 import { t } from "../stores/i18n";
 
 const props = defineProps<{

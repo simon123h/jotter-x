@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Eye, EyeOff, MoreVertical, Plus } from "lucide-vue-next";
+import { Eye, EyeOff, MoreVertical, Plus } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
 import ColumnModal from "./ColumnModal.vue";

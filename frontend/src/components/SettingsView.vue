@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowLeft } from "lucide-vue-next";
+import { ArrowLeft } from "@lucide/vue";
 import { activeLang, setLang, t } from "../stores/i18n";
 import { activeTheme, THEMES } from "../stores/theme";
 

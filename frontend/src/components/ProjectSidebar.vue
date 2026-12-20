@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Folder, Plus, Settings } from "lucide-vue-next";
+import { Folder, Plus, Settings } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import type { Project } from "../stores/vault";
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
-import { X } from "lucide-vue-next";
+import { X } from "@lucide/vue";
 import type { Task } from "../stores/vault";
 
 const props = defineProps<{
