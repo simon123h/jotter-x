@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, ChevronRight } from "lucide-vue-next";
+import { ChevronDown, ChevronRight } from "@lucide/vue";
 import type { Task } from "../stores/vault";
 import { getDropMutation, groupTasks, type ViewDef } from "../utils/viewDsl";
 import TaskCard from "./TaskCard.vue";
