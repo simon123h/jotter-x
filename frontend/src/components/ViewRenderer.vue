@@ -82,8 +82,8 @@ function onDrop(targetGroup: string) {
   height: 100%;
 }
 .view-group {
-  background: var(--bg-col);
-  border: 1px solid var(--border);
+  background: var(--theme-bg-column);
+  border: 1px solid var(--theme-border);
   border-radius: 10px;
   padding: 10px;
   min-width: 260px;
@@ -102,7 +102,7 @@ function onDrop(targetGroup: string) {
   font-size: 13px;
 }
 .view-group-count {
-  color: var(--text-muted);
+  color: var(--theme-text-muted);
   font-size: 12px;
 }
 .view-group-items {

@@ -8,8 +8,9 @@ import { BUILT_IN_VIEWS } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
+import TaskModal from "./components/TaskModal.vue";
 import TopBar from "./components/TopBar.vue";
-import { useVaultStore } from "./stores/vault";
+import { useVaultStore, type Task } from "./stores/vault";
 
 const store = useVaultStore();
 const route = useRoute();
@@ -19,14 +20,59 @@ const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
 const sidebarOpen = ref(true);
+const selectedViewTask = ref<Task | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
-const activeViewId = ref("kanban");
+const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
+if (typeof route.query.q === "string") filterText.value = route.query.q;
 const activeView = computed(() => BUILT_IN_VIEWS.find((v) => v.id === activeViewId.value) ?? BUILT_IN_VIEWS[0]);
+const effectiveView = computed(() => ({
+  ...activeView.value,
+  filter: filterText.value || undefined,
+}));
+
+function syncUrlQuery() {
+  const query: Record<string, string> = {};
+  if (activeViewId.value !== "kanban") query.view = activeViewId.value;
+  if (filterText.value.trim()) query.q = filterText.value.trim();
+  router.replace({ query });
+}
 
 function selectView(id: string) {
   activeViewId.value = id;
+  const v = BUILT_IN_VIEWS.find((x) => x.id === id);
+  filterText.value = id === "kanban" ? "" : (v?.filter ?? "");
+  if (v?.scope === "all") store.loadAllTasks();
+  syncUrlQuery();
 }
+
+const selectedViewTaskBuckets = computed(() => {
+  if (!selectedViewTask.value) return ["todo", "doing", "done"];
+  return (
+    store.projects.find((p) => p.id === selectedViewTask.value!.project_id)?.buckets ??
+    activeProject.value?.buckets ?? ["todo", "doing", "done"]
+  );
+});
+
+async function handleSaveViewTask(updates: Partial<Task>) {
+  if (!selectedViewTask.value) return;
+  const { project_id, id } = selectedViewTask.value;
+  const updated = await store.updateTask(project_id, id, updates);
+  if (selectedViewTask.value?.id === id && selectedViewTask.value?.project_id === project_id) {
+    selectedViewTask.value = updated;
+  }
+}
+
+async function handleDeleteViewTask() {
+  if (!selectedViewTask.value) return;
+  const { project_id, id } = selectedViewTask.value;
+  await store.deleteTask(project_id, id);
+  selectedViewTask.value = null;
+}
+
+watch(filterText, () => {
+  syncUrlQuery();
+});
 const projectPrompt = ref<{
   mode: "create" | "rename";
   projectId?: string;
@@ -48,17 +94,22 @@ onMounted(async () => {
   await router.isReady();
   const paramId = route.params.projectId as string | undefined;
   await store.loadProjects(paramId);
+  if (activeView.value.scope === "all") {
+    store.loadAllTasks();
+  }
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     router.replace({
       name: "project",
       params: { projectId: store.activeProjectId },
+      query: route.query,
     });
   }
 });
 
 useEventListener(window, "focus", () => {
-  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value) {
+  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value) {
     store.selectProject(store.activeProjectId);
+    if (activeView.value.scope === "all") store.loadAllTasks();
   }
 });
 
@@ -91,6 +142,8 @@ async function handleProjectPrompt(value: string) {
     <TopBar
       ref="topBarRef"
       v-model:filter-text="filterText"
+      :active-view-id="activeViewId"
+      @select-view="selectView"
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
@@ -112,23 +165,13 @@ async function handleProjectPrompt(value: string) {
       />
 
       <main class="board-area">
-        <div v-if="!showSettings" class="view-switcher">
-          <button
-            v-for="v in BUILT_IN_VIEWS"
-            :key="v.id"
-            class="view-tab"
-            :class="{ active: activeViewId === v.id }"
-            @click="selectView(v.id)"
-          >
-            {{ v.name }}
-          </button>
-        </div>
         <SettingsView v-if="showSettings" @close="showSettings = false" />
         <ViewRenderer
           v-else-if="activeViewId !== 'kanban'"
-          :view="activeView"
-          :tasks="store.tasks"
+          :view="effectiveView"
+          :tasks="effectiveView.scope === 'all' ? store.allTasks : store.tasks"
           :project-buckets="activeProject?.buckets ?? ['todo', 'doing', 'done']"
+          @open-task="(t) => (selectedViewTask = t)"
           @drop-task="(t, patch) => store.updateTask(t.project_id, t.id, patch)"
         />
         <BoardView
@@ -146,6 +189,15 @@ async function handleProjectPrompt(value: string) {
         />
       </main>
     </div>
+
+    <TaskModal
+      v-if="selectedViewTask"
+      :task="selectedViewTask"
+      :buckets="selectedViewTaskBuckets"
+      @close="selectedViewTask = null"
+      @save="handleSaveViewTask"
+      @delete="handleDeleteViewTask"
+    />
 
     <PromptModal
       v-if="projectPrompt"
@@ -185,27 +237,6 @@ async function handleProjectPrompt(value: string) {
   padding: 0;
   overflow: hidden;
 }
-.view-switcher {
-  display: flex;
-  gap: 4px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
-}
-.view-tab {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-.view-tab.active {
-  background: var(--bg-active);
-  color: var(--text);
-  border-color: var(--border);
-}
 </style>
 
 <style>
@@ -213,26 +244,5 @@ html,
 body {
   margin: 0;
   padding: 0;
-}
-.view-switcher {
-  display: flex;
-  gap: 4px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg-surface);
-}
-.view-tab {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-.view-tab.active {
-  background: var(--bg-active);
-  color: var(--text);
-  border-color: var(--border);
 }
 </style>

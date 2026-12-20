@@ -2,11 +2,13 @@
 import { ref } from "vue";
 import { HelpCircle, Menu, Plus, Search } from "lucide-vue-next";
 import { t } from "../stores/i18n";
+import { BUILT_IN_VIEWS } from "../utils/viewDsl";
 
 defineProps<{
   projectTitle: string;
   hasProject: boolean;
   filterText: string;
+  activeViewId: string;
 }>();
 
 const emit = defineEmits<{
@@ -15,6 +17,7 @@ const emit = defineEmits<{
   (e: "toggle-filter", token: string): void;
   (e: "add-task"): void;
   (e: "open-shortcuts"): void;
+  (e: "select-view", id: string): void;
 }>();
 
 const searchInputRef = ref<HTMLInputElement | null>(null);
@@ -38,6 +41,17 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
           @input="emit('update:filterText', ($event.target as HTMLInputElement).value)"
         />
       </div>
+    </div>
+    <div class="view-pills">
+      <button
+        v-for="v in BUILT_IN_VIEWS"
+        :key="v.id"
+        class="view-pill"
+        :class="{ active: activeViewId === v.id }"
+        @click="emit('select-view', v.id)"
+      >
+        {{ v.name }}
+      </button>
     </div>
     <div v-if="hasProject" class="topbar-right">
       <button
@@ -178,5 +192,29 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
+}
+.view-pills {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.view-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--theme-text-muted);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.view-pill:hover {
+  color: var(--theme-text-main);
+  background: var(--theme-bg-card);
+}
+.view-pill.active {
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  border-color: var(--theme-border);
 }
 </style>

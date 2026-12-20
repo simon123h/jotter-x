@@ -123,16 +123,21 @@ export const useVaultStore = defineStore("vault", () => {
       });
       const created: Task = await res.json();
       tasks.value.push(created);
+      if (allTasks.value.length > 0) allTasks.value.push(created);
       return created;
     });
   }
 
   async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
     return trackMutation(async () => {
-      const idx = tasks.value.findIndex((t) => t.id === taskId);
+      const idx = tasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
       if (idx !== -1) {
         tasks.value[idx] = { ...tasks.value[idx], ...updates };
         tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
+      }
+      const allIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
+      if (allIdx !== -1) {
+        allTasks.value[allIdx] = { ...allTasks.value[allIdx], ...updates };
       }
       const reqSeq = (taskReqSeq.get(taskId) ?? 0) + 1;
       taskReqSeq.set(taskId, reqSeq);
@@ -144,9 +149,11 @@ export const useVaultStore = defineStore("vault", () => {
       const updated: Task = await res.json();
       // Ignore responses of older PATCHes for the same task (rapid re-moves).
       if (taskReqSeq.get(taskId) !== reqSeq) return updated;
-      const freshIdx = tasks.value.findIndex((t) => t.id === taskId);
+      const freshIdx = tasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
       if (freshIdx !== -1) tasks.value[freshIdx] = updated;
       tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
+      const freshAllIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
+      if (freshAllIdx !== -1) allTasks.value[freshAllIdx] = updated;
       return updated;
     });
   }
@@ -220,7 +227,8 @@ export const useVaultStore = defineStore("vault", () => {
         method: "DELETE",
       })
     );
-    tasks.value = tasks.value.filter((t) => t.id !== taskId);
+    tasks.value = tasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
+    allTasks.value = allTasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
   }
 
   async function loadAllTasks() {
