@@ -20,7 +20,7 @@ updates:
           - "patch"
 
   - package-ecosystem: "npm"
-    directory: "/frontend"
+    directory: "/"
     schedule:
       interval: "weekly"
       day: "monday"
