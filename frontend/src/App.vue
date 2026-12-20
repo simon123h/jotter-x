@@ -54,7 +54,6 @@ function selectView(id: string) {
   activeViewId.value = id;
   const v = viewsStore.allViews.find((x) => x.id === id);
   filterText.value = id === "kanban" ? "" : (v?.filter ?? "");
-  if (v?.scope === "all") store.loadAllTasks();
   syncUrlQuery();
 }
 
@@ -118,9 +117,7 @@ onMounted(async () => {
   await router.isReady();
   const paramId = route.params.projectId as string | undefined;
   await store.loadProjects(paramId);
-  if (activeView.value.scope === "all") {
-    store.loadAllTasks();
-  }
+  await store.loadAllTasks();
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     router.replace({
       name: "project",
@@ -133,7 +130,7 @@ onMounted(async () => {
 useEventListener(window, "focus", () => {
   if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value && !viewModal.value) {
     store.selectProject(store.activeProjectId);
-    if (activeView.value.scope === "all") store.loadAllTasks();
+    store.loadAllTasks();
   }
 });
 
@@ -197,8 +194,9 @@ async function handleProjectPrompt(value: string) {
         <ViewRenderer
           v-else-if="activeViewId !== 'kanban'"
           :view="effectiveView"
-          :tasks="effectiveView.scope === 'all' ? store.allTasks : store.tasks"
+          :tasks="store.allTasks"
           :project-buckets="activeProject?.buckets ?? ['todo', 'doing', 'done']"
+          :active-project-id="store.activeProjectId"
           @open-task="(t) => (selectedViewTask = t)"
           @drop-task="(t, patch) => store.updateTask(t.project_id, t.id, patch)"
         />

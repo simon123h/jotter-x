@@ -1,7 +1,6 @@
 import type { Task } from "../stores/vault";
 
 export type ViewLayout = "columns" | "list";
-export type ViewScope = "project" | "all";
 export type GroupField =
   | "status"
   | "priority"
@@ -16,7 +15,6 @@ export interface ViewDef {
   name: string;
   layout: ViewLayout;
   cols?: number;
-  scope: ViewScope;
   filter?: string;
   group: GroupField;
   sort?: string;
@@ -30,13 +28,13 @@ export interface ViewGroup {
 }
 
 export const BUILT_IN_VIEWS: ViewDef[] = [
-  { id: "kanban", name: "Kanban", layout: "columns", scope: "project", filter: "status != archive", group: "status", sort: "position asc" },
-  { id: "list", name: "List", layout: "list", scope: "project", filter: "status != archive", group: "status", sort: "position asc" },
-  { id: "tags", name: "Tags", layout: "columns", scope: "all", filter: "status != archive", group: "tags", sort: "position asc" },
-  { id: "upcoming", name: "Upcoming", layout: "list", scope: "all", filter: "due != null or planned != null", group: "dateBucket", sort: "due asc" },
-  { id: "recents", name: "Recents", layout: "list", scope: "all", filter: "created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
-  { id: "review", name: "Review", layout: "list", scope: "all", filter: "status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
-  { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, scope: "all", filter: "status != done and status != archive", group: "eisenhower", sort: "priority desc" },
+  { id: "kanban", name: "Kanban", layout: "columns", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
+  { id: "list", name: "List", layout: "list", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
+  { id: "tags", name: "Tags", layout: "columns", filter: "status != archive", group: "tags", sort: "position asc" },
+  { id: "upcoming", name: "Upcoming", layout: "list", filter: "due != null or planned != null", group: "dateBucket", sort: "due asc" },
+  { id: "recents", name: "Recents", layout: "list", filter: "created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
+  { id: "review", name: "Review", layout: "list", filter: "status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
+  { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, filter: "status != done and status != archive", group: "eisenhower", sort: "priority desc" },
 ];
 
 export const FILTER_PILL_DSL: Record<string, string> = {
@@ -97,9 +95,17 @@ function getField(task: Task, field: string): unknown {
   return (task as unknown as Record<string, unknown>)[field];
 }
 
-function evalAtom(task: Task, expr: string): boolean {
+function resolveValueToken(val: string, field: string, activeProjectId?: string | null): string {
+  if (field === "project" && val === "$active") return activeProjectId ?? "";
+  if (field === "due" || field === "planned" || field === "updated_at" || field === "created_at") {
+    return resolveDateToken(val);
+  }
+  return val;
+}
+
+function evalAtom(task: Task, expr: string, activeProjectId?: string | null): boolean {
   const trimmed = expr.trim();
-  if (trimmed.startsWith("not ")) return !evalAtom(task, trimmed.slice(4));
+  if (trimmed.startsWith("not ")) return !evalAtom(task, trimmed.slice(4), activeProjectId);
   const m = trimmed.match(/^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$/);
   if (!m) return true;
   const [, field, op, rawVal] = m;
@@ -107,20 +113,21 @@ function evalAtom(task: Task, expr: string): boolean {
   const valStr = rawVal.trim().replace(/^["']|["']$/g, "");
 
   if (op === "contains") {
-    if (Array.isArray(actual)) return actual.some((v) => String(v).toLowerCase() === valStr.toLowerCase());
-    return String(actual ?? "").toLowerCase().includes(valStr.toLowerCase());
+    const target = resolveValueToken(valStr, field, activeProjectId).toLowerCase();
+    if (Array.isArray(actual)) return actual.some((v) => String(v).toLowerCase() === target);
+    return String(actual ?? "").toLowerCase().includes(target);
   }
   if (op === "in") {
-    const items = rawVal.replace(/^\[|\]$/g, "").split(",").map((s) => s.trim().replace(/^["']|["']$/g, "").toLowerCase());
+    const items = rawVal
+      .replace(/^\[|\]$/g, "")
+      .split(",")
+      .map((s) => resolveValueToken(s.trim().replace(/^["']|["']$/g, ""), field, activeProjectId).toLowerCase());
     return items.includes(String(actual ?? "").toLowerCase());
   }
   if (valStr === "null") {
     return op === "==" ? actual == null : actual != null;
   }
-  const cmpVal =
-    field === "due" || field === "planned" || field === "updated_at" || field === "created_at"
-      ? resolveDateToken(valStr)
-      : valStr;
+  const cmpVal = resolveValueToken(valStr, field, activeProjectId);
   const actualStr = actual == null ? "" : String(actual).slice(0, 10);
   if (op === "==") return String(actual ?? "").toLowerCase() === cmpVal.toLowerCase();
   if (op === "!=") return String(actual ?? "").toLowerCase() !== cmpVal.toLowerCase();
@@ -132,10 +139,10 @@ function evalAtom(task: Task, expr: string): boolean {
   return true;
 }
 
-export function matchesFilter(task: Task, filter?: string): boolean {
+export function matchesFilter(task: Task, filter?: string, activeProjectId?: string | null): boolean {
   if (!filter || !filter.trim()) return true;
   return filter.split(/\s+or\s+/i).some((orPart) =>
-    orPart.split(/\s+and\s+/i).every((andPart) => evalAtom(task, andPart)),
+    orPart.split(/\s+and\s+/i).every((andPart) => evalAtom(task, andPart, activeProjectId)),
   );
 }
 
@@ -185,8 +192,13 @@ function eisenhowerFor(task: Task): string {
   return "Eliminate";
 }
 
-export function evaluateView(tasks: Task[], view: ViewDef, projectBuckets: string[] = []): ViewGroup[] {
-  let filtered = sortTasks(tasks.filter((t) => matchesFilter(t, view.filter)), view.sort);
+export function evaluateView(
+  tasks: Task[],
+  view: ViewDef,
+  projectBuckets: string[] = [],
+  activeProjectId?: string | null,
+): ViewGroup[] {
+  let filtered = sortTasks(tasks.filter((t) => matchesFilter(t, view.filter, activeProjectId)), view.sort);
   if (view.limit && view.limit > 0) filtered = filtered.slice(0, view.limit);
 
   if (view.group === "none") {

@@ -21,7 +21,6 @@ describe("useViewsStore", () => {
     const created = store.saveView({
       name: "Urgent Work",
       layout: "list",
-      scope: "all",
       group: "project",
       filter: "priority == urgent",
       sort: "due asc",

@@ -10,12 +10,13 @@ Each view (built-in or user-defined) is a declarative query:
 name: Upcoming
 layout: list          # "columns" | "list"
 cols: 0               # optional grid column count (e.g. 2 for 2x2 Eisenhower)
-scope: all            # "project" (active project) | "all" (all projects)
 filter: due != null or planned != null
 group: dateBucket     # "status" | "priority" | "tags" | "dateBucket" | "project" | "none"
 sort: due asc, priority desc
 limit: 0              # 0 = unlimited
 ```
+
+Every view queries the full set of **all tasks** (`GET /api/tasks`). Filtering by the currently selected project is expressed directly in `filter` using `project == $active`.
 
 ## 2. DSL Clauses
 
@@ -23,8 +24,9 @@ limit: 0              # 0 = unlimited
 Boolean expression over task fields (`status`, `priority`, `tags`, `due`, `planned`, `updated_at`, `project`, `title`):
 - Operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `and`, `or`, `not`
 - Relative dates: `today`, `-7d`, `+7d`, `-30d`
+- Dynamic variables: `$active` (currently selected project ID, for `project` field)
 - Examples:
-  - `status != archive`
+  - `project == $active and status != archive`
   - `updated_at < -30d and status != done`
   - `tags contains "work" and priority in [high, urgent]`
 
@@ -47,15 +49,15 @@ Determines how tasks are bucketed into sections/columns:
 
 ## 3. Built-in Views
 
-| View | `scope` | `layout` | `cols` | `filter` | `group` | `sort` | `limit` |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| **Kanban** | `project` | `columns` | — | `status != archive` | `status` | `position asc` | — |
-| **List** | `project` | `list` | — | `status != archive` | `status` | `position asc` | — |
-| **Tags** | `all` | `columns` | — | `status != archive` | `tags` | `position asc` | — |
-| **Upcoming** | `all` | `list` | — | `due != null or planned != null` | `dateBucket` | `due asc` | — |
-| **Recents** | `all` | `list` | — | `created_at >= -7d` | `none` | `created_at desc` | `50` |
-| **Review** | `all` | `list` | — | `status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
-| **Eisenhower** | `all` | `columns` | `2` | `status != done and status != archive` | `eisenhower` | `priority desc` | — |
+| View | `layout` | `cols` | `filter` | `group` | `sort` | `limit` |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Kanban** | `columns` | — | `project == $active and status != archive` | `status` | `position asc` | — |
+| **List** | `list` | — | `project == $active and status != archive` | `status` | `position asc` | — |
+| **Tags** | `columns` | — | `status != archive` | `tags` | `position asc` | — |
+| **Upcoming** | `list` | — | `due != null or planned != null` | `dateBucket` | `due asc` | — |
+| **Recents** | `list` | — | `created_at >= -7d` | `none` | `created_at desc` | `50` |
+| **Review** | `list` | — | `status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
+| **Eisenhower** | `columns` | `2` | `status != done and status != archive` | `eisenhower` | `priority desc` | — |
 
 ## 4. Drag-and-Drop (`onDrop`)
 
