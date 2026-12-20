@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { HelpCircle, Menu, Plus, Search } from "lucide-vue-next";
+import { HelpCircle, Menu, Pencil, Plus, Search } from "lucide-vue-next";
 import { t } from "../stores/i18n";
-import { BUILT_IN_VIEWS, hasDslClause } from "../utils/viewDsl";
+import { hasDslClause, type ViewDef } from "../utils/viewDsl";
 
 const props = defineProps<{
   projectTitle: string;
   hasProject: boolean;
   filterText: string;
   activeViewId: string;
+  views: ViewDef[];
+  canEditActiveView?: boolean;
 }>();
 
 function isPillActive(token: string): boolean {
@@ -25,6 +27,8 @@ const emit = defineEmits<{
   (e: "add-task"): void;
   (e: "open-shortcuts"): void;
   (e: "select-view", id: string): void;
+  (e: "create-view"): void;
+  (e: "edit-view"): void;
 }>();
 
 const searchInputRef = ref<HTMLInputElement | null>(null);
@@ -51,13 +55,30 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
     </div>
     <div class="view-pills">
       <button
-        v-for="v in BUILT_IN_VIEWS"
+        v-for="v in views"
         :key="v.id"
         class="view-pill"
         :class="{ active: activeViewId === v.id }"
         @click="emit('select-view', v.id)"
       >
         {{ v.name }}
+      </button>
+      <button
+        v-if="canEditActiveView"
+        type="button"
+        class="view-pill icon-pill"
+        title="Edit custom view"
+        @click="emit('edit-view')"
+      >
+        <Pencil :size="12" />
+      </button>
+      <button
+        type="button"
+        class="view-pill icon-pill"
+        title="New custom view"
+        @click="emit('create-view')"
+      >
+        <Plus :size="13" />
       </button>
     </div>
     <div v-if="hasProject" class="topbar-right">
@@ -223,5 +244,10 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   background: var(--theme-bg-column);
   color: var(--theme-text-main);
   border-color: var(--theme-border);
+}
+.view-pill.icon-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 6px;
 }
 </style>

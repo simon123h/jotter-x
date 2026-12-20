@@ -4,15 +4,18 @@ import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import BoardView from "./components/BoardView.vue";
 import ViewRenderer from "./components/ViewRenderer.vue";
-import { BUILT_IN_VIEWS, toggleDslClause } from "./utils/viewDsl";
+import { toggleDslClause, type ViewDef } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
 import TaskModal from "./components/TaskModal.vue";
 import TopBar from "./components/TopBar.vue";
+import ViewModal from "./components/ViewModal.vue";
 import { useVaultStore, type Task } from "./stores/vault";
+import { useViewsStore } from "./stores/views";
 
 const store = useVaultStore();
+const viewsStore = useViewsStore();
 const route = useRoute();
 const router = useRouter();
 const filterText = ref("");
@@ -21,11 +24,12 @@ const showSettings = ref(false);
 const showShortcuts = ref(false);
 const sidebarOpen = ref(true);
 const selectedViewTask = ref<Task | null>(null);
+const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
 const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
 if (typeof route.query.q === "string") filterText.value = route.query.q;
-const activeView = computed(() => BUILT_IN_VIEWS.find((v) => v.id === activeViewId.value) ?? BUILT_IN_VIEWS[0]);
+const activeView = computed(() => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]);
 const effectiveView = computed(() => ({
   ...activeView.value,
   filter: filterText.value || undefined,
@@ -48,10 +52,22 @@ function handleToggleFilter(token: string) {
 
 function selectView(id: string) {
   activeViewId.value = id;
-  const v = BUILT_IN_VIEWS.find((x) => x.id === id);
+  const v = viewsStore.allViews.find((x) => x.id === id);
   filterText.value = id === "kanban" ? "" : (v?.filter ?? "");
   if (v?.scope === "all") store.loadAllTasks();
   syncUrlQuery();
+}
+
+function handleSaveCustomView(payload: Omit<ViewDef, "id"> & { id?: string }) {
+  const saved = viewsStore.saveView(payload);
+  viewModal.value = null;
+  selectView(saved.id);
+}
+
+function handleDeleteCustomView(id: string) {
+  viewsStore.deleteView(id);
+  viewModal.value = null;
+  if (activeViewId.value === id) selectView("kanban");
 }
 
 const selectedViewTaskBuckets = computed(() => {
@@ -115,7 +131,7 @@ onMounted(async () => {
 });
 
 useEventListener(window, "focus", () => {
-  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value) {
+  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value && !viewModal.value) {
     store.selectProject(store.activeProjectId);
     if (activeView.value.scope === "all") store.loadAllTasks();
   }
@@ -151,7 +167,11 @@ async function handleProjectPrompt(value: string) {
       ref="topBarRef"
       v-model:filter-text="filterText"
       :active-view-id="activeViewId"
+      :views="viewsStore.allViews"
+      :can-edit-active-view="viewsStore.isCustomView(activeViewId)"
       @select-view="selectView"
+      @create-view="viewModal = { mode: 'create' }"
+      @edit-view="viewModal = { mode: 'edit', view: activeView }"
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
@@ -205,6 +225,14 @@ async function handleProjectPrompt(value: string) {
       @close="selectedViewTask = null"
       @save="handleSaveViewTask"
       @delete="handleDeleteViewTask"
+    />
+
+    <ViewModal
+      v-if="viewModal"
+      :view="viewModal.mode === 'edit' ? viewModal.view : null"
+      @close="viewModal = null"
+      @save="handleSaveCustomView"
+      @delete="handleDeleteCustomView"
     />
 
     <PromptModal
