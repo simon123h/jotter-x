@@ -12,7 +12,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -24,7 +24,7 @@ jobs:
         run: |
           mkdir -p release/my-tasks/backend release/my-tasks/frontend
           cp backend/server.py release/my-tasks/backend/
-          pip install --no-binary :all: --no-build-isolation --target release/my-tasks/backend "pyyaml>=6.0"
+          pip install --no-binary :all: --no-build-isolation --target release/my-tasks/backend "pyyaml>=6.0.5"
           rm -rf release/my-tasks/backend/_yaml release/my-tasks/backend/yaml/_yaml* release/my-tasks/backend/*/__pycache__
           cp -r frontend/dist release/my-tasks/frontend/dist
           cp README.md release/my-tasks/
