@@ -2,14 +2,13 @@
 import { computed, ref } from "vue";
 import { ChevronDown, ChevronRight } from "lucide-vue-next";
 import type { Task } from "../stores/vault";
-import { evaluateView, getDropMutation, type ViewDef } from "../utils/viewDsl";
+import { getDropMutation, groupTasks, type ViewDef } from "../utils/viewDsl";
 import TaskCard from "./TaskCard.vue";
 
 const props = defineProps<{
   view: ViewDef;
   tasks: Task[];
   projectBuckets: string[];
-  activeProjectId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -17,7 +16,7 @@ const emit = defineEmits<{
   dropTask: [task: Task, patch: Partial<Task>];
 }>();
 
-const groups = computed(() => evaluateView(props.tasks, props.view, props.projectBuckets, props.activeProjectId));
+const groups = computed(() => groupTasks(props.tasks, props.view, props.projectBuckets));
 const totalTasks = computed(() => groups.value.reduce((sum, g) => sum + g.tasks.length, 0));
 const isCollapsible = computed(() => props.view.layout === "list" && props.view.group !== "none");
 const collapsed = ref<Set<string>>(new Set());

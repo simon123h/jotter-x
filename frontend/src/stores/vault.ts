@@ -39,6 +39,7 @@ export const useVaultStore = defineStore("vault", () => {
   let pendingMutations = 0;
   let mutationGen = 0;
   let loadSeq = 0;
+  let viewLoadSeq = 0;
   const taskReqSeq = new Map<string, number>();
 
   async function trackMutation<T>(fn: () => Promise<T>): Promise<T> {
@@ -231,9 +232,22 @@ export const useVaultStore = defineStore("vault", () => {
     allTasks.value = allTasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
   }
 
-  async function loadAllTasks() {
-    const res = await fetch("/api/tasks");
-    if (res.ok) allTasks.value = await res.json();
+  async function loadAllTasks(query?: {
+    filter?: string;
+    sort?: string;
+    limit?: number;
+    activeProjectId?: string | null;
+  }) {
+    const seq = ++viewLoadSeq;
+    const params = new URLSearchParams();
+    if (query?.filter?.trim()) params.set("filter", query.filter.trim());
+    if (query?.sort?.trim()) params.set("sort", query.sort.trim());
+    if (query?.limit && query.limit > 0) params.set("limit", String(query.limit));
+    if (query?.activeProjectId) params.set("active_project", query.activeProjectId);
+    const qs = params.toString();
+    const res = await fetch(qs ? `/api/tasks?${qs}` : "/api/tasks");
+    if (!res.ok || seq !== viewLoadSeq) return;
+    allTasks.value = await res.json();
   }
 
   return {

@@ -1,0 +1,58 @@
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from view_dsl import matches_filter, query_tasks
+
+
+def _base_task(**overrides):
+    task = {
+        "id": "t1",
+        "project_id": "work",
+        "title": "Ship DSL",
+        "status": "todo",
+        "position": 1000,
+        "tags": ["core"],
+        "due_date": None,
+        "planned_date": None,
+        "priority": "high",
+        "color": None,
+        "body": "",
+        "created_at": "2020-01-01T00:00:00+00:00",
+        "updated_at": "2020-01-01T00:00:00+00:00",
+    }
+    task.update(overrides)
+    return task
+
+
+def test_filter_operators_and_active_project() -> None:
+    t = _base_task()
+    assert matches_filter(t, "status != archive")
+    assert matches_filter(t, 'tags contains "core" and priority in [high, urgent]')
+    assert not matches_filter(t, "due != null or planned != null")
+    assert matches_filter(t, "project == $active", "work")
+    assert not matches_filter(t, "project == $active", "personal")
+    assert matches_filter(t, "project in [$active, shared]", "work")
+    assert not matches_filter(t, "project == $active", None)
+    assert matches_filter(t, "not status == done")
+
+
+def test_relative_dates_sort_and_limit() -> None:
+    today = datetime.now(timezone.utc).date().isoformat()
+    recent = _base_task(
+        id="t1",
+        status="done",
+        priority="urgent",
+        created_at=f"{today}T09:00:00+00:00",
+        updated_at=f"{today}T10:00:00+00:00",
+    )
+    old = _base_task(id="t2", status="done", priority="low")
+    mid = _base_task(id="t3", status="todo", priority="high", position=500)
+
+    assert [t["id"] for t in query_tasks([recent, old], filter_expr="created_at >= -7d")] == ["t1"]
+    assert [
+        t["id"] for t in query_tasks([recent, old, mid], filter_expr="status == done and updated_at >= -7d")
+    ] == ["t1"]
+    assert [t["id"] for t in query_tasks([old, recent, mid], sort_expr="priority desc", limit=2)] == ["t1", "t3"]

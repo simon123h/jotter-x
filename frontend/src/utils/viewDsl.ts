@@ -75,8 +75,6 @@ export function toggleDslClause(filter: string, tokenOrClause: string): string {
   return next.join(" and ");
 }
 
-const PRIORITY_RANK: Record<string, number> = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 };
-
 function resolveDateToken(token: string): string {
   const m = token.match(/^([+-]?\d+)d$/);
   const d = new Date();
@@ -86,88 +84,6 @@ function resolveDateToken(token: string): string {
     return d.toISOString().slice(0, 10);
   }
   return token;
-}
-
-function getField(task: Task, field: string): unknown {
-  if (field === "due") return task.due_date;
-  if (field === "planned") return task.planned_date;
-  if (field === "project") return task.project_id;
-  return (task as unknown as Record<string, unknown>)[field];
-}
-
-function resolveValueToken(val: string, field: string, activeProjectId?: string | null): string {
-  if (field === "project" && val === "$active") return activeProjectId ?? "";
-  if (field === "due" || field === "planned" || field === "updated_at" || field === "created_at") {
-    return resolveDateToken(val);
-  }
-  return val;
-}
-
-function evalAtom(task: Task, expr: string, activeProjectId?: string | null): boolean {
-  const trimmed = expr.trim();
-  if (trimmed.startsWith("not ")) return !evalAtom(task, trimmed.slice(4), activeProjectId);
-  const m = trimmed.match(/^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$/);
-  if (!m) return true;
-  const [, field, op, rawVal] = m;
-  const actual = getField(task, field);
-  const valStr = rawVal.trim().replace(/^["']|["']$/g, "");
-
-  if (op === "contains") {
-    const target = resolveValueToken(valStr, field, activeProjectId).toLowerCase();
-    if (Array.isArray(actual)) return actual.some((v) => String(v).toLowerCase() === target);
-    return String(actual ?? "").toLowerCase().includes(target);
-  }
-  if (op === "in") {
-    const items = rawVal
-      .replace(/^\[|\]$/g, "")
-      .split(",")
-      .map((s) => resolveValueToken(s.trim().replace(/^["']|["']$/g, ""), field, activeProjectId).toLowerCase());
-    return items.includes(String(actual ?? "").toLowerCase());
-  }
-  if (valStr === "null") {
-    return op === "==" ? actual == null : actual != null;
-  }
-  const cmpVal = resolveValueToken(valStr, field, activeProjectId);
-  const actualStr = actual == null ? "" : String(actual).slice(0, 10);
-  if (op === "==") return String(actual ?? "").toLowerCase() === cmpVal.toLowerCase();
-  if (op === "!=") return String(actual ?? "").toLowerCase() !== cmpVal.toLowerCase();
-  if (actual == null) return false;
-  if (op === "<") return actualStr < cmpVal;
-  if (op === "<=") return actualStr <= cmpVal;
-  if (op === ">") return actualStr > cmpVal;
-  if (op === ">=") return actualStr >= cmpVal;
-  return true;
-}
-
-export function matchesFilter(task: Task, filter?: string, activeProjectId?: string | null): boolean {
-  if (!filter || !filter.trim()) return true;
-  return filter.split(/\s+or\s+/i).some((orPart) =>
-    orPart.split(/\s+and\s+/i).every((andPart) => evalAtom(task, andPart, activeProjectId)),
-  );
-}
-
-function sortTasks(tasks: Task[], sort?: string): Task[] {
-  if (!sort || !sort.trim()) return tasks;
-  const clauses = sort.split(",").map((c) => {
-    const [field, dir = "asc"] = c.trim().split(/\s+/);
-    return { field, desc: dir.toLowerCase() === "desc" };
-  });
-  return [...tasks].sort((a, b) => {
-    for (const { field, desc } of clauses) {
-      let va = getField(a, field);
-      let vb = getField(b, field);
-      if (field === "priority") {
-        va = PRIORITY_RANK[String(va ?? "none")] ?? 0;
-        vb = PRIORITY_RANK[String(vb ?? "none")] ?? 0;
-      }
-      if (va == null && vb == null) continue;
-      if (va == null) return 1;
-      if (vb == null) return -1;
-      const cmp = typeof va === "number" && typeof vb === "number" ? va - vb : String(va).localeCompare(String(vb));
-      if (cmp !== 0) return desc ? -cmp : cmp;
-    }
-    return 0;
-  });
 }
 
 function dateBucketFor(task: Task): string {
@@ -192,17 +108,13 @@ function eisenhowerFor(task: Task): string {
   return "Eliminate";
 }
 
-export function evaluateView(
-  tasks: Task[],
-  view: ViewDef,
-  projectBuckets: string[] = [],
-  activeProjectId?: string | null,
-): ViewGroup[] {
-  let filtered = sortTasks(tasks.filter((t) => matchesFilter(t, view.filter, activeProjectId)), view.sort);
-  if (view.limit && view.limit > 0) filtered = filtered.slice(0, view.limit);
-
+/**
+ * Groups tasks returned by the backend DSL query (`GET /api/tasks`).
+ * Filtering, sorting, and limiting are evaluated server-side in `backend/view_dsl.py`.
+ */
+export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[] = []): ViewGroup[] {
   if (view.group === "none") {
-    return [{ key: "all", label: view.name, tasks: filtered }];
+    return [{ key: "all", label: view.name, tasks }];
   }
 
   const map = new Map<string, Task[]>();
@@ -218,7 +130,7 @@ export function evaluateView(
             : [];
   for (const k of seedKeys) map.set(k, []);
 
-  for (const t of filtered) {
+  for (const t of tasks) {
     if (view.group === "tags") {
       const keys = t.tags.length ? t.tags : ["untagged"];
       for (const k of keys) {

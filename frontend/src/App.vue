@@ -93,9 +93,37 @@ async function handleDeleteViewTask() {
   selectedViewTask.value = null;
 }
 
+let viewQueryTimer: ReturnType<typeof setTimeout> | null = null;
+
+function refreshActiveDslView(immediate = false) {
+  if (activeViewId.value === "kanban") return;
+  const run = () => {
+    store.loadAllTasks({
+      filter: effectiveView.value.filter,
+      sort: effectiveView.value.sort,
+      limit: effectiveView.value.limit,
+      activeProjectId: store.activeProjectId,
+    });
+  };
+  if (viewQueryTimer) clearTimeout(viewQueryTimer);
+  if (immediate) {
+    run();
+  } else {
+    viewQueryTimer = setTimeout(run, 120);
+  }
+}
+
 watch(filterText, () => {
   syncUrlQuery();
+  refreshActiveDslView();
 });
+
+watch(
+  () => [activeViewId.value, store.activeProjectId] as const,
+  () => {
+    refreshActiveDslView(true);
+  },
+);
 const projectPrompt = ref<{
   mode: "create" | "rename";
   projectId?: string;
@@ -117,7 +145,7 @@ onMounted(async () => {
   await router.isReady();
   const paramId = route.params.projectId as string | undefined;
   await store.loadProjects(paramId);
-  await store.loadAllTasks();
+  if (activeViewId.value !== "kanban") refreshActiveDslView(true);
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     router.replace({
       name: "project",
@@ -130,7 +158,7 @@ onMounted(async () => {
 useEventListener(window, "focus", () => {
   if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value && !viewModal.value) {
     store.selectProject(store.activeProjectId);
-    store.loadAllTasks();
+    refreshActiveDslView(true);
   }
 });
 
@@ -196,7 +224,6 @@ async function handleProjectPrompt(value: string) {
           :view="effectiveView"
           :tasks="store.allTasks"
           :project-buckets="activeProject?.buckets ?? ['todo', 'doing', 'done']"
-          :active-project-id="store.activeProjectId"
           @open-task="(t) => (selectedViewTask = t)"
           @drop-task="(t, patch) => store.updateTask(t.project_id, t.id, patch)"
         />
