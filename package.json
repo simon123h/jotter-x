@@ -11,5 +11,9 @@
     "dev": "sh -c 'python3 backend/server.py & PID=$!; trap \"kill $PID 2>/dev/null || true\" EXIT INT TERM; npm --prefix frontend run dev'",
     "build": "npm --prefix frontend run build",
     "serve": "python3 backend/server.py --static frontend/dist"
+  },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.10"
   }
 }
