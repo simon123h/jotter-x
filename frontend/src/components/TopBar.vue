@@ -2,14 +2,21 @@
 import { ref } from "vue";
 import { HelpCircle, Menu, Plus, Search } from "@lucide/vue";
 import { t } from "../stores/i18n";
-import { BUILT_IN_VIEWS } from "../utils/viewDsl";
+import { BUILT_IN_VIEWS, hasDslClause } from "../utils/viewDsl";
 
-defineProps<{
+const props = defineProps<{
   projectTitle: string;
   hasProject: boolean;
   filterText: string;
   activeViewId: string;
 }>();
+
+function isPillActive(token: string): boolean {
+  if (props.activeViewId === "kanban") {
+    return props.filterText.split(/\s+/).includes(token);
+  }
+  return hasDslClause(props.filterText, token);
+}
 
 const emit = defineEmits<{
   (e: "toggle-sidebar"): void;
@@ -57,7 +64,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('plan:1d') }"
+        :class="{ active: isPillActive('plan:1d') }"
         @click="emit('toggle-filter', 'plan:1d')"
       >
         {{ t.planToday }}
@@ -65,7 +72,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('due:7d') }"
+        :class="{ active: isPillActive('due:7d') }"
         @click="emit('toggle-filter', 'due:7d')"
       >
         {{ t.dueToday }}
@@ -73,7 +80,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('!important') }"
+        :class="{ active: isPillActive('!important') }"
         @click="emit('toggle-filter', '!important')"
       >
         {{ t.important }}
@@ -81,7 +88,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('recent:7d') }"
+        :class="{ active: isPillActive('recent:7d') }"
         @click="emit('toggle-filter', 'recent:7d')"
       >
         {{ t.recent7d }}
@@ -89,7 +96,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
       <button
         type="button"
         class="filter-pill"
-        :class="{ active: filterText.split(/\s+/).includes('review:7d') }"
+        :class="{ active: isPillActive('review:7d') }"
         @click="emit('toggle-filter', 'review:7d')"
       >
         {{ t.review7d }}

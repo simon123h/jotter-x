@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_VIEWS, evaluateView, getDropMutation, matchesFilter } from "./viewDsl";
+import { BUILT_IN_VIEWS, evaluateView, getDropMutation, hasDslClause, matchesFilter, toggleDslClause } from "./viewDsl";
 import type { Task } from "../stores/vault";
 
 const baseTask: Task = {
@@ -45,5 +45,17 @@ describe("viewDsl", () => {
     expect(getDropMutation("tags", "core", "backend", multi)).toEqual({ tags: ["ui", "backend"] });
     expect(getDropMutation("status", "todo", "doing", multi)).toEqual({ status: "doing" });
     expect(getDropMutation("eisenhower", "Do First", "Schedule", multi)).toBeNull();
+  });
+
+  it("toggles and detects DSL filter pill clauses", () => {
+    const start = "status != archive";
+    const withImp = toggleDslClause(start, "!important");
+    expect(withImp).toBe("status != archive and priority in [high, urgent]");
+    expect(hasDslClause(withImp, "!important")).toBe(true);
+    expect(toggleDslClause(withImp, "!important")).toBe("status != archive");
+
+    const withRecent = toggleDslClause("", "recent:7d");
+    expect(withRecent).toBe("created_at >= -7d");
+    expect(hasDslClause(withRecent, "recent:7d")).toBe(true);
   });
 });

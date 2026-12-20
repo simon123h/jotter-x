@@ -39,6 +39,44 @@ export const BUILT_IN_VIEWS: ViewDef[] = [
   { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, scope: "all", filter: "status != done and status != archive", group: "eisenhower", sort: "priority desc" },
 ];
 
+export const FILTER_PILL_DSL: Record<string, string> = {
+  "plan:1d": "planned <= today and status != done",
+  "due:7d": "due <= +6d and status != done",
+  "!important": "priority in [high, urgent]",
+  "recent:7d": "created_at >= -7d",
+  "review:7d": "status == done and updated_at >= -7d",
+};
+
+function splitAndClauses(filter: string): string[] {
+  return filter
+    .split(/\s+and\s+/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function hasDslClause(filter: string, tokenOrClause: string): boolean {
+  const clause = FILTER_PILL_DSL[tokenOrClause] ?? tokenOrClause;
+  const parts = splitAndClauses(filter).map((s) => s.toLowerCase());
+  const needed = splitAndClauses(clause).map((s) => s.toLowerCase());
+  return needed.length > 0 && needed.every((n) => parts.includes(n));
+}
+
+export function toggleDslClause(filter: string, tokenOrClause: string): string {
+  const clause = FILTER_PILL_DSL[tokenOrClause] ?? tokenOrClause;
+  const parts = splitAndClauses(filter);
+  const needed = splitAndClauses(clause);
+  const neededLower = needed.map((s) => s.toLowerCase());
+  const active = hasDslClause(filter, clause);
+  if (active) {
+    return parts.filter((p) => !neededLower.includes(p.toLowerCase())).join(" and ");
+  }
+  const next = [...parts];
+  for (const n of needed) {
+    if (!next.some((p) => p.toLowerCase() === n.toLowerCase())) next.push(n);
+  }
+  return next.join(" and ");
+}
+
 const PRIORITY_RANK: Record<string, number> = { urgent: 4, high: 3, medium: 2, low: 1, none: 0 };
 
 function resolveDateToken(token: string): string {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { ChevronDown, ChevronRight } from "lucide-vue-next";
 import type { Task } from "../stores/vault";
 import { evaluateView, getDropMutation, type ViewDef } from "../utils/viewDsl";
 import TaskCard from "./TaskCard.vue";
@@ -16,7 +17,18 @@ const emit = defineEmits<{
 }>();
 
 const groups = computed(() => evaluateView(props.tasks, props.view, props.projectBuckets));
+const totalTasks = computed(() => groups.value.reduce((sum, g) => sum + g.tasks.length, 0));
+const isCollapsible = computed(() => props.view.layout === "list" && props.view.group !== "none");
+const collapsed = ref<Set<string>>(new Set());
 const dragged = ref<{ task: Task; fromGroup: string } | null>(null);
+
+function toggleGroup(key: string) {
+  if (!isCollapsible.value) return;
+  const next = new Set(collapsed.value);
+  if (next.has(key)) next.delete(key);
+  else next.add(key);
+  collapsed.value = next;
+}
 
 function onDrop(targetGroup: string) {
   if (!dragged.value) return;
@@ -28,7 +40,11 @@ function onDrop(targetGroup: string) {
 </script>
 
 <template>
+  <div v-if="totalTasks === 0" class="view-empty">
+    <p>No matching tasks</p>
+  </div>
   <div
+    v-else
     class="view-renderer"
     :class="[`layout-${view.layout}`, { 'is-grid': (view.cols ?? 0) > 0 }]"
     :style="view.cols ? { gridTemplateColumns: `repeat(${view.cols}, minmax(0, 1fr))` } : undefined"
@@ -40,11 +56,21 @@ function onDrop(targetGroup: string) {
       @dragover.prevent
       @drop="onDrop(g.key)"
     >
-      <header class="view-group-header">
-        <span class="view-group-title">{{ g.label }}</span>
+      <header
+        class="view-group-header"
+        :class="{ collapsible: isCollapsible }"
+        @click="toggleGroup(g.key)"
+      >
+        <span class="view-group-title">
+          <template v-if="isCollapsible">
+            <ChevronRight v-if="collapsed.has(g.key)" :size="14" class="chevron" />
+            <ChevronDown v-else :size="14" class="chevron" />
+          </template>
+          {{ g.label }}
+        </span>
         <span class="view-group-count">{{ g.tasks.length }}</span>
       </header>
-      <div class="view-group-items">
+      <div v-if="!isCollapsible || !collapsed.has(g.key)" class="view-group-items">
         <div
           v-for="t in g.tasks"
           :key="`${g.key}:${t.id}`"
@@ -60,6 +86,14 @@ function onDrop(targetGroup: string) {
 </template>
 
 <style scoped>
+.view-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--theme-text-muted);
+  font-size: 14px;
+}
 .view-renderer.layout-columns {
   display: flex;
   gap: 14px;
@@ -100,6 +134,18 @@ function onDrop(targetGroup: string) {
   margin-bottom: 8px;
   font-weight: 600;
   font-size: 13px;
+}
+.view-group-header.collapsible {
+  cursor: pointer;
+  user-select: none;
+}
+.view-group-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.chevron {
+  color: var(--theme-text-muted);
 }
 .view-group-count {
   color: var(--theme-text-muted);
