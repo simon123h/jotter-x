@@ -1,26 +1,24 @@
-# my-tasks
+# Jotter-X
 
-A minimal, local-first Kanban web UI for managing a Markdown task vault.
+An experimental fork of [my-tasks](https://github.com/simon123h/my-tasks) exploring a **view-DSL architecture**: all tasks from your Markdown vault as a single dataset, with server-side filtering, sorting, and limiting, plus customizable views on top.
 
-## Features
+## What's Different in Jotter-X
+
+- **Server-side View DSL ([`backend/view_dsl.py`](backend/view_dsl.py)):** `GET /api/tasks` evaluates `filter`, `sort`, `limit`, and `active_project` directly in Python as a single source of truth shared by the web UI and any future API/CLI/MCP consumers.
+  - Operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `and`, `or`, `not`
+  - Relative dates: `today`, `-7d`, `+7d`, `-30d` (on `due`, `planned`, `created_at`, `updated_at`)
+  - Dynamic variable: `$active` (binds to the currently selected sidebar project on `project`)
+- **7 Built-in Views:** `Kanban`, `List`, `Tags`, `Upcoming`, `Recents`, `Review`, and `Eisenhower` — all defaulting to `project == $active` (remove it from the filter bar to query across all projects).
+- **Generic View Renderer:** Two reusable layouts (`columns` with optional CSS grid `cols`, and `list` with collapsible groups) plus drag-and-drop mutations mapped to the active `group` field (`status`, `priority`, `tags`, `dateBucket`).
+- **Custom Views:** Create, edit, and delete user-defined views from the top bar (persisted in `localStorage`).
+- **No `__all__` pseudo-project:** The sidebar lists real projects only; cross-project views are just filters without `project == $active`.
+
+## Features (from `my-tasks`)
 
 - **Kanban board:** Flat-lane columns with 1/2/3-column card grids, drag-and-drop reordering (tasks, columns, projects) with ghost previews, and hidden `done` / `archive` toggles.
 - **Task editor:** Markdown notes, `Ctrl+Space` checklist toggle, `Add checklist item` input, `Ctrl+Enter` save, colors, priorities, due/planned dates, and tags.
 - **Keyboard-driven:** `↑`/`↓`/`←`/`→` navigation, `Space` multi-select + marquee selection, bulk action bar (`m`, `⇧P`, `p`, `c`, `t`, `⇧V`, `⇧A`), and `?` shortcut cheatsheet.
-- **Filtering:** Instant search by text, `#tag`, `!priority` / `!p0`–`!p4` / `!important`, `recent:<N>d`, `review:<N>d`, `plan:<N>d`, `due:<N>d`, plus quick-filter pills.
 - **Themes & i18n:** 9 color themes and English / German UI (`localStorage`).
-
-## Quick Start (Release Zip)
-
-Download `my-tasks-vX.Y.Z.zip` from GitHub Releases (includes pre-built `frontend/dist/` and vendored pure-Python `pyyaml`—no `npm` or `pip` required):
-
-```bash
-unzip my-tasks-vX.Y.Z.zip
-cd my-tasks
-python3 backend/server.py --vault /path/to/your/vault
-```
-
-Open `http://127.0.0.1:8421` in your browser.
 
 ## Run from Source
 
@@ -33,8 +31,25 @@ npm run build   # builds frontend/dist/
 npm run serve   # serves backend + frontend/dist/ on :8421
 ```
 
+## Testing
+
+```bash
+pytest backend/tests
+npm --prefix frontend test
+npm run build
+```
+
+## Syncing with Upstream
+
+```bash
+git fetch upstream
+git merge upstream/main
+git push origin main
+```
+
 ## Documentation
 
+- [View DSL Specification](docs/specs/dsl-spec.md)
 - [Application Specification](docs/specs/spec.md)
 - [Architecture (arc42)](docs/architecture.md)
 - [ADRs](docs/adr/0001-minimal-stack.md)
