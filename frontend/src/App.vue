@@ -4,7 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "@vueuse/core";
 import BoardView from "./components/BoardView.vue";
 import ViewRenderer from "./components/ViewRenderer.vue";
-import { BUILT_IN_VIEWS } from "./utils/viewDsl";
+import { BUILT_IN_VIEWS, toggleDslClause } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
@@ -36,6 +36,14 @@ function syncUrlQuery() {
   if (activeViewId.value !== "kanban") query.view = activeViewId.value;
   if (filterText.value.trim()) query.q = filterText.value.trim();
   router.replace({ query });
+}
+
+function handleToggleFilter(token: string) {
+  if (activeViewId.value === "kanban") {
+    boardViewRef.value?.toggleFilter(token);
+    return;
+  }
+  filterText.value = toggleDslClause(filterText.value, token);
 }
 
 function selectView(id: string) {
@@ -147,7 +155,7 @@ async function handleProjectPrompt(value: string) {
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
-      @toggle-filter="boardViewRef?.toggleFilter($event)"
+      @toggle-filter="handleToggleFilter"
       @add-task="isCreatingTask = true"
       @open-shortcuts="showShortcuts = true"
     />
