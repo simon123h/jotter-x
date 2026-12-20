@@ -88,11 +88,7 @@ export const useVaultStore = defineStore("vault", () => {
     if (!showArchive.value) excluded.push("archive");
     const qs = excluded.length ? `?exclude=${excluded.join(",")}` : "";
     try {
-      const url =
-        projectId === "__all__"
-          ? `/api/tasks${qs}`
-          : `/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`;
-      const res = await fetch(url);
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks${qs}`);
       if (!res.ok) return;
       const data: Task[] = await res.json();
       // Drop responses superseded by a newer load.
