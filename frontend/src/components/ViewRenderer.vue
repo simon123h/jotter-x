@@ -9,6 +9,7 @@ const props = defineProps<{
   view: ViewDef;
   tasks: Task[];
   projectBuckets: string[];
+  activeProjectId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -16,7 +17,7 @@ const emit = defineEmits<{
   dropTask: [task: Task, patch: Partial<Task>];
 }>();
 
-const groups = computed(() => evaluateView(props.tasks, props.view, props.projectBuckets));
+const groups = computed(() => evaluateView(props.tasks, props.view, props.projectBuckets, props.activeProjectId));
 const totalTasks = computed(() => groups.value.reduce((sum, g) => sum + g.tasks.length, 0));
 const isCollapsible = computed(() => props.view.layout === "list" && props.view.group !== "none");
 const collapsed = ref<Set<string>>(new Set());

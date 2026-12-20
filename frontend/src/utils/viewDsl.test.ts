@@ -58,4 +58,15 @@ describe("viewDsl", () => {
     expect(withRecent).toBe("created_at >= -7d");
     expect(hasDslClause(withRecent, "recent:7d")).toBe(true);
   });
+
+  it("resolves $active for project filter expressions", () => {
+    expect(matchesFilter(baseTask, "project == $active", "work")).toBe(true);
+    expect(matchesFilter(baseTask, "project == $active", "personal")).toBe(false);
+    expect(matchesFilter(baseTask, "project in [$active, shared]", "work")).toBe(true);
+    expect(matchesFilter(baseTask, "project == $active", null)).toBe(false);
+
+    const otherTask: Task = { ...baseTask, id: "t2", project_id: "personal" };
+    const listView = BUILT_IN_VIEWS.find((v) => v.id === "list")!;
+    expect(evaluateView([baseTask, otherTask], listView, ["todo"], "work").flatMap((g) => g.tasks.map((t) => t.id))).toEqual(["t1"]);
+  });
 });

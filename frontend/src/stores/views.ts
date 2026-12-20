@@ -54,7 +54,6 @@ export const useViewsStore = defineStore("views", () => {
       name: input.name.trim(),
       layout: input.layout,
       cols: input.layout === "columns" && input.cols && input.cols > 0 ? input.cols : undefined,
-      scope: input.scope,
       filter: input.filter?.trim() || undefined,
       group: input.group,
       sort: input.sort?.trim() || undefined,

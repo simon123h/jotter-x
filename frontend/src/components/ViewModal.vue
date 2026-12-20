@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { X } from "lucide-vue-next";
-import type { GroupField, ViewDef, ViewLayout, ViewScope } from "../utils/viewDsl";
+import type { GroupField, ViewDef, ViewLayout } from "../utils/viewDsl";
 
 const props = defineProps<{
   view?: ViewDef | null;
@@ -16,7 +16,6 @@ const emit = defineEmits<{
 const name = ref(props.view?.name ?? "");
 const layout = ref<ViewLayout>(props.view?.layout ?? "list");
 const cols = ref<number>(props.view?.cols ?? 0);
-const scope = ref<ViewScope>(props.view?.scope ?? "all");
 const group = ref<GroupField>(props.view?.group ?? "status");
 const filter = ref(props.view?.filter ?? "");
 const sort = ref(props.view?.sort ?? "position asc");
@@ -39,7 +38,6 @@ function submit() {
     name: name.value.trim(),
     layout: layout.value,
     cols: layout.value === "columns" && cols.value > 0 ? cols.value : undefined,
-    scope: scope.value,
     group: group.value,
     filter: filter.value.trim() || undefined,
     sort: sort.value.trim() || undefined,
@@ -66,13 +64,6 @@ function submit() {
 
         <div class="field-row">
           <label class="field">
-            <span>Scope</span>
-            <select v-model="scope">
-              <option value="all">All projects</option>
-              <option value="project">Active project</option>
-            </select>
-          </label>
-          <label class="field">
             <span>Layout</span>
             <select v-model="layout">
               <option value="list">List</option>
@@ -91,7 +82,7 @@ function submit() {
 
         <label class="field">
           <span>Filter (DSL)</span>
-          <input v-model="filter" type="text" placeholder="status != archive and priority in [high, urgent]" />
+          <input v-model="filter" type="text" placeholder="project == $active and status != archive" />
         </label>
 
         <div class="field-row">
