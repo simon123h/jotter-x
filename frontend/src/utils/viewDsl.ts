@@ -34,8 +34,8 @@ export const BUILT_IN_VIEWS: ViewDef[] = [
   { id: "list", name: "List", layout: "list", scope: "project", filter: "status != archive", group: "status", sort: "position asc" },
   { id: "tags", name: "Tags", layout: "columns", scope: "all", filter: "status != archive", group: "tags", sort: "position asc" },
   { id: "upcoming", name: "Upcoming", layout: "list", scope: "all", filter: "due != null or planned != null", group: "dateBucket", sort: "due asc" },
-  { id: "recents", name: "Recents", layout: "list", scope: "all", group: "none", sort: "updated_at desc", limit: 50 },
-  { id: "review", name: "Review", layout: "list", scope: "all", filter: "updated_at < -30d and status != done", group: "project", sort: "updated_at asc" },
+  { id: "recents", name: "Recents", layout: "list", scope: "all", filter: "created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
+  { id: "review", name: "Review", layout: "list", scope: "all", filter: "status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
   { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, scope: "all", filter: "status != done and status != archive", group: "eisenhower", sort: "priority desc" },
 ];
 
@@ -79,7 +79,10 @@ function evalAtom(task: Task, expr: string): boolean {
   if (valStr === "null") {
     return op === "==" ? actual == null : actual != null;
   }
-  const cmpVal = field === "due" || field === "planned" || field === "updated_at" ? resolveDateToken(valStr) : valStr;
+  const cmpVal =
+    field === "due" || field === "planned" || field === "updated_at" || field === "created_at"
+      ? resolveDateToken(valStr)
+      : valStr;
   const actualStr = actual == null ? "" : String(actual).slice(0, 10);
   if (op === "==") return String(actual ?? "").toLowerCase() === cmpVal.toLowerCase();
   if (op === "!=") return String(actual ?? "").toLowerCase() !== cmpVal.toLowerCase();

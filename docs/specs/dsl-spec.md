@@ -53,8 +53,8 @@ Determines how tasks are bucketed into sections/columns:
 | **List** | `project` | `list` | — | `status != archive` | `status` | `position asc` | — |
 | **Tags** | `all` | `columns` | — | `status != archive` | `tags` | `position asc` | — |
 | **Upcoming** | `all` | `list` | — | `due != null or planned != null` | `dateBucket` | `due asc` | — |
-| **Recents** | `all` | `list` | — | — | `none` | `updated_at desc` | `50` |
-| **Review** | `all` | `list` | — | `updated_at < -30d and status != done` | `project` | `updated_at asc` | — |
+| **Recents** | `all` | `list` | — | `created_at >= -7d` | `none` | `created_at desc` | `50` |
+| **Review** | `all` | `list` | — | `status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
 | **Eisenhower** | `all` | `columns` | `2` | `status != done and status != archive` | `eisenhower` | `priority desc` | — |
 
 ## 4. Drag-and-Drop (`onDrop`)

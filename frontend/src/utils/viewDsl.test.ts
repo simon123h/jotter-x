@@ -24,6 +24,19 @@ describe("viewDsl", () => {
     expect(matchesFilter(baseTask, "due != null or planned != null")).toBe(false);
   });
 
+  it("resolves relative dates for created_at and updated_at", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const old = "2020-01-01T00:00:00+00:00";
+    const recentTask: Task = { ...baseTask, status: "done", created_at: `${today}T09:00:00+00:00`, updated_at: `${today}T10:00:00+00:00` };
+    const oldTask: Task = { ...baseTask, id: "t2", status: "done", created_at: old, updated_at: old };
+
+    const recentsView = BUILT_IN_VIEWS.find((v) => v.id === "recents")!;
+    const reviewView = BUILT_IN_VIEWS.find((v) => v.id === "review")!;
+
+    expect(evaluateView([recentTask, oldTask], recentsView).flatMap((g) => g.tasks.map((t) => t.id))).toEqual(["t1"]);
+    expect(evaluateView([recentTask, oldTask], reviewView).flatMap((g) => g.tasks.map((t) => t.id))).toEqual(["t1"]);
+  });
+
   it("groups multi-tag tasks and computes drop mutations", () => {
     const multi = { ...baseTask, tags: ["core", "ui"] };
     const tagsView = BUILT_IN_VIEWS.find((v) => v.id === "tags")!;
