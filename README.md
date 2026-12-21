@@ -1,5 +1,7 @@
 # Jotter-X
 
+[![CI](https://github.com/simon123h/jotter-x/actions/workflows/ci.yml/badge.svg)](https://github.com/simon123h/jotter-x/actions/workflows/ci.yml)
+
 An experimental fork of [my-tasks](https://github.com/simon123h/my-tasks) (itself inspired by [Jotter](https://github.com/simon123h/jotter)) exploring a **view-DSL architecture**: all tasks from your Markdown vault as a single dataset, with server-side filtering, sorting, and limiting, plus customizable views on top.
 
 ## What's Different in Jotter-X
