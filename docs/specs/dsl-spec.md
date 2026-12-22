@@ -10,6 +10,7 @@ Each view (built-in or user-defined) is a declarative query:
 name: Upcoming
 layout: list          # "columns" | "list"
 cols: 0               # optional grid column count (e.g. 2 for 2x2 Eisenhower)
+columns: []           # optional explicit column order/subset (e.g. [triage, in-progress, review])
 filter: due != null or planned != null
 group: dateBucket     # "status" | "priority" | "tags" | "dateBucket" | "project" | "none"
 sort: due asc, priority desc
@@ -34,7 +35,7 @@ Boolean expression over task fields (`status`, `priority`, `tags`, `due`, `plann
 Determines how tasks are bucketed into sections/columns:
 - `status`: Project buckets (`todo`, `doing`, `done`, …)
 - `priority`: `urgent`, `high`, `medium`, `low`, `none`
-- `tags`: Multi-value fan-out (a task with `["work", "urgent"]` appears in both groups; keyed as `${groupKey}:${task.id}`)
+- `tags`: Multi-value fan-out (a task with `["work", "urgent"]` appears in both groups; keyed as `${groupKey}:${task.id}`). When `columns` is set, only those pinned tags are shown in the given order (GitLab-style issue boards).
 - `dateBucket`: `Overdue`, `Today`, `This Week`, `Later` (computed from `due_date ?? planned_date`)
 - `project`: Grouped by `project_id`
 - `none`: Single flat group

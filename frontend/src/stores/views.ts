@@ -53,6 +53,10 @@ function createViewsStore() {
       name: input.name.trim(),
       layout: input.layout,
       cols: input.layout === "columns" && input.cols && input.cols > 0 ? input.cols : undefined,
+      columns: (() => {
+        const cleanCols = input.columns?.map((c) => c.trim()).filter(Boolean);
+        return cleanCols && cleanCols.length > 0 ? cleanCols : undefined;
+      })(),
       filter: input.filter?.trim() || undefined,
       group: input.group,
       sort: input.sort?.trim() || undefined,

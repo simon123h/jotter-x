@@ -20,6 +20,7 @@ const group = ref<GroupField>(props.view?.group ?? "status");
 const filter = ref(props.view?.filter ?? "");
 const sort = ref(props.view?.sort ?? "position asc");
 const limit = ref<number>(props.view?.limit ?? 0);
+const columnsText = ref(props.view?.columns?.join(", ") ?? "");
 
 const GROUP_OPTIONS: { value: GroupField; label: string }[] = [
   { value: "status", label: "Status" },
@@ -33,11 +34,16 @@ const GROUP_OPTIONS: { value: GroupField; label: string }[] = [
 
 function submit() {
   if (!name.value.trim()) return;
+  const parsedColumns = columnsText.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
   emit("save", {
     id: props.view?.id,
     name: name.value.trim(),
     layout: layout.value,
     cols: layout.value === "columns" && cols.value > 0 ? cols.value : undefined,
+    columns: parsedColumns.length > 0 ? parsedColumns : undefined,
     group: group.value,
     filter: filter.value.trim() || undefined,
     sort: sort.value.trim() || undefined,
@@ -83,6 +89,11 @@ function submit() {
         <label class="field">
           <span>Filter (DSL)</span>
           <input v-model="filter" type="text" placeholder="project == $active and status != archive" />
+        </label>
+
+        <label v-if="group !== 'none'" class="field">
+          <span>Pinned columns (optional, comma-separated)</span>
+          <input v-model="columnsText" type="text" placeholder="triage, in-progress, review, blocked" />
         </label>
 
         <div class="field-row">

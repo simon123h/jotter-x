@@ -56,4 +56,20 @@ describe("viewDsl", () => {
     });
     expect(inferCreateDefaults("status == todo or status == doing", "work")).toEqual({});
   });
+
+  it("pins and orders explicit columns for tag boards", () => {
+    const t1: Task = { ...baseTask, id: "t1", tags: ["review", "noise"] };
+    const t2: Task = { ...baseTask, id: "t2", tags: ["triage"] };
+    const t3: Task = { ...baseTask, id: "t3", tags: ["other"] };
+    const view = {
+      id: "board",
+      name: "Board",
+      layout: "columns" as const,
+      group: "tags" as const,
+      columns: ["triage", "in-progress", "review"],
+    };
+    const groups = groupTasks([t1, t2, t3], view);
+    expect(groups.map((g) => g.key)).toEqual(["triage", "in-progress", "review"]);
+    expect(groups.map((g) => g.tasks.map((t) => t.id))).toEqual([["t2"], [], ["t1"]]);
+  });
 });

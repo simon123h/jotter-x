@@ -15,6 +15,7 @@ export interface ViewDef {
   name: string;
   layout: ViewLayout;
   cols?: number;
+  columns?: string[];
   filter?: string;
   group: GroupField;
   sort?: string;
@@ -117,9 +118,14 @@ export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[
     return [{ key: "all", label: view.name, tasks }];
   }
 
+  const pinned = view.columns?.map((c) => c.trim()).filter(Boolean);
+  const hasPinned = !!pinned && pinned.length > 0;
+  const pinnedSet = hasPinned ? new Set(pinned) : null;
+
   const map = new Map<string, Task[]>();
-  const seedKeys =
-    view.group === "status"
+  const seedKeys = hasPinned
+    ? pinned!
+    : view.group === "status"
       ? projectBuckets
       : view.group === "priority"
         ? ["urgent", "high", "medium", "low", "none"]
@@ -134,6 +140,7 @@ export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[
     if (view.group === "tags") {
       const keys = t.tags.length ? t.tags : ["untagged"];
       for (const k of keys) {
+        if (pinnedSet && !pinnedSet.has(k)) continue;
         if (!map.has(k)) map.set(k, []);
         map.get(k)!.push(t);
       }
@@ -149,6 +156,7 @@ export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[
             : view.group === "eisenhower"
               ? eisenhowerFor(t)
               : t.project_id;
+    if (pinnedSet && !pinnedSet.has(key)) continue;
     if (!map.has(key)) map.set(key, []);
     map.get(key)!.push(t);
   }
