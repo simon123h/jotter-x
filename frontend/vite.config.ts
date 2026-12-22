@@ -1,7 +1,6 @@
 import { execSync } from "node:child_process";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
-import { transform } from "esbuild";
 
 function getAppVersion(): string {
   try {
@@ -14,17 +13,6 @@ function getAppVersion(): string {
   }
 }
 
-function minifyVendor(): Plugin {
-  return {
-    name: "minify-vendor",
-    async renderChunk(code, chunk) {
-      if (chunk.name !== "vendor") return null;
-      const res = await transform(code, { minify: true });
-      return { code: res.code, map: null };
-    },
-  };
-}
-
 export default defineConfig({
   define: {
     __APP_VERSION__: JSON.stringify(getAppVersion()),
@@ -32,20 +20,7 @@ export default defineConfig({
     __VUE_PROD_DEVTOOLS__: false,
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
   },
-  plugins: [vue(), minifyVendor()],
-  build: {
-    minify: false,
-    rollupOptions: {
-      output: {
-        minifyInternalExports: false,
-        manualChunks(id) {
-          if (id.includes("node_modules")) {
-            return "vendor";
-          }
-        },
-      },
-    },
-  },
+  plugins: [vue()],
   server: {
     port: 5173,
     proxy: {
