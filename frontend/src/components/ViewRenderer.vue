@@ -51,6 +51,60 @@ const dropAfter = ref(false);
 const menuBucket = ref<string | null>(null);
 const newBucketName = ref("");
 const gridVersion = ref(0);
+const marquee = ref<{ startX: number; startY: number; curX: number; curY: number; additive: boolean; base: Set<string> } | null>(null);
+
+const marqueeStyle = computed(() => {
+  if (!marquee.value) return null;
+  const { startX, startY, curX, curY } = marquee.value;
+  const left = Math.min(startX, curX);
+  const top = Math.min(startY, curY);
+  const width = Math.abs(curX - startX);
+  const height = Math.abs(curY - startY);
+  if (width < 4 && height < 4) return null;
+  return { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px` };
+});
+
+function onBoardMouseDown(e: MouseEvent) {
+  if (e.button !== 0) return;
+  const el = e.target as HTMLElement | null;
+  if (!el || el.closest("[data-task-id], button, input, select, textarea, a, .view-group-header, .board-end")) return;
+  const additive = e.shiftKey || e.metaKey || e.ctrlKey;
+  const base = additive ? new Set(selectedIds.value) : new Set<string>();
+  marquee.value = { startX: e.clientX, startY: e.clientY, curX: e.clientX, curY: e.clientY, additive, base };
+
+  const onMove = (ev: MouseEvent) => {
+    if (!marquee.value) return;
+    marquee.value = { ...marquee.value, curX: ev.clientX, curY: ev.clientY };
+    const left = Math.min(marquee.value.startX, ev.clientX);
+    const right = Math.max(marquee.value.startX, ev.clientX);
+    const top = Math.min(marquee.value.startY, ev.clientY);
+    const bottom = Math.max(marquee.value.startY, ev.clientY);
+    if (right - left < 4 && bottom - top < 4) return;
+    const next = new Set(marquee.value.base);
+    document.querySelectorAll<HTMLElement>("[data-task-id]").forEach((card) => {
+      const r = card.getBoundingClientRect();
+      const overlaps = r.left < right && r.right > left && r.top < bottom && r.bottom > top;
+      const id = card.dataset.taskId;
+      if (overlaps && id) next.add(id);
+    });
+    selectedIds.value = next;
+  };
+
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (marquee.value) {
+      const moved = Math.abs(marquee.value.curX - marquee.value.startX) >= 4 || Math.abs(marquee.value.curY - marquee.value.startY) >= 4;
+      if (!moved && !marquee.value.additive && selectedIds.value.size > 0) {
+        selectedIds.value = new Set();
+      }
+      marquee.value = null;
+    }
+  };
+
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
 
 const isStatusGrouped = computed(() => props.view.group === "status");
 const showDone = computed(() => !hasDslClause(props.view.filter ?? "", "status != done"));
@@ -368,6 +422,7 @@ defineExpose({ toggleFilter });
     class="view-renderer"
     :class="[`layout-${view.layout}`, { 'is-grid': (view.gridCols ?? 0) > 0 }]"
     :style="view.gridCols ? { gridTemplateColumns: `repeat(${view.gridCols}, minmax(0, 1fr))` } : undefined"
+    @mousedown="onBoardMouseDown"
   >
     <section
       v-for="g in visibleGroups"
@@ -460,6 +515,7 @@ defineExpose({ toggleFilter });
         </button>
       </form>
     </div>
+    <div v-if="marqueeStyle" class="marquee" :style="marqueeStyle" />
   </div>
 
   <ColumnModal
@@ -556,6 +612,13 @@ defineExpose({ toggleFilter });
   color: var(--theme-text-muted);
   font-size: 14px;
 }
+.marquee {
+  position: fixed;
+  border: 1px solid var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 15%, transparent);
+  pointer-events: none;
+  z-index: 60;
+}
 .view-renderer.layout-columns {
   display: flex;
   gap: 0;
@@ -563,6 +626,7 @@ defineExpose({ toggleFilter });
   overflow-x: auto;
   height: 100%;
   align-items: stretch;
+  user-select: none;
 }
 .view-renderer.layout-columns.is-grid {
   display: grid;
