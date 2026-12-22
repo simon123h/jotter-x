@@ -2,17 +2,15 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "./composables/useEvent";
-import BoardView from "./components/BoardView.vue";
 import ViewRenderer from "./components/ViewRenderer.vue";
-import { toggleDslClause, type ViewDef } from "./utils/viewDsl";
+import { type ViewDef } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
-import TaskModal from "./components/TaskModal.vue";
 import TopBar from "./components/TopBar.vue";
 import ViewModal from "./components/ViewModal.vue";
 import { t } from "./stores/i18n";
-import { useVaultStore, type Task } from "./stores/vault";
+import { useVaultStore } from "./stores/vault";
 import { useViewsStore } from "./stores/views";
 
 const store = useVaultStore();
@@ -24,10 +22,9 @@ const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
 const sidebarOpen = ref(true);
-const selectedViewTask = ref<Task | null>(null);
 const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
-const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
+const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
 const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
 if (typeof route.query.q === "string") filterText.value = route.query.q;
 const activeView = computed(() => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]);
@@ -44,11 +41,7 @@ function syncUrlQuery() {
 }
 
 function handleToggleFilter(token: string) {
-  if (activeViewId.value === "kanban") {
-    boardViewRef.value?.toggleFilter(token);
-    return;
-  }
-  filterText.value = toggleDslClause(filterText.value, token);
+  viewRendererRef.value?.toggleFilter(token);
 }
 
 function selectView(id: string) {
@@ -68,30 +61,6 @@ function handleDeleteCustomView(id: string) {
   viewsStore.deleteView(id);
   viewModal.value = null;
   if (activeViewId.value === id) selectView("kanban");
-}
-
-const selectedViewTaskBuckets = computed(() => {
-  if (!selectedViewTask.value) return ["todo", "doing", "done"];
-  return (
-    store.projects.find((p) => p.id === selectedViewTask.value!.project_id)?.buckets ??
-    activeProject.value?.buckets ?? ["todo", "doing", "done"]
-  );
-});
-
-async function handleSaveViewTask(updates: Partial<Task>) {
-  if (!selectedViewTask.value) return;
-  const { project_id, id } = selectedViewTask.value;
-  const updated = await store.updateTask(project_id, id, updates);
-  if (selectedViewTask.value?.id === id && selectedViewTask.value?.project_id === project_id) {
-    selectedViewTask.value = updated;
-  }
-}
-
-async function handleDeleteViewTask() {
-  if (!selectedViewTask.value) return;
-  const { project_id, id } = selectedViewTask.value;
-  await store.deleteTask(project_id, id);
-  selectedViewTask.value = null;
 }
 
 let viewQueryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -157,7 +126,7 @@ onMounted(async () => {
 });
 
 useEventListener(window, "focus", () => {
-  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !selectedViewTask.value && !viewModal.value) {
+  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !viewModal.value) {
     store.selectProject(store.activeProjectId);
     refreshActiveDslView(true);
   }
@@ -227,20 +196,14 @@ async function handleProjectPrompt(value: string) {
         </div>
         <SettingsView v-if="showSettings" @close="showSettings = false" />
         <ViewRenderer
-          v-else-if="activeViewId !== 'kanban'"
-          :view="effectiveView"
-          :tasks="store.allTasks"
-          :project-buckets="activeProject?.buckets ?? ['todo', 'doing', 'done']"
-          @open-task="(t) => (selectedViewTask = t)"
-          @drop-task="(t, patch) => store.updateTask(t.project_id, t.id, patch)"
-        />
-        <BoardView
           v-else-if="activeProject"
-          ref="boardViewRef"
+          ref="viewRendererRef"
           v-model:filter-text="filterText"
           v-model:is-creating-task="isCreatingTask"
           v-model:show-shortcuts="showShortcuts"
+          :view="effectiveView"
           :project="activeProject"
+          :tasks="store.allTasks"
           @focus-search="topBarRef?.focusSearch()"
           @close-app-modals="
             showSettings = false;
@@ -249,15 +212,6 @@ async function handleProjectPrompt(value: string) {
         />
       </main>
     </div>
-
-    <TaskModal
-      v-if="selectedViewTask"
-      :task="selectedViewTask"
-      :buckets="selectedViewTaskBuckets"
-      @close="selectedViewTask = null"
-      @save="handleSaveViewTask"
-      @delete="handleDeleteViewTask"
-    />
 
     <ViewModal
       v-if="viewModal"

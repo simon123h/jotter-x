@@ -6,7 +6,8 @@ interface UseKeyboardOptions {
   hasProject: () => boolean;
   isModalOpen: () => boolean;
   isBulkModalOpen: () => boolean;
-  visibleBuckets: () => string[];
+  columns: () => Array<{ key: string; tasks: Task[] }>;
+  isListLayout?: () => boolean;
   filteredTasks: () => Task[];
   focusedTaskId: Ref<string | null>;
   selectedIds: Ref<Set<string>>;
@@ -60,29 +61,65 @@ export function useKeyboard(opts: UseKeyboardOptions) {
     }
   });
 
+  let focusedColKey: string | null = null;
+
   function moveFocus(dir: "up" | "down" | "left" | "right") {
-    const buckets = opts.visibleBuckets();
-    if (!buckets.length) return;
-    const current = opts.filteredTasks().find((t) => t.id === opts.focusedTaskId.value);
-    if (!current) {
-      const first = opts.filteredTasks().find((t) => buckets.includes(t.status));
-      if (first) opts.focusedTaskId.value = first.id;
+    const cols = opts.columns().filter((c) => c.tasks.length > 0);
+    if (!cols.length) return;
+
+    let cIdx = -1;
+    let tIdx = -1;
+    if (opts.focusedTaskId.value) {
+      if (focusedColKey !== null) {
+        const preferred = cols.findIndex((c) => c.key === focusedColKey);
+        if (preferred !== -1) {
+          const idx = cols[preferred].tasks.findIndex((t) => t.id === opts.focusedTaskId.value);
+          if (idx !== -1) {
+            cIdx = preferred;
+            tIdx = idx;
+          }
+        }
+      }
+      if (cIdx === -1) {
+        for (let i = 0; i < cols.length; i++) {
+          const idx = cols[i].tasks.findIndex((t) => t.id === opts.focusedTaskId.value);
+          if (idx !== -1) {
+            cIdx = i;
+            tIdx = idx;
+            break;
+          }
+        }
+      }
+    }
+
+    if (cIdx === -1) {
+      focusedColKey = cols[0].key;
+      opts.focusedTaskId.value = cols[0].tasks[0].id;
       return;
     }
+
+    const col = cols[cIdx];
+    const listMode = opts.isListLayout?.() ?? false;
+
     if (dir === "up" || dir === "down") {
-      const col = opts.filteredTasks().filter((t) => t.status === current.status);
-      const idx = col.findIndex((t) => t.id === current.id);
-      const nextIdx = dir === "down" ? Math.min(col.length - 1, idx + 1) : Math.max(0, idx - 1);
-      if (col[nextIdx]) opts.focusedTaskId.value = col[nextIdx].id;
-    } else {
-      const bIdx = buckets.indexOf(current.status);
-      const step = dir === "right" ? 1 : -1;
-      for (let i = bIdx + step; i >= 0 && i < buckets.length; i += step) {
-        const col = opts.filteredTasks().filter((t) => t.status === buckets[i]);
-        if (col.length) {
-          opts.focusedTaskId.value = col[0].id;
-          break;
+      const step = dir === "down" ? 1 : -1;
+      const nextIdx = tIdx + step;
+      if (nextIdx >= 0 && nextIdx < col.tasks.length) {
+        focusedColKey = col.key;
+        opts.focusedTaskId.value = col.tasks[nextIdx].id;
+      } else if (listMode) {
+        const nextCol = cols[cIdx + step];
+        if (nextCol) {
+          focusedColKey = nextCol.key;
+          opts.focusedTaskId.value = dir === "down" ? nextCol.tasks[0].id : nextCol.tasks[nextCol.tasks.length - 1].id;
         }
+      }
+    } else {
+      const step = dir === "right" ? 1 : -1;
+      const nextCol = cols[cIdx + step];
+      if (nextCol) {
+        focusedColKey = nextCol.key;
+        opts.focusedTaskId.value = nextCol.tasks[0].id;
       }
     }
   }
