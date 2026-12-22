@@ -14,6 +14,7 @@ import sys
 import threading
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -136,20 +137,58 @@ _TASK_CACHE: dict[Path, tuple[int, dict[str, Any]]] = {}
 _CACHE_LOCK = threading.Lock()
 
 
-def read_task_cached(path: Path, project_id: str) -> dict[str, Any]:
-    mtime = path.stat().st_mtime_ns
-    with _CACHE_LOCK:
-        cached = _TASK_CACHE.get(path)
-    if cached and cached[0] == mtime:
-        return dict(cached[1])
-    task = read_task_file(path, project_id)
-    with _CACHE_LOCK:
-        _TASK_CACHE[path] = (mtime, task)
-    return dict(task)
+def is_task_file(name: str) -> bool:
+    return name.endswith(".md") and not name.startswith(".") and name.lower() not in IGNORED_FILES
 
 
-def read_task_file(path: Path, project_id: str) -> dict[str, Any]:
-    meta, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+def list_tasks(proj_dir: Path, project_id: str, skip_errors: bool = False) -> list[dict[str, Any]]:
+    entries: list[tuple[Path, int]] = []
+    with os.scandir(proj_dir) as it:
+        for entry in it:
+            if not is_task_file(entry.name):
+                continue
+            entries.append((Path(entry.path), entry.stat(follow_symlinks=False).st_mtime_ns))
+
+    tasks: list[dict[str, Any]] = []
+    misses: list[tuple[Path, int]] = []
+    with _CACHE_LOCK:
+        for path, mtime in entries:
+            cached = _TASK_CACHE.get(path)
+            if cached and cached[0] == mtime:
+                tasks.append(dict(cached[1]))
+            else:
+                misses.append((path, mtime))
+
+    def _load(item: tuple[Path, int]) -> tuple[Path, int, dict[str, Any]] | None:
+        path, mtime = item
+        try:
+            return (path, mtime, read_task_file(path, project_id))
+        except yaml.YAMLError:
+            if skip_errors:
+                return None
+            raise
+
+    if misses:
+        if len(misses) > 1:
+            with ThreadPoolExecutor(max_workers=min(8, len(misses))) as pool:
+                loaded = [res for res in pool.map(_load, misses) if res is not None]
+        else:
+            res = _load(misses[0])
+            loaded = [res] if res is not None else []
+        with _CACHE_LOCK:
+            for path, mtime, task in loaded:
+                _TASK_CACHE[path] = (mtime, task)
+                tasks.append(dict(task))
+
+    return tasks
+
+
+def read_task_file(
+    path: Path,
+    project_id: str,
+    parsed: tuple[dict[str, Any], str] | None = None,
+) -> dict[str, Any]:
+    meta, body = parsed if parsed is not None else parse_frontmatter(path.read_text(encoding="utf-8"))
     due = meta.get("due_date") or meta.get("dueDate")
     planned = meta.get("planned_date") or meta.get("plannedDate")
     tags = meta.get("tags") if isinstance(meta.get("tags"), list) else []
@@ -287,9 +326,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             for proj_dir in sorted(self.vault_dir.iterdir()):
                 if not proj_dir.is_dir() or proj_dir.name.startswith("."):
                     continue
-                for p in sorted(proj_dir.glob("*.md")):
-                    if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES:
-                        tasks.append(read_task_cached(p, proj_dir.name))
+                tasks.extend(list_tasks(proj_dir, proj_dir.name))
             if excluded:
                 tasks = [t for t in tasks if t["status"].lower() not in excluded]
             if filter_expr or sort_expr or limit:
@@ -311,11 +348,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                 return
             query = parse_qs(urlparse(self.path).query)
             excluded = {s.strip().lower() for s in query.get("exclude", [""])[0].split(",") if s.strip()}
-            tasks = [
-                read_task_cached(p, parts[2])
-                for p in sorted(proj_dir.glob("*.md"))
-                if not p.name.startswith(".") and p.name.lower() not in IGNORED_FILES
-            ]
+            tasks = list_tasks(proj_dir, parts[2])
             if excluded:
                 tasks = [t for t in tasks if t["status"].lower() not in excluded]
             tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
@@ -403,13 +436,13 @@ class VaultHandler(BaseHTTPRequestHandler):
             if isinstance(rename, dict) and rename.get("from") and rename.get("to"):
                 old_b, new_b = str(rename["from"]), str(rename["to"])
                 for p in proj_dir.glob("*.md"):
-                    if p.name.startswith(".") or p.name.lower() in IGNORED_FILES:
+                    if not is_task_file(p.name):
                         continue
-                    t_meta, _ = parse_frontmatter(p.read_text(encoding="utf-8"))
-                    t = read_task_file(p, parts[2])
+                    parsed = parse_frontmatter(p.read_text(encoding="utf-8"))
+                    t = read_task_file(p, parts[2], parsed)
                     if t["status"] == old_b:
                         t["status"] = new_b
-                        write_task_file(p, t, t_meta)
+                        write_task_file(p, t, parsed[0])
             yaml_text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).strip()
             content = f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
             atomic_write(index_path, content)
@@ -420,8 +453,9 @@ class VaultHandler(BaseHTTPRequestHandler):
             if not task_path.is_file():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Task not found"})
                 return
-            existing_meta, _ = parse_frontmatter(task_path.read_text(encoding="utf-8"))
-            current = read_task_file(task_path, parts[2])
+            parsed = parse_frontmatter(task_path.read_text(encoding="utf-8"))
+            existing_meta = parsed[0]
+            current = read_task_file(task_path, parts[2], parsed)
             updates = self._read_json()
             for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "color", "body"):
                 if key in updates:
@@ -493,16 +527,11 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
     for proj_dir in vault_dir.iterdir():
         if not proj_dir.is_dir() or proj_dir.name.startswith("."):
             continue
-        for md_file in proj_dir.glob("*.md"):
-            if md_file.name.startswith(".") or md_file.name.lower() in IGNORED_FILES:
-                continue
-            try:
-                task = read_task_cached(md_file, proj_dir.name)
-            except yaml.YAMLError:
-                continue
+        for task in list_tasks(proj_dir, proj_dir.name, skip_errors=True):
             if cutoff and task["status"].lower() == "done" and task.get("updated_at"):
                 try:
                     if datetime.fromisoformat(task["updated_at"]).timestamp() < cutoff:
+                        md_file = proj_dir / f"{task['id']}.md"
                         tp0 = time.perf_counter()
                         md_file.unlink()
                         with _CACHE_LOCK:
