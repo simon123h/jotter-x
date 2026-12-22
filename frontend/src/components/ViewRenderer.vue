@@ -545,44 +545,60 @@ defineExpose({ toggleFilter });
 }
 .view-renderer.layout-columns {
   display: flex;
-  gap: 14px;
-  padding: 16px;
+  gap: 0;
+  padding: 0;
   overflow-x: auto;
   height: 100%;
-  align-items: flex-start;
+  align-items: stretch;
 }
 .view-renderer.layout-columns.is-grid {
   display: grid;
   overflow-x: hidden;
   overflow-y: auto;
+  align-items: stretch;
 }
 .view-renderer.layout-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: 0;
+  padding: 0;
   overflow-y: auto;
   height: 100%;
 }
 .view-group {
   background: var(--theme-bg-column);
-  border: 1px solid var(--theme-border);
-  border-radius: 10px;
-  padding: 10px;
-  min-width: 260px;
-  flex: 1 0 260px;
+  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.layout-columns .view-group {
+  min-width: 280px;
+  flex: 1;
+  border-right: 1px solid var(--theme-border);
+}
+.layout-columns .view-group:last-child {
+  border-right: none;
+}
+.layout-columns.is-grid .view-group {
+  min-width: 0;
+  border-right: 1px solid var(--theme-border);
+  border-bottom: 1px solid var(--theme-border);
 }
 .layout-list .view-group {
   min-width: 0;
   flex: none;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--theme-border);
+}
+.layout-list .view-group:last-child {
+  border-bottom: none;
 }
 .view-group-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
-  font-weight: 600;
-  font-size: 13px;
+  padding: 0.1rem 0.25rem;
 }
 .view-group-header.collapsible {
   cursor: pointer;
@@ -591,18 +607,29 @@ defineExpose({ toggleFilter });
 .view-group-title {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--theme-text-main);
 }
 .chevron {
   color: var(--theme-text-muted);
 }
 .view-group-count {
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--theme-text-muted);
-  font-size: 12px;
+  background: var(--theme-bg-card);
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
 }
 .view-group-items {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  gap: 0.35rem;
+  padding: 8px 6px;
+  overflow-y: auto;
+  align-content: start;
 }
 </style>
