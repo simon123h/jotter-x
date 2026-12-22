@@ -4,7 +4,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from view_dsl import matches_filter, query_tasks
+from view_dsl import FilterSyntaxError, matches_filter, query_tasks, validate_filter
 
 
 def _base_task(**overrides):
@@ -71,3 +71,28 @@ def test_parentheses_and_not_grouping() -> None:
     # Quoted value containing 'and' / 'or' must stay intact.
     t_quoted = _base_task(tags=["work and play"])
     assert matches_filter(t_quoted, 'tags contains "work and play"')
+
+
+def test_free_text_fallback_and_syntax_errors() -> None:
+    t = _base_task(title="Buy milk", body="Whole milk from corner store")
+    assert matches_filter(t, "milk")
+    assert matches_filter(t, "corner store")
+    assert matches_filter(t, "milk and status == todo")
+    assert not matches_filter(t, "gaegea")
+    assert not matches_filter(t, "gaegea and status == todo")
+
+    for bad in [
+        "(status == todo",
+        "status == todo)",
+        "()",
+        "status == todo and",
+        "or status == todo",
+        "not",
+        "status === done",
+        "status = done",
+    ]:
+        try:
+            validate_filter(bad)
+            raise AssertionError(f"Expected FilterSyntaxError for: {bad!r}")
+        except FilterSyntaxError:
+            pass

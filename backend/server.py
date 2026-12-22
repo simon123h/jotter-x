@@ -24,7 +24,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
 
-from view_dsl import query_tasks
+from view_dsl import FilterSyntaxError, query_tasks
 
 IGNORED_FILES = {"index.md", "readme.md"}
 DEFAULT_BUCKETS = ["todo", "doing", "done"]
@@ -320,13 +320,17 @@ class VaultHandler(BaseHTTPRequestHandler):
             if excluded:
                 tasks = [t for t in tasks if t["status"].lower() not in excluded]
             if filter_expr or sort_expr or limit:
-                tasks = query_tasks(
-                    tasks,
-                    filter_expr=filter_expr,
-                    sort_expr=sort_expr,
-                    limit=limit,
-                    active_project_id=active_project,
-                )
+                try:
+                    tasks = query_tasks(
+                        tasks,
+                        filter_expr=filter_expr,
+                        sort_expr=sort_expr,
+                        limit=limit,
+                        active_project_id=active_project,
+                    )
+                except FilterSyntaxError as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                    return
             else:
                 tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
             self._send_json(HTTPStatus.OK, tasks)

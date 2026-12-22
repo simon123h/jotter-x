@@ -159,6 +159,7 @@ async function handleProjectPrompt(value: string) {
     <TopBar
       ref="topBarRef"
       v-model:filter-text="filterText"
+      :filter-error="store.filterError"
       :active-view-id="activeViewId"
       :views="viewsStore.allViews"
       :can-edit-active-view="viewsStore.isCustomView(activeViewId)"

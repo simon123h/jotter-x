@@ -8,6 +8,7 @@ const props = defineProps<{
   projectTitle: string;
   hasProject: boolean;
   filterText: string;
+  filterError?: string | null;
   activeViewId: string;
   views: ViewDef[];
   canEditActiveView?: boolean;
@@ -61,15 +62,17 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         <Menu :size="18" />
       </button>
       <h2>{{ projectTitle }}</h2>
-      <div class="search-box">
+      <div class="search-box" :class="{ invalid: !!filterError }">
         <Search :size="15" class="search-icon" />
         <input
           ref="searchInputRef"
           :value="filterText"
           type="search"
           :placeholder="t.filterPlaceholder"
+          :title="filterError ?? undefined"
           @input="emit('update:filterText', ($event.target as HTMLInputElement).value)"
         />
+        <span v-if="filterError" class="filter-error" role="alert">{{ filterError }}</span>
       </div>
       <div v-if="hasProject" class="topbar-actions">
         <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')"><Plus :size="16" /> {{ t.addTask }}</button>
@@ -237,6 +240,19 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   border-radius: 6px;
   font-size: 0.85rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.search-box.invalid input {
+  border-color: #ef4444;
+}
+.filter-error {
+  position: absolute;
+  right: 0.6rem;
+  font-size: 0.72rem;
+  color: #ef4444;
+  background: var(--theme-bg-card);
+  padding: 0.05rem 0.35rem;
+  border-radius: 4px;
+  pointer-events: none;
 }
 .filter-pill {
   background: var(--theme-bg-column);

@@ -19,6 +19,11 @@ DATE_FIELDS = {"due", "planned", "updated_at", "created_at"}
 _REL_DATE_RE = re.compile(r"^([+-]?\d+)d$")
 _ATOM_RE = re.compile(r"^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$")
 _TOKEN_RE = re.compile(r"""\s*(?:(\()|(\))|(\[[^\]]*\])|("[^"]*"|'[^']*')|([^\s()]+))""")
+_BAD_OP_RE = re.compile(r"^(===|!==|<>|=)$")
+
+
+class FilterSyntaxError(ValueError):
+  """Raised when a DSL filter expression has invalid syntax."""
 
 
 def _resolve_date_token(token: str) -> str:
@@ -62,7 +67,10 @@ def _eval_atom(task: dict[str, Any], expr: str, active_project_id: str | None) -
         return True
     match = _ATOM_RE.match(trimmed)
     if not match:
-        return True
+        # Free-text fallback: search task title and body case-insensitively.
+        needle = _strip_quotes(trimmed).lower()
+        haystack = f"{task.get('title', '')}\n{task.get('body', '')}".lower()
+        return needle in haystack
     field, op, raw_val = match.groups()
     actual = _get_field(task, field)
     val_str = _strip_quotes(raw_val)
@@ -114,7 +122,7 @@ def _tokenize(expr: str) -> list[str]:
 
 
 class _FilterParser:
-    def __init__(self, tokens: list[str], task: dict[str, Any], active_project_id: str | None) -> None:
+    def __init__(self, tokens: list[str], task: dict[str, Any] | None, active_project_id: str | None) -> None:
         self.tokens = tokens
         self.pos = 0
         self.task = task
@@ -128,10 +136,20 @@ class _FilterParser:
         self.pos += 1
         return tok
 
+    def parse(self) -> bool:
+        val = self.parse_or()
+        if (tok := self._peek()) is not None:
+            if tok == ")":
+                raise FilterSyntaxError("Unmatched ')'")
+            raise FilterSyntaxError(f"Unexpected token '{tok}'")
+        return val
+
     def parse_or(self) -> bool:
         left = self.parse_and()
         while (tok := self._peek()) is not None and tok.lower() == "or":
             self._consume()
+            if self._peek() is None:
+                raise FilterSyntaxError("Expected expression after 'or'")
             right = self.parse_and()
             left = left or right
         return left
@@ -140,27 +158,51 @@ class _FilterParser:
         left = self.parse_not()
         while (tok := self._peek()) is not None and tok.lower() == "and":
             self._consume()
+            if self._peek() is None:
+                raise FilterSyntaxError("Expected expression after 'and'")
             right = self.parse_not()
             left = left and right
         return left
 
     def parse_not(self) -> bool:
         tok = self._peek()
-        if tok is not None and tok.lower() == "not":
+        if tok is None:
+            raise FilterSyntaxError("Unexpected end of filter expression")
+        if tok.lower() == "not":
             self._consume()
+            if self._peek() is None:
+                raise FilterSyntaxError("Expected expression after 'not'")
             return not self.parse_not()
         if tok == "(":
             self._consume()
-            val = self.parse_or()
             if self._peek() == ")":
-                self._consume()
+                raise FilterSyntaxError("Empty parentheses '()'")
+            val = self.parse_or()
+            if self._peek() != ")":
+                raise FilterSyntaxError("Unclosed '('")
+            self._consume()
             return val
+        if tok == ")":
+            raise FilterSyntaxError("Unmatched ')'")
+        if tok.lower() in ("and", "or"):
+            raise FilterSyntaxError(f"Unexpected operator '{tok}'")
         parts: list[str] = []
         while (t := self._peek()) is not None and t not in ("(", ")") and t.lower() not in ("and", "or"):
             parts.append(self._consume())
-        if not parts:
+        if len(parts) >= 2 and _BAD_OP_RE.match(parts[1]):
+            raise FilterSyntaxError(f"Invalid operator '{parts[1]}'")
+        if self.task is None:
             return True
         return _eval_atom(self.task, " ".join(parts), self.active_project_id)
+
+
+def validate_filter(filter_expr: str | None) -> None:
+    if not filter_expr or not filter_expr.strip():
+        return
+    tokens = _tokenize(filter_expr)
+    if not tokens:
+        return
+    _FilterParser(tokens, None, None).parse()
 
 
 def matches_filter(
@@ -173,7 +215,7 @@ def matches_filter(
     tokens = _tokenize(filter_expr)
     if not tokens:
         return True
-    return _FilterParser(tokens, task, active_project_id).parse_or()
+    return _FilterParser(tokens, task, active_project_id).parse()
 
 
 def _compare_values(va: Any, vb: Any) -> int:
@@ -227,6 +269,7 @@ def query_tasks(
     limit: int | None = None,
     active_project_id: str | None = None,
 ) -> list[dict[str, Any]]:
+    validate_filter(filter_expr)
     result = [t for t in tasks if matches_filter(t, filter_expr, active_project_id)]
     result = sort_tasks(result, sort_expr)
     if limit is not None and limit > 0:

@@ -28,6 +28,7 @@ function createVaultStore() {
   const projects = ref<Project[]>([]);
   const allTasks = ref<Task[]>([]);
   const activeProjectId = ref<string | null>(null);
+  const filterError = ref<string | null>(null);
   const connectionError = ref(false);
 
   // Guards against stale reads overwriting optimistic state: a full task
@@ -205,7 +206,15 @@ function createVaultStore() {
     const qs = params.toString();
     try {
       const res = await fetch(qs ? `/api/tasks?${qs}` : "/api/tasks");
-      if (!res.ok || seq !== viewLoadSeq) return;
+      if (seq !== viewLoadSeq) return;
+      if (res.status === 400) {
+        const body = await res.json().catch(() => ({}));
+        filterError.value = typeof body?.error === "string" ? body.error : "Invalid filter syntax";
+        connectionError.value = false;
+        return;
+      }
+      if (!res.ok) return;
+      filterError.value = null;
       connectionError.value = false;
       const data: Task[] = await res.json();
       if (seq !== viewLoadSeq || pendingMutations > 0 || mutationGen !== genAtStart) return;
@@ -220,6 +229,7 @@ function createVaultStore() {
     loadAllTasks,
     projects,
     activeProjectId,
+    filterError,
     connectionError,
     loadProjects,
     createProject,
