@@ -71,40 +71,8 @@ function submitAdd() {
 </template>
 
 <style scoped>
-.backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 50;
-}
 .modal {
-  background: var(--theme-bg-card);
-  color: var(--theme-text-main);
-  border: 1px solid var(--theme-border);
   width: min(420px, 92vw);
-  border-radius: 12px;
-  padding: 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-.modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.modal-header h3 {
-  margin: 0;
-  font-size: 1rem;
-}
-.icon-btn {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--theme-text-muted);
 }
 .tag-pills {
   display: flex;
@@ -148,8 +116,6 @@ function submitAdd() {
   padding: 0.4rem 0.55rem;
 }
 .btn-primary {
-  background: var(--theme-primary);
-  color: #fff;
   border: none;
   border-radius: 6px;
   padding: 0.4rem 0.85rem;
