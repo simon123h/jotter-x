@@ -27,6 +27,7 @@ import yaml
 from view_dsl import query_tasks
 
 IGNORED_FILES = {"index.md", "readme.md"}
+DEFAULT_BUCKETS = ["todo", "doing", "done"]
 RESERVED_NAMES = {
     "index",
     "readme",
@@ -81,6 +82,11 @@ def parse_frontmatter(text: str) -> tuple[dict[str, Any], str]:
     return data, body
 
 
+def dump_frontmatter(meta: dict[str, Any], body: str = "") -> str:
+    yaml_text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).strip()
+    return f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
+
+
 def atomic_write(path: Path, content: str) -> None:
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     tmp.write_text(content, encoding="utf-8")
@@ -104,6 +110,13 @@ def slugify(title: str, used_ids: set[str]) -> str:
     return candidate
 
 
+def _extract_buckets(meta: dict[str, Any]) -> list[str]:
+    raw = meta.get("buckets")
+    if isinstance(raw, list) and raw:
+        return [str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b) for b in raw]
+    return list(DEFAULT_BUCKETS)
+
+
 def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
     projects: list[dict[str, Any]] = []
     for entry in sorted(vault_dir.iterdir()):
@@ -111,7 +124,7 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
             continue
         index_path = entry / "index.md"
         title = entry.name
-        buckets = ["todo", "doing", "done"]
+        buckets = list(DEFAULT_BUCKETS)
         pos = 1000.0
         if index_path.is_file():
             meta, _ = parse_frontmatter(index_path.read_text(encoding="utf-8"))
@@ -119,11 +132,7 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
                 continue
             if meta.get("title"):
                 title = str(meta["title"])
-            if isinstance(meta.get("buckets"), list) and meta["buckets"]:
-                buckets = [
-                    str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b)
-                    for b in meta["buckets"]
-                ]
+            buckets = _extract_buckets(meta)
             try:
                 pos = float(meta.get("position", 1000.0))
             except (TypeError, ValueError):
@@ -230,26 +239,15 @@ def write_task_file(path: Path, data: dict[str, Any], existing_meta: dict[str, A
     meta["title"] = data["title"]
     meta["status"] = data["status"]
     meta["position"] = data["position"]
-    if data.get("tags"):
-        meta["tags"] = data["tags"]
-    else:
-        meta.pop("tags", None)
-    if data.get("due_date"):
-        meta["due_date"] = data["due_date"]
-    else:
-        meta.pop("due_date", None)
-    if data.get("planned_date"):
-        meta["planned_date"] = data["planned_date"]
-    else:
-        meta.pop("planned_date", None)
+    for key in ("tags", "due_date", "planned_date", "color"):
+        if data.get(key):
+            meta[key] = data[key]
+        else:
+            meta.pop(key, None)
     if data.get("priority") and data["priority"] != "none":
         meta["priority"] = data["priority"]
     else:
         meta.pop("priority", None)
-    if data.get("color"):
-        meta["color"] = data["color"]
-    else:
-        meta.pop("color", None)
     meta.setdefault("created_at", now)
     meta["updated_at"] = now
 
@@ -258,9 +256,8 @@ def write_task_file(path: Path, data: dict[str, Any], existing_meta: dict[str, A
         if k not in ordered:
             ordered[k] = v
 
-    yaml_text = yaml.safe_dump(ordered, sort_keys=False, allow_unicode=True).strip()
     body = data.get("body", "").strip("\n")
-    content = f"---\n{yaml_text}\n---\n\n{body}\n" if body else f"---\n{yaml_text}\n---\n"
+    content = dump_frontmatter(ordered, f"{body}\n" if body else "")
     atomic_write(path, content)
 
 
@@ -270,21 +267,11 @@ class VaultHandler(BaseHTTPRequestHandler):
 
     def log_message(self, format: str, *args: Any) -> None:
         ts = datetime.now().strftime("%H:%M:%S")
-        use_color = sys.stderr.isatty() and "NO_COLOR" not in os.environ
         if len(args) >= 2 and isinstance(args[0], str) and " " in args[0]:
-            parts = args[0].split(" ", 2)
-            req = f"{parts[0]} {parts[1]}" if len(parts) >= 2 else args[0]
-            code_str = str(args[1])
-            if use_color:
-                code_num = int(code_str) if code_str.isdigit() else 0
-                color = "\033[32m" if 200 <= code_num < 300 else "\033[33m" if 300 <= code_num < 500 else "\033[31m"
-                sys.stderr.write(f"\033[2m[{ts}]\033[0m {req} {color}{code_str}\033[0m\n")
-            else:
-                sys.stderr.write(f"[{ts}] {req} {code_str}\n")
+            req = " ".join(args[0].split(" ", 2)[:2])
+            sys.stderr.write(f"[{ts}] {req} {args[1]}\n")
         else:
-            msg = format % args if args else format
-            prefix = f"\033[2m[{ts}]\033[0m" if use_color else f"[{ts}]"
-            sys.stderr.write(f"{prefix} {msg}\n")
+            sys.stderr.write(f"[{ts}] {format % args if args else format}\n")
 
     def _send_json(self, status: int, payload: Any) -> None:
         self.send_response(status)
@@ -300,6 +287,9 @@ class VaultHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _parts(self) -> list[str]:
+        return [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+
     def _read_json(self) -> dict[str, Any]:
         length = int(self.headers.get("Content-Length", "0"))
         if length == 0:
@@ -310,7 +300,7 @@ class VaultHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NO_CONTENT, {})
 
     def do_GET(self) -> None:  # noqa: N802
-        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        parts = self._parts()
         if parts == ["api", "projects"]:
             self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
             return
@@ -373,7 +363,7 @@ class VaultHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_POST(self) -> None:  # noqa: N802
-        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        parts = self._parts()
         if parts == ["api", "projects"]:
             payload = self._read_json()
             title = str(payload.get("title") or "Untitled Project").strip() or "Untitled Project"
@@ -381,9 +371,8 @@ class VaultHandler(BaseHTTPRequestHandler):
             project_id = slugify(title, used_ids)
             proj_dir = self.vault_dir / project_id
             proj_dir.mkdir(parents=True, exist_ok=True)
-            buckets = ["todo", "doing", "done"]
-            yaml_text = yaml.safe_dump({"title": title, "buckets": buckets}, sort_keys=False, allow_unicode=True).strip()
-            atomic_write(proj_dir / "index.md", f"---\n{yaml_text}\n---\n")
+            buckets = list(DEFAULT_BUCKETS)
+            atomic_write(proj_dir / "index.md", dump_frontmatter({"title": title, "buckets": buckets}))
             self._send_json(HTTPStatus.CREATED, {"id": project_id, "title": title, "buckets": buckets})
             return
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
@@ -414,7 +403,7 @@ class VaultHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_PATCH(self) -> None:  # noqa: N802
-        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        parts = self._parts()
         if len(parts) == 3 and parts[:2] == ["api", "projects"]:
             proj_dir = self.vault_dir / parts[2]
             if not proj_dir.is_dir():
@@ -443,9 +432,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                     if t["status"] == old_b:
                         t["status"] = new_b
                         write_task_file(p, t, parsed[0])
-            yaml_text = yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).strip()
-            content = f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
-            atomic_write(index_path, content)
+            atomic_write(index_path, dump_frontmatter(meta, body))
             self._send_json(HTTPStatus.OK, {"id": parts[2], "buckets": meta.get("buckets", [])})
             return
         if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
@@ -466,15 +453,11 @@ class VaultHandler(BaseHTTPRequestHandler):
                 if not target_dir.is_dir():
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "Target project not found"})
                     return
-                target_buckets = ["todo", "doing", "done"]
+                target_buckets = list(DEFAULT_BUCKETS)
                 target_index = target_dir / "index.md"
                 if target_index.is_file():
                     idx_meta, _ = parse_frontmatter(target_index.read_text(encoding="utf-8"))
-                    if isinstance(idx_meta.get("buckets"), list) and idx_meta["buckets"]:
-                        target_buckets = [
-                            str(b["name"]) if isinstance(b, dict) and b.get("name") else str(b)
-                            for b in idx_meta["buckets"]
-                        ]
+                    target_buckets = _extract_buckets(idx_meta)
                 if current["status"] not in target_buckets:
                     current["status"] = target_buckets[0]
                 current["project_id"] = target_proj
@@ -487,7 +470,7 @@ class VaultHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
     def do_DELETE(self) -> None:  # noqa: N802
-        parts = [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
+        parts = self._parts()
         if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
             task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
             if not task_path.is_file():
@@ -548,7 +531,7 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
 
 def main() -> None:
     load_dotenv()
-    default_vault = os.environ.get("VAULT_PATH") or os.environ.get("JOTTER_VAULT") or "./vault"
+    default_vault = os.environ.get("VAULT_PATH") or "./vault"
     default_static = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     default_purge = int(os.environ.get("PURGE_DONE_DAYS") or 90)
     parser = argparse.ArgumentParser(description=__doc__)
