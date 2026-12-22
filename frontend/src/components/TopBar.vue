@@ -14,7 +14,7 @@ const props = defineProps<{
 }>();
 
 function isPillActive(token: string): boolean {
-  if (props.activeViewId === "kanban") {
+  if (props.activeViewId === "kanban" && !token.includes("!=")) {
     return props.filterText.split(/\s+/).includes(token);
   }
   return hasDslClause(props.filterText, token);
@@ -112,6 +112,22 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
           @click="emit('toggle-filter', '!important')"
         >
           {{ t.important }}
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          :class="{ active: isPillActive('status != done') }"
+          @click="emit('toggle-filter', 'status != done')"
+        >
+          {{ isPillActive('status != done') ? t.showDone : t.hideDone }}
+        </button>
+        <button
+          type="button"
+          class="filter-pill"
+          :class="{ active: isPillActive('status != archive') }"
+          @click="emit('toggle-filter', 'status != archive')"
+        >
+          {{ isPillActive('status != archive') ? t.showArchive : t.hideArchive }}
         </button>
       </div>
     </div>

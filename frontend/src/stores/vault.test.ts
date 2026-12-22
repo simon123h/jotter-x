@@ -74,9 +74,6 @@ describe("useVaultStore", () => {
 
     await store.deleteTask("work", "t2");
     expect(store.tasks).toHaveLength(1);
-
-    await store.toggleHiddenColumn("done");
-    expect(store.showDone).toBe(true);
   });
 
   it("creates projects and reorders projects and buckets", async () => {

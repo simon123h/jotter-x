@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "@lucide/vue";
 import { useKeyboard } from "../composables/useKeyboard";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
 import { dateIso } from "../utils/dates";
-import { getDropMutation, groupTasks, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
+import { getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
 import BulkActionBar from "./BulkActionBar.vue";
 import BulkColorModal from "./BulkColorModal.vue";
 import BulkDateModal from "./BulkDateModal.vue";
@@ -45,6 +45,8 @@ const collapsed = ref<Set<string>>(new Set());
 const dragged = ref<{ task: Task; fromGroup: string } | null>(null);
 
 const isKanban = computed(() => props.view.id === "kanban");
+const showDone = computed(() => !hasDslClause(props.filterText, "status != done"));
+const showArchive = computed(() => !hasDslClause(props.filterText, "status != archive"));
 
 function openCreateModal(bucket?: string) {
   createBucket.value = bucket;
@@ -54,8 +56,8 @@ function openCreateModal(bucket?: string) {
 function visibleColumnBuckets(): string[] {
   return props.project.buckets.filter((b) => {
     const l = b.toLowerCase();
-    if (l === "done" && !store.showDone) return false;
-    if (l === "archive" && !store.showArchive) return false;
+    if (l === "done" && !showDone.value) return false;
+    if (l === "archive" && !showArchive.value) return false;
     return true;
   });
 }
@@ -67,10 +69,21 @@ function withinDays(iso: string | null | undefined, days: number): boolean {
 }
 
 const kanbanFilteredTasks = computed(() => {
-  const q = props.filterText.trim().toLowerCase();
-  if (!q) return store.tasks;
-  const tokens = q.split(/\s+/);
-  return store.tasks.filter((t) =>
+  const base = store.tasks.filter((t) => {
+    const s = t.status.toLowerCase();
+    if (s === "done" && !showDone.value) return false;
+    if (s === "archive" && !showArchive.value) return false;
+    return true;
+  });
+  const stripped = props.filterText
+    .replace(/\bproject\s*==\s*\$active\b/gi, "")
+    .replace(/\bstatus\s*!=\s*(done|archive)\b/gi, "")
+    .replace(/\band\b/gi, " ")
+    .trim()
+    .toLowerCase();
+  if (!stripped) return base;
+  const tokens = stripped.split(/\s+/);
+  return base.filter((t) =>
     tokens.every((tok) => {
       if (tok.startsWith("#")) return t.tags.some((tag) => tag.includes(tok.slice(1)));
       if (tok === "!important") return t.priority === "high" || t.priority === "urgent";
@@ -288,7 +301,7 @@ function toggleSelectTask(task: Task) {
 }
 
 function toggleFilter(token: string) {
-  if (!isKanban.value) {
+  if (!isKanban.value || token.includes("!=")) {
     emit("update:filterText", toggleDslClause(props.filterText, token));
     return;
   }
@@ -298,8 +311,8 @@ function toggleFilter(token: string) {
     emit("update:filterText", parts.filter((p) => p !== token).join(" "));
     return;
   }
-  if (token.startsWith("review:") && !store.showDone) {
-    store.toggleHiddenColumn("done");
+  if (token.startsWith("review:") && !showDone.value) {
+    emit("update:filterText", toggleDslClause(props.filterText, "status != done"));
   }
   emit("update:filterText", [...parts, token].join(" "));
 }
@@ -373,6 +386,8 @@ defineExpose({ toggleFilter });
     :tasks="kanbanFilteredTasks"
     :focused-task-id="focusedTaskId"
     :selected-ids="selectedIds"
+    :show-done="showDone"
+    :show-archive="showArchive"
     @move="handleMoveTask"
     @move-many="handleMoveTasks"
     @reorder-buckets="store.reorderBuckets(project.id, $event)"

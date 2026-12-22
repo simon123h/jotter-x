@@ -26,8 +26,8 @@ const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
 const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
-if (typeof route.query.q === "string") filterText.value = route.query.q;
 const activeView = computed(() => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]);
+filterText.value = typeof route.query.q === "string" ? route.query.q : (activeView.value.filter ?? "");
 const effectiveView = computed(() => ({
   ...activeView.value,
   filter: filterText.value || undefined,
@@ -47,7 +47,7 @@ function handleToggleFilter(token: string) {
 function selectView(id: string) {
   activeViewId.value = id;
   const v = viewsStore.allViews.find((x) => x.id === id);
-  filterText.value = id === "kanban" ? "" : (v?.filter ?? "");
+  filterText.value = v?.filter ?? "";
   syncUrlQuery();
 }
 

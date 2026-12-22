@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { Eye, EyeOff, MoreVertical, Plus } from "@lucide/vue";
+import { MoreVertical, Plus } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
 import { dateIso } from "../utils/dates";
@@ -14,6 +14,8 @@ const props = defineProps<{
   tasks: Task[];
   focusedTaskId?: string | null;
   selectedIds?: Set<string>;
+  showDone: boolean;
+  showArchive: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -103,14 +105,11 @@ function setHorizon(val: string) {
   localStorage.setItem("my-notes-horizon", String(n));
 }
 
-const hasDone = computed(() => props.project.buckets.some((b) => b.toLowerCase() === "done"));
-const hasArchive = computed(() => props.project.buckets.some((b) => b.toLowerCase() === "archive"));
-
 const visibleBuckets = computed(() =>
   props.project.buckets.filter((b) => {
     const lower = b.toLowerCase();
-    if (lower === "done" && !store.showDone) return false;
-    if (lower === "archive" && !store.showArchive) return false;
+    if (lower === "done" && !props.showDone) return false;
+    if (lower === "archive" && !props.showArchive) return false;
     return true;
   })
 );
@@ -374,15 +373,7 @@ function onDrop(targetBucket: string) {
         </button>
       </form>
 
-      <div v-if="hasDone || hasArchive" class="visibility-toggles">
-        <button v-if="hasDone" type="button" class="toggle-btn" @click="store.toggleHiddenColumn('done')">
-          <component :is="store.showDone ? EyeOff : Eye" :size="14" />
-          {{ store.showDone ? t.hideDone : t.showDone }}
-        </button>
-        <button v-if="hasArchive" type="button" class="toggle-btn" @click="store.toggleHiddenColumn('archive')">
-          <component :is="store.showArchive ? EyeOff : Eye" :size="14" />
-          {{ store.showArchive ? t.hideArchive : t.showArchive }}
-        </button>
+      <div class="visibility-toggles">
         <label class="horizon-row" title="Hide tasks planned further away than N days (0 = off)">
           <span>Horizon (d)</span>
           <input type="number" min="0" :value="horizonDays" @input="setHorizon(($event.target as HTMLInputElement).value)" />
