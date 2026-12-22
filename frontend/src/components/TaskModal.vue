@@ -9,6 +9,7 @@ const props = defineProps<{
   task: Task | null;
   buckets: string[];
   defaultBucket?: string;
+  defaults?: Partial<Task>;
 }>();
 
 const emit = defineEmits<{
@@ -30,12 +31,12 @@ const COLORS = [
 
 const titleInputRef = ref<HTMLInputElement | null>(null);
 const title = ref(props.task?.title ?? "");
-const status = ref(props.task?.status ?? props.defaultBucket ?? props.buckets[0] ?? "todo");
-const priority = ref(props.task?.priority ?? "none");
-const color = ref(props.task?.color ?? "");
-const dueDate = ref(props.task?.due_date ?? "");
-const plannedDate = ref(props.task?.planned_date ?? "");
-const tagsText = ref(props.task?.tags.join(", ") ?? "");
+const status = ref(props.task?.status ?? props.defaultBucket ?? props.defaults?.status ?? props.buckets[0] ?? "todo");
+const priority = ref(props.task?.priority ?? props.defaults?.priority ?? "none");
+const color = ref(props.task?.color ?? props.defaults?.color ?? "");
+const dueDate = ref(props.task?.due_date ?? props.defaults?.due_date ?? "");
+const plannedDate = ref(props.task?.planned_date ?? props.defaults?.planned_date ?? "");
+const tagsText = ref(props.task?.tags.join(", ") ?? props.defaults?.tags?.join(", ") ?? "");
 const body = ref(props.task?.body ?? "");
 const newChecklistItem = ref("");
 const ignoredTokens = ref<Set<string>>(new Set());

@@ -18,6 +18,7 @@ PRIORITY_RANK: dict[str, int] = {
 DATE_FIELDS = {"due", "planned", "updated_at", "created_at"}
 _REL_DATE_RE = re.compile(r"^([+-]?\d+)d$")
 _ATOM_RE = re.compile(r"^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$")
+_TOKEN_RE = re.compile(r"""\s*(?:(\()|(\))|(\[[^\]]*\])|("[^"]*"|'[^']*')|([^\s()]+))""")
 
 
 def _resolve_date_token(token: str) -> str:
@@ -59,8 +60,6 @@ def _eval_atom(task: dict[str, Any], expr: str, active_project_id: str | None) -
     trimmed = expr.strip()
     if not trimmed:
         return True
-    if trimmed.startswith("not "):
-        return not _eval_atom(task, trimmed[4:], active_project_id)
     match = _ATOM_RE.match(trimmed)
     if not match:
         return True
@@ -106,6 +105,64 @@ def _eval_atom(task: dict[str, Any], expr: str, active_project_id: str | None) -
     return True
 
 
+def _tokenize(expr: str) -> list[str]:
+    tokens: list[str] = []
+    for m in _TOKEN_RE.finditer(expr):
+        tok = next(g for g in m.groups() if g is not None)
+        tokens.append(tok)
+    return tokens
+
+
+class _FilterParser:
+    def __init__(self, tokens: list[str], task: dict[str, Any], active_project_id: str | None) -> None:
+        self.tokens = tokens
+        self.pos = 0
+        self.task = task
+        self.active_project_id = active_project_id
+
+    def _peek(self) -> str | None:
+        return self.tokens[self.pos] if self.pos < len(self.tokens) else None
+
+    def _consume(self) -> str:
+        tok = self.tokens[self.pos]
+        self.pos += 1
+        return tok
+
+    def parse_or(self) -> bool:
+        left = self.parse_and()
+        while (tok := self._peek()) is not None and tok.lower() == "or":
+            self._consume()
+            right = self.parse_and()
+            left = left or right
+        return left
+
+    def parse_and(self) -> bool:
+        left = self.parse_not()
+        while (tok := self._peek()) is not None and tok.lower() == "and":
+            self._consume()
+            right = self.parse_not()
+            left = left and right
+        return left
+
+    def parse_not(self) -> bool:
+        tok = self._peek()
+        if tok is not None and tok.lower() == "not":
+            self._consume()
+            return not self.parse_not()
+        if tok == "(":
+            self._consume()
+            val = self.parse_or()
+            if self._peek() == ")":
+                self._consume()
+            return val
+        parts: list[str] = []
+        while (t := self._peek()) is not None and t not in ("(", ")") and t.lower() not in ("and", "or"):
+            parts.append(self._consume())
+        if not parts:
+            return True
+        return _eval_atom(self.task, " ".join(parts), self.active_project_id)
+
+
 def matches_filter(
     task: dict[str, Any],
     filter_expr: str | None,
@@ -113,12 +170,10 @@ def matches_filter(
 ) -> bool:
     if not filter_expr or not filter_expr.strip():
         return True
-    or_parts = re.split(r"\s+or\s+", filter_expr, flags=re.IGNORECASE)
-    for or_part in or_parts:
-        and_parts = re.split(r"\s+and\s+", or_part, flags=re.IGNORECASE)
-        if all(_eval_atom(task, part, active_project_id) for part in and_parts):
-            return True
-    return False
+    tokens = _tokenize(filter_expr)
+    if not tokens:
+        return True
+    return _FilterParser(tokens, task, active_project_id).parse_or()
 
 
 def _compare_values(va: Any, vb: Any) -> int:

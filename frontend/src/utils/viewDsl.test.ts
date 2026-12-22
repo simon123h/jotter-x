@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_VIEWS, getDropMutation, groupTasks, hasDslClause, toggleDslClause } from "./viewDsl";
+import { BUILT_IN_VIEWS, getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause } from "./viewDsl";
 import type { Task } from "../stores/vault";
 
 const baseTask: Task = {
@@ -38,5 +38,22 @@ describe("viewDsl", () => {
     const withRecent = toggleDslClause("", "recent:7d");
     expect(withRecent).toBe("created_at >= -7d");
     expect(hasDslClause(withRecent, "recent:7d")).toBe(true);
+  });
+
+  it("infers create defaults from unambiguous DSL filters", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    expect(
+      inferCreateDefaults('project == $active and status == doing and priority == urgent and tags contains "bug" and due == today', "work"),
+    ).toEqual({
+      project_id: "work",
+      status: "doing",
+      priority: "urgent",
+      tags: ["bug"],
+      due_date: today,
+    });
+    expect(inferCreateDefaults("project == work and (due != null or planned != null)", "personal")).toEqual({
+      project_id: "work",
+    });
+    expect(inferCreateDefaults("status == todo or status == doing", "work")).toEqual({});
   });
 });

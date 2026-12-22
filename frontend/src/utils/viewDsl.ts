@@ -31,7 +31,7 @@ export const BUILT_IN_VIEWS: ViewDef[] = [
   { id: "kanban", name: "Kanban", layout: "columns", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
   { id: "list", name: "List", layout: "list", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
   { id: "tags", name: "Tags", layout: "columns", filter: "project == $active and status != archive", group: "tags", sort: "position asc" },
-  { id: "upcoming", name: "Upcoming", layout: "list", filter: "project == $active and due != null or project == $active and planned != null", group: "dateBucket", sort: "due asc" },
+  { id: "upcoming", name: "Upcoming", layout: "list", filter: "project == $active and (due != null or planned != null)", group: "dateBucket", sort: "due asc" },
   { id: "recents", name: "Recents", layout: "list", filter: "project == $active and created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
   { id: "review", name: "Review", layout: "list", filter: "project == $active and status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
   { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, filter: "project == $active and status != done and status != archive", group: "eisenhower", sort: "priority desc" },
@@ -154,6 +154,57 @@ export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[
   }
 
   return Array.from(map.entries()).map(([key, list]) => ({ key, label: key, tasks: list }));
+}
+
+export function inferCreateDefaults(filter?: string, activeProjectId?: string | null): Partial<Task> {
+  if (!filter || !filter.trim()) return {};
+  // Skip top-level OR expressions since defaults would be ambiguous.
+  const hasTopLevelOr = (() => {
+    let depth = 0;
+    let inQuote: string | null = null;
+    for (let i = 0; i < filter.length; i++) {
+      const ch = filter[i];
+      if (inQuote) {
+        if (ch === inQuote) inQuote = null;
+        continue;
+      }
+      if (ch === '"' || ch === "'") inQuote = ch;
+      else if (ch === "(") depth++;
+      else if (ch === ")") depth = Math.max(0, depth - 1);
+      else if (depth === 0 && /^or\b/i.test(filter.slice(i)) && (i === 0 || /\s/.test(filter[i - 1]))) {
+        return true;
+      }
+    }
+    return false;
+  })();
+  if (hasTopLevelOr) return {};
+
+  const defaults: Partial<Task> = {};
+  const tags: string[] = [];
+  for (const part of splitAndClauses(filter)) {
+    const clean = part.replace(/^\(|\)$/g, "").trim();
+    if (/^not\b/i.test(clean)) continue;
+    const m = clean.match(/^(\w+)\s+(==|contains)\s+(.+)$/);
+    if (!m) continue;
+    const [, field, op, rawVal] = m;
+    const val = rawVal.trim().replace(/^["']|["']$/g, "");
+    if (!val || val === "null") continue;
+    if (op === "==" && field === "project") {
+      defaults.project_id = val === "$active" ? (activeProjectId ?? undefined) : val;
+    } else if (op === "==" && field === "status") {
+      defaults.status = val;
+    } else if (op === "==" && field === "priority") {
+      defaults.priority = val;
+    } else if (op === "==" && field === "due") {
+      defaults.due_date = resolveDateToken(val);
+    } else if (op === "==" && field === "planned") {
+      defaults.planned_date = resolveDateToken(val);
+    } else if (op === "contains" && field === "tags") {
+      if (!tags.includes(val)) tags.push(val);
+    }
+  }
+  if (tags.length > 0) defaults.tags = tags;
+  return defaults;
 }
 
 export function getDropMutation(

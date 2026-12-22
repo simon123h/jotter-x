@@ -4,7 +4,7 @@ import { ChevronDown, ChevronRight } from "@lucide/vue";
 import { useKeyboard } from "../composables/useKeyboard";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
 import { dateIso } from "../utils/dates";
-import { getDropMutation, groupTasks, toggleDslClause, type ViewDef } from "../utils/viewDsl";
+import { getDropMutation, groupTasks, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
 import BulkActionBar from "./BulkActionBar.vue";
 import BulkColorModal from "./BulkColorModal.vue";
 import BulkDateModal from "./BulkDateModal.vue";
@@ -144,9 +144,17 @@ const allProjectTags = computed(() => {
 
 const selectedTasksList = computed(() => activeTasks.value.filter((t) => targetIds.value.includes(t.id)));
 
+const createDefaults = computed(() => (isKanban.value ? {} : inferCreateDefaults(props.view.filter, props.project.id)));
+
+const createTargetProjectId = computed(() => {
+  const pid = createDefaults.value.project_id;
+  if (pid && store.projects.some((p) => p.id === pid)) return pid;
+  return props.project.id;
+});
+
 const selectedTaskBuckets = computed(() => {
-  if (!selectedTask.value) return props.project.buckets;
-  return store.projects.find((p) => p.id === selectedTask.value!.project_id)?.buckets ?? props.project.buckets;
+  const pid = selectedTask.value?.project_id ?? createTargetProjectId.value;
+  return store.projects.find((p) => p.id === pid)?.buckets ?? props.project.buckets;
 });
 
 function findTaskById(id: string): Task | undefined {
@@ -243,9 +251,13 @@ async function handleToggleSubtask(task: Task, lineIdx: number) {
 
 async function handleSaveTask(updates: Partial<Task>) {
   if (props.isCreatingTask) {
-    const bucket = updates.status || props.project.buckets[0] || "todo";
-    const maxPos = store.tasks.filter((t) => t.status === bucket).reduce((m, t) => Math.max(m, t.position), 0);
-    await store.createTask(props.project.id, {
+    const targetProjectId = createTargetProjectId.value;
+    const targetBuckets = store.projects.find((p) => p.id === targetProjectId)?.buckets ?? props.project.buckets;
+    const bucket = updates.status || targetBuckets[0] || "todo";
+    const maxPos = activeTasks.value
+      .filter((t) => t.project_id === targetProjectId && t.status === bucket)
+      .reduce((m, t) => Math.max(m, t.position), 0);
+    await store.createTask(targetProjectId, {
       ...updates,
       position: maxPos + 1000,
     });
@@ -433,6 +445,7 @@ defineExpose({ toggleFilter });
     :task="selectedTask"
     :buckets="selectedTaskBuckets"
     :default-bucket="createBucket"
+    :defaults="isCreatingTask ? createDefaults : undefined"
     @close="
       selectedTask = null;
       emit('update:isCreatingTask', false);

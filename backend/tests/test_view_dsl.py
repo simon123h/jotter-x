@@ -56,3 +56,18 @@ def test_relative_dates_sort_and_limit() -> None:
         t["id"] for t in query_tasks([recent, old, mid], filter_expr="status == done and updated_at >= -7d")
     ] == ["t1"]
     assert [t["id"] for t in query_tasks([old, recent, mid], sort_expr="priority desc", limit=2)] == ["t1", "t3"]
+
+
+def test_parentheses_and_not_grouping() -> None:
+    work_planned = _base_task(id="t1", project_id="work", planned_date="2026-12-30")
+    personal_planned = _base_task(id="t2", project_id="personal", planned_date="2026-12-30")
+    work_no_date = _base_task(id="t3", project_id="work", due_date=None, planned_date=None)
+
+    expr = "project == $active and (due != null or planned != null)"
+    assert [t["id"] for t in query_tasks([work_planned, personal_planned, work_no_date], filter_expr=expr, active_project_id="work")] == ["t1"]
+    assert matches_filter(work_no_date, "not (due != null or planned != null)")
+    assert not matches_filter(work_planned, "not (due != null or planned != null)")
+    assert matches_filter(work_planned, "not (status == done or status == archive)")
+    # Quoted value containing 'and' / 'or' must stay intact.
+    t_quoted = _base_task(tags=["work and play"])
+    assert matches_filter(t_quoted, 'tags contains "work and play"')
