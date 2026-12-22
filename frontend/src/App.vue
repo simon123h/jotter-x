@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useEventListener } from "@vueuse/core";
+import { useEventListener } from "./composables/useEvent";
 import BoardView from "./components/BoardView.vue";
 import ViewRenderer from "./components/ViewRenderer.vue";
 import { toggleDslClause, type ViewDef } from "./utils/viewDsl";
