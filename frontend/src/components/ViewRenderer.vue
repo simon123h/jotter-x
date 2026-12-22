@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { ChevronDown, ChevronRight, MoreVertical, Plus } from "@lucide/vue";
 import { useKeyboard } from "../composables/useKeyboard";
+import { t } from "../stores/i18n";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
+import { dateIso } from "../utils/dates";
 import { getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
 import BulkActionBar from "./BulkActionBar.vue";
 import BulkColorModal from "./BulkColorModal.vue";
 import BulkDateModal from "./BulkDateModal.vue";
 import BulkPickModal from "./BulkPickModal.vue";
 import BulkTagModal from "./BulkTagModal.vue";
-import KanbanBoard from "./KanbanBoard.vue";
+import ColumnModal from "./ColumnModal.vue";
 import ShortcutsModal from "./ShortcutsModal.vue";
 import TaskCard from "./TaskCard.vue";
 import TaskModal from "./TaskModal.vue";
@@ -33,6 +35,7 @@ const emit = defineEmits<{
 
 const store = useVaultStore();
 const selectedTask = ref<Task | null>(null);
+const createDefaultsOverride = ref<Partial<Task> | null>(null);
 const createBucket = ref<string | undefined>(undefined);
 const showBulkTags = ref(false);
 const showBulkColor = ref(false);
@@ -42,49 +45,81 @@ const focusedTaskId = ref<string | null>(null);
 const selectedIds = ref<Set<string>>(new Set());
 const collapsed = ref<Set<string>>(new Set());
 const dragged = ref<{ task: Task; fromGroup: string } | null>(null);
+const menuBucket = ref<string | null>(null);
+const newBucketName = ref("");
+const gridVersion = ref(0);
 
-const isKanban = computed(() => props.view.id === "kanban");
+const isStatusGrouped = computed(() => props.view.group === "status");
 const showDone = computed(() => !hasDslClause(props.filterText, "status != done"));
 const showArchive = computed(() => !hasDslClause(props.filterText, "status != archive"));
 
-function openCreateModal(bucket?: string) {
-  createBucket.value = bucket;
-  emit("update:isCreatingTask", true);
-}
-
-function visibleColumnBuckets(): string[] {
-  return props.project.buckets.filter((b) => {
-    const l = b.toLowerCase();
+const visibleGroups = computed(() => {
+  const raw = groupTasks(props.tasks, props.view, props.project.buckets);
+  if (!isStatusGrouped.value) return raw;
+  return raw.filter((g) => {
+    const l = g.key.toLowerCase();
     if (l === "done" && !showDone.value) return false;
     if (l === "archive" && !showArchive.value) return false;
     return true;
   });
-}
+});
 
-const activeTasks = computed(() => props.tasks);
-const groups = computed(() => groupTasks(props.tasks, props.view, props.project.buckets));
-const totalTasks = computed(() => groups.value.reduce((sum, g) => sum + g.tasks.length, 0));
+const totalTasks = computed(() => visibleGroups.value.reduce((sum, g) => sum + g.tasks.length, 0));
 const isCollapsible = computed(() => props.view.layout === "list" && props.view.group !== "none");
 
-const targetIds = computed(() => {
-  if (selectedIds.value.size > 0) return [...selectedIds.value];
-  return focusedTaskId.value ? [focusedTaskId.value] : [];
-});
+const gridKeyPrefix = computed(() => (isStatusGrouped.value ? props.project.id : props.view.id));
 
-const allProjectTags = computed(() => {
-  const set = new Set<string>();
-  for (const t of activeTasks.value) {
-    for (const tag of t.tags) set.add(tag);
+function getGridCols(groupKey: string): number {
+  void gridVersion.value;
+  if (props.view.layout !== "columns" || (props.view.gridCols ?? 0) > 0) return 1;
+  const raw = localStorage.getItem(`my-notes-col-grid:${gridKeyPrefix.value}:${groupKey}`);
+  const n = Number(raw);
+  return n === 2 || n === 3 ? n : 1;
+}
+
+function setGridCols(groupKey: string, cols: number) {
+  localStorage.setItem(`my-notes-col-grid:${gridKeyPrefix.value}:${groupKey}`, String(cols));
+  gridVersion.value++;
+}
+
+async function submitNewBucket() {
+  const name = newBucketName.value.trim();
+  if (!name) return;
+  newBucketName.value = "";
+  await store.addBucket(props.project.id, name);
+}
+
+function groupCreateDefaults(groupKey: string): Partial<Task> {
+  if (props.view.group === "status") return { status: groupKey };
+  if (props.view.group === "priority") return { priority: groupKey };
+  if (props.view.group === "tags" && groupKey !== "untagged") return { tags: [groupKey] };
+  if (props.view.group === "project") return { project_id: groupKey };
+  if (props.view.group === "dateBucket") {
+    if (groupKey === "Today") return { planned_date: dateIso() };
+    if (groupKey === "This Week") return { planned_date: dateIso(1) };
   }
-  return [...set].sort();
-});
+  return {};
+}
 
-const selectedTasksList = computed(() => activeTasks.value.filter((t) => targetIds.value.includes(t.id)));
+function openCreateModal(groupKey?: string) {
+  if (groupKey) {
+    createBucket.value = props.view.group === "status" ? groupKey : undefined;
+    createDefaultsOverride.value = groupCreateDefaults(groupKey);
+  } else {
+    createBucket.value = undefined;
+    createDefaultsOverride.value = null;
+  }
+  emit("update:isCreatingTask", true);
+}
 
-const createDefaults = computed(() => (isKanban.value ? {} : inferCreateDefaults(props.view.filter, props.project.id)));
+const filterCreateDefaults = computed(() => inferCreateDefaults(props.view.filter, props.project.id));
+const effectiveCreateDefaults = computed<Partial<Task>>(() => ({
+  ...filterCreateDefaults.value,
+  ...(createDefaultsOverride.value ?? {}),
+}));
 
 const createTargetProjectId = computed(() => {
-  const pid = createDefaults.value.project_id;
+  const pid = effectiveCreateDefaults.value.project_id;
   if (pid && store.projects.some((p) => p.id === pid)) return pid;
   return props.project.id;
 });
@@ -94,8 +129,23 @@ const selectedTaskBuckets = computed(() => {
   return store.projects.find((p) => p.id === pid)?.buckets ?? props.project.buckets;
 });
 
+const targetIds = computed(() => {
+  if (selectedIds.value.size > 0) return [...selectedIds.value];
+  return focusedTaskId.value ? [focusedTaskId.value] : [];
+});
+
+const allProjectTags = computed(() => {
+  const set = new Set<string>();
+  for (const task of props.tasks) {
+    for (const tag of task.tags) set.add(tag);
+  }
+  return [...set].sort();
+});
+
+const selectedTasksList = computed(() => props.tasks.filter((task) => targetIds.value.includes(task.id)));
+
 function findTaskById(id: string): Task | undefined {
-  return activeTasks.value.find((t) => t.id === id) ?? store.tasks.find((t) => t.id === id);
+  return props.tasks.find((task) => task.id === id);
 }
 
 function toggleGroup(key: string) {
@@ -107,7 +157,7 @@ function toggleGroup(key: string) {
 }
 
 function confirmRecurringDone(tasks: Task[]): boolean {
-  const recurring = tasks.filter((t) => t.recurrence && t.status !== "done");
+  const recurring = tasks.filter((task) => task.recurrence && task.status !== "done");
   if (recurring.length === 0) return true;
   const label = recurring.length === 1 ? `"${recurring[0].title}" is a recurring task` : `${recurring.length} selected tasks are recurring`;
   return window.confirm(`${label}. my-tasks does not advance recurring tasks—marking done will stop it from repeating. Continue?`);
@@ -125,50 +175,33 @@ async function onDropGroup(targetGroup: string) {
 
 async function bulkUpdate(updates: Partial<Task>) {
   if (!targetIds.value.length) return;
-  const affected = targetIds.value.map((id) => findTaskById(id)).filter((t): t is Task => !!t);
+  const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
   if (updates.status === "done" && !confirmRecurringDone(affected)) return;
   selectedIds.value = new Set();
-  await Promise.all(affected.map((t) => store.updateTask(t.project_id, t.id, updates)));
-  if (updates.project_id && updates.project_id !== props.project.id && isKanban.value) {
-    await store.selectProject(props.project.id, true);
-  }
+  await Promise.all(affected.map((task) => store.updateTask(task.project_id, task.id, updates)));
 }
 
 async function bulkAddTag(tag: string) {
-  const affected = targetIds.value.map((id) => findTaskById(id)).filter((t): t is Task => !!t);
+  const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
   await Promise.all(
-    affected.map((t) => store.updateTask(t.project_id, t.id, { tags: [...new Set([...t.tags, tag])] }))
+    affected.map((task) => store.updateTask(task.project_id, task.id, { tags: [...new Set([...task.tags, tag])] }))
   );
 }
 
 async function bulkRemoveTag(tag: string) {
-  const affected = targetIds.value.map((id) => findTaskById(id)).filter((t): t is Task => !!t);
+  const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
   await Promise.all(
-    affected.map((t) => store.updateTask(t.project_id, t.id, { tags: t.tags.filter((x) => x !== tag) }))
+    affected.map((task) => store.updateTask(task.project_id, task.id, { tags: task.tags.filter((x) => x !== tag) }))
   );
 }
 
 async function bulkDelete() {
   if (!targetIds.value.length) return;
-  const affected = targetIds.value.map((id) => findTaskById(id)).filter((t): t is Task => !!t);
+  const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
   const label = affected.length === 1 ? "this task" : `${affected.length} selected tasks`;
   if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
   selectedIds.value = new Set();
-  await Promise.all(affected.map((t) => store.deleteTask(t.project_id, t.id)));
-}
-
-async function handleMoveTask(task: Task, targetBucket: string, position?: number) {
-  if (targetBucket === "done" && !confirmRecurringDone([task])) return;
-  await store.updateTask(task.project_id, task.id, position !== undefined ? { status: targetBucket, position } : { status: targetBucket });
-}
-
-async function handleMoveTasks(moves: Array<{ task: Task; position?: number }>, targetBucket: string) {
-  if (targetBucket === "done" && !confirmRecurringDone(moves.map((m) => m.task))) return;
-  await Promise.all(
-    moves.map(({ task, position }) =>
-      store.updateTask(task.project_id, task.id, position !== undefined ? { status: targetBucket, position } : { status: targetBucket })
-    )
-  );
+  await Promise.all(affected.map((task) => store.deleteTask(task.project_id, task.id)));
 }
 
 async function handleToggleDone(task: Task) {
@@ -191,13 +224,15 @@ async function handleSaveTask(updates: Partial<Task>) {
     const targetProjectId = createTargetProjectId.value;
     const targetBuckets = store.projects.find((p) => p.id === targetProjectId)?.buckets ?? props.project.buckets;
     const bucket = updates.status || targetBuckets[0] || "todo";
-    const maxPos = activeTasks.value
-      .filter((t) => t.project_id === targetProjectId && t.status === bucket)
-      .reduce((m, t) => Math.max(m, t.position), 0);
+    const maxPos = props.tasks
+      .filter((task) => task.project_id === targetProjectId && task.status === bucket)
+      .reduce((m, task) => Math.max(m, task.position), 0);
     await store.createTask(targetProjectId, {
       ...updates,
       position: maxPos + 1000,
     });
+    createDefaultsOverride.value = null;
+    createBucket.value = undefined;
     emit("update:isCreatingTask", false);
     return;
   }
@@ -235,6 +270,7 @@ useKeyboard({
       selectedTask.value ||
       props.isCreatingTask ||
       props.showShortcuts ||
+      menuBucket.value ||
       showBulkTags.value ||
       showBulkColor.value ||
       bulkPickMode.value ||
@@ -242,16 +278,11 @@ useKeyboard({
     ),
   isBulkModalOpen: () => !!(showBulkTags.value || showBulkColor.value || bulkPickMode.value || bulkDateMode.value),
   columns: () =>
-    isKanban.value
-      ? visibleColumnBuckets().map((key) => ({
-          key,
-          tasks: props.tasks.filter((t) => t.status === key),
-        }))
-      : groups.value
-          .filter((g) => !isCollapsible.value || !collapsed.value.has(g.key))
-          .map((g) => ({ key: g.key, tasks: g.tasks })),
-  isListLayout: () => !isKanban.value && props.view.layout === "list",
-  filteredTasks: () => activeTasks.value,
+    visibleGroups.value
+      .filter((g) => !isCollapsible.value || !collapsed.value.has(g.key))
+      .map((g) => ({ key: g.key, tasks: g.tasks })),
+  isListLayout: () => props.view.layout === "list",
+  filteredTasks: () => props.tasks,
   focusedTaskId,
   selectedIds,
   targetIds,
@@ -260,6 +291,9 @@ useKeyboard({
   onToggleShortcuts: () => emit("update:showShortcuts", !props.showShortcuts),
   onCloseModals: () => {
     selectedTask.value = null;
+    menuBucket.value = null;
+    createDefaultsOverride.value = null;
+    createBucket.value = undefined;
     emit("update:isCreatingTask", false);
     emit("update:showShortcuts", false);
     emit("close-app-modals");
@@ -291,41 +325,20 @@ defineExpose({ toggleFilter });
 </script>
 
 <template>
-  <KanbanBoard
-    v-if="isKanban"
-    :project="project"
-    :tasks="props.tasks"
-    :focused-task-id="focusedTaskId"
-    :selected-ids="selectedIds"
-    :show-done="showDone"
-    :show-archive="showArchive"
-    @move="handleMoveTask"
-    @move-many="handleMoveTasks"
-    @reorder-buckets="store.reorderBuckets(project.id, $event)"
-    @add-bucket="store.addBucket(project.id, $event)"
-    @rename-bucket="(from, to) => store.renameBucket(project.id, from, to)"
-    @remove-bucket="store.removeBucket(project.id, $event)"
-    @open="selectedTask = $event"
-    @add-task="openCreateModal($event)"
-    @toggle-done="handleToggleDone"
-    @toggle-select="toggleSelectTask"
-    @toggle-subtask="handleToggleSubtask"
-    @select-many="(ids) => (selectedIds = new Set(ids))"
-    @filter="toggleFilter"
-  />
-  <div v-else-if="totalTasks === 0" class="view-empty">
+  <div v-if="totalTasks === 0 && !isStatusGrouped" class="view-empty">
     <p>No matching tasks</p>
   </div>
   <div
     v-else
     class="view-renderer"
-    :class="[`layout-${view.layout}`, { 'is-grid': (view.cols ?? 0) > 0 }]"
-    :style="view.cols ? { gridTemplateColumns: `repeat(${view.cols}, minmax(0, 1fr))` } : undefined"
+    :class="[`layout-${view.layout}`, { 'is-grid': (view.gridCols ?? 0) > 0 }]"
+    :style="view.gridCols ? { gridTemplateColumns: `repeat(${view.gridCols}, minmax(0, 1fr))` } : undefined"
   >
     <section
-      v-for="g in groups"
+      v-for="g in visibleGroups"
       :key="g.key"
       class="view-group"
+      :class="`grid-${getGridCols(g.key)}`"
       @dragover.prevent
       @drop="onDropGroup(g.key)"
     >
@@ -341,20 +354,44 @@ defineExpose({ toggleFilter });
           </template>
           {{ g.label }}
         </span>
-        <span class="view-group-count">{{ g.tasks.length }}</span>
+        <div class="view-group-actions" @click.stop>
+          <span class="view-group-count">{{ g.tasks.length }}</span>
+          <button
+            v-if="view.group !== 'none' && view.group !== 'eisenhower'"
+            type="button"
+            class="col-action"
+            title="Add task"
+            @click="openCreateModal(g.key)"
+          >
+            <Plus :size="14" />
+          </button>
+          <button
+            v-if="isStatusGrouped"
+            type="button"
+            class="col-action"
+            title="Column options"
+            @click="menuBucket = g.key"
+          >
+            <MoreVertical :size="14" />
+          </button>
+        </div>
       </header>
-      <div v-if="!isCollapsible || !collapsed.has(g.key)" class="view-group-items">
+      <div
+        v-if="!isCollapsible || !collapsed.has(g.key)"
+        class="view-group-items"
+        :style="getGridCols(g.key) > 1 ? { gridTemplateColumns: `repeat(${getGridCols(g.key)}, minmax(0, 1fr))` } : undefined"
+      >
         <div
-          v-for="t in g.tasks"
-          :key="`${g.key}:${t.project_id}:${t.id}`"
+          v-for="task in g.tasks"
+          :key="`${g.key}:${task.project_id}:${task.id}`"
           draggable="true"
-          @dragstart="dragged = { task: t, fromGroup: g.key }"
+          @dragstart="dragged = { task, fromGroup: g.key }"
           @dragend="dragged = null"
         >
           <TaskCard
-            :task="t"
-            :is-focused="focusedTaskId === t.id"
-            :is-selected="selectedIds.has(t.id)"
+            :task="task"
+            :is-focused="focusedTaskId === task.id"
+            :is-selected="selectedIds.has(task.id)"
             @open="selectedTask = $event"
             @toggle-done="handleToggleDone"
             @toggle-select="toggleSelectTask"
@@ -364,18 +401,39 @@ defineExpose({ toggleFilter });
         </div>
       </div>
     </section>
+
+    <div v-if="isStatusGrouped && view.layout === 'columns'" class="board-end">
+      <form class="add-column" @submit.prevent="submitNewBucket">
+        <input v-model="newBucketName" type="text" :placeholder="t.addColumn" />
+        <button type="submit" :title="t.addColumn">
+          <Plus :size="15" />
+        </button>
+      </form>
+    </div>
   </div>
+
+  <ColumnModal
+    v-if="menuBucket"
+    :bucket="menuBucket"
+    :can-delete="project.buckets.length > 1"
+    :grid-cols="getGridCols(menuBucket)"
+    @close="menuBucket = null"
+    @rename="(next) => store.renameBucket(project.id, menuBucket!, next)"
+    @set-grid="(cols) => setGridCols(menuBucket!, cols)"
+    @delete="store.removeBucket(project.id, menuBucket!)"
+  />
 
   <TaskModal
     v-if="selectedTask || isCreatingTask"
     :task="selectedTask"
     :buckets="selectedTaskBuckets"
     :default-bucket="createBucket"
-    :defaults="isCreatingTask ? createDefaults : undefined"
+    :defaults="isCreatingTask ? effectiveCreateDefaults : undefined"
     @close="
       selectedTask = null;
-      emit('update:isCreatingTask', false);
+      createDefaultsOverride = null;
       createBucket = undefined;
+      emit('update:isCreatingTask', false);
     "
     @save="handleSaveTask"
     @delete="handleDeleteTask"
@@ -482,6 +540,14 @@ defineExpose({ toggleFilter });
   flex: 1;
   border-right: 1px solid var(--theme-border);
 }
+.layout-columns .view-group.grid-2 {
+  min-width: 420px;
+  flex: 1.5;
+}
+.layout-columns .view-group.grid-3 {
+  min-width: 560px;
+  flex: 2;
+}
 .layout-columns .view-group:last-child {
   border-right: none;
 }
@@ -522,6 +588,11 @@ defineExpose({ toggleFilter });
 .chevron {
   color: var(--theme-text-muted);
 }
+.view-group-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 .view-group-count {
   font-size: 0.75rem;
   font-weight: 600;
@@ -530,11 +601,55 @@ defineExpose({ toggleFilter });
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
 }
+.col-action {
+  background: transparent;
+  border: none;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  padding: 0.15rem;
+  display: inline-flex;
+  border-radius: 4px;
+}
+.col-action:hover {
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
+}
 .view-group-items {
   display: grid;
   gap: 0.35rem;
   padding: 8px 6px;
   overflow-y: auto;
   align-content: start;
+}
+.board-end {
+  min-width: 200px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.add-column {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+}
+.add-column input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.38rem 0.5rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-input);
+  font-size: 0.8rem;
+}
+.add-column button {
+  padding: 0.38rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-bg-card);
+  color: var(--theme-text-main);
+  cursor: pointer;
+  display: inline-flex;
 }
 </style>

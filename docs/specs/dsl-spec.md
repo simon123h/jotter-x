@@ -9,7 +9,7 @@ Each view (built-in or user-defined) is a declarative query:
 ```yaml
 name: Upcoming
 layout: list          # "columns" | "list"
-cols: 0               # optional grid column count (e.g. 2 for 2x2 Eisenhower)
+gridCols: 0           # optional grid column count (e.g. 2 for 2x2 Eisenhower)
 columns: []           # optional explicit column order/subset (e.g. [triage, in-progress, review])
 filter: due != null or planned != null
 group: dateBucket     # "status" | "priority" | "tags" | "dateBucket" | "project" | "none"
@@ -44,13 +44,13 @@ Determines how tasks are bucketed into sections/columns:
 - Comma-separated `<field> [asc|desc]`, e.g. `updated_at desc`, `position asc`.
 - `limit`: Optional cap on total rendered tasks (e.g. `50` for Recents).
 
-### `layout` & `cols`
-- `columns`: Horizontal columns (`flex-direction: row`), or a CSS grid when `cols > 0` (e.g. `cols: 2` for 2×2).
+### `layout` & `gridCols`
+- `columns`: Horizontal columns (`flex-direction: row`), or a CSS grid when `gridCols > 0` (e.g. `gridCols: 2` for 2×2).
 - `list`: Vertical collapsible sections (or flat list when `group: none`).
 
 ## 3. Built-in Views
 
-| View | `layout` | `cols` | `filter` | `group` | `sort` | `limit` |
+| View | `layout` | `gridCols` | `filter` | `group` | `sort` | `limit` |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Kanban** | `columns` | — | `project == $active and status != done and status != archive` | `status` | `position asc` | — |
 | **List** | `list` | — | `project == $active and status != done and status != archive` | `status` | `position asc` | — |

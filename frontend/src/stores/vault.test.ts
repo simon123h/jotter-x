@@ -52,13 +52,15 @@ describe("useVaultStore", () => {
     const store = useVaultStore();
     await store.loadProjects();
     expect(store.activeProjectId).toBe("work");
-    expect(store.tasks).toHaveLength(1);
+
+    await store.loadAllTasks({ filter: "project == $active", activeProjectId: "work" });
+    expect(store.allTasks).toHaveLength(1);
 
     await store.createTask("work", { title: "Task 2" });
-    expect(store.tasks).toHaveLength(2);
+    expect(store.allTasks).toHaveLength(2);
 
     await store.updateTask("work", "t1", { status: "doing" });
-    expect(store.tasks.find((t) => t.id === "t1")?.status).toBe("doing");
+    expect(store.allTasks.find((t) => t.id === "t1")?.status).toBe("doing");
 
     await store.renameProject("work", "Work 2");
     expect(store.projects[0].title).toBe("Work 2");
@@ -73,7 +75,7 @@ describe("useVaultStore", () => {
     expect(store.projects[0].buckets).not.toContain("review");
 
     await store.deleteTask("work", "t2");
-    expect(store.tasks).toHaveLength(1);
+    expect(store.allTasks).toHaveLength(1);
   });
 
   it("creates projects and reorders projects and buckets", async () => {
@@ -81,9 +83,7 @@ describe("useVaultStore", () => {
     const p2 = { id: "home", title: "Home", buckets: ["todo", "done"] };
     globalThis.fetch = mockFetch([
       { json: [p1] },
-      { json: [] },
       { json: p2 },
-      { json: [] },
       { json: {} },
       { json: {} },
     ]);

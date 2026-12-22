@@ -26,7 +26,6 @@ export interface Task {
 
 function createVaultStore() {
   const projects = ref<Project[]>([]);
-  const tasks = ref<Task[]>([]);
   const allTasks = ref<Task[]>([]);
   const activeProjectId = ref<string | null>(null);
   const connectionError = ref(false);
@@ -36,7 +35,6 @@ function createVaultStore() {
   // drag & drop) can race with an in-flight PATCH and return the old version.
   let pendingMutations = 0;
   let mutationGen = 0;
-  let loadSeq = 0;
   let viewLoadSeq = 0;
   const taskReqSeq = new Map<string, number>();
 
@@ -78,25 +76,8 @@ function createVaultStore() {
     return created;
   }
 
-  async function selectProject(projectId: string, force = false) {
-    const switching = force || activeProjectId.value !== projectId;
-    const seq = ++loadSeq;
-    const genAtStart = mutationGen;
-    try {
-      const res = await fetch(`/api/projects/${encodeURIComponent(projectId)}/tasks`);
-      if (!res.ok) return;
-      connectionError.value = false;
-      const data: Task[] = await res.json();
-      // Drop responses superseded by a newer load.
-      if (seq !== loadSeq) return;
-      // Drop background refreshes that overlapped a write: they may contain
-      // pre-write data. Explicit project switches always apply.
-      if (!switching && (pendingMutations > 0 || mutationGen !== genAtStart)) return;
-      activeProjectId.value = projectId;
-      tasks.value = data;
-    } catch {
-      connectionError.value = true;
-    }
+  async function selectProject(projectId: string) {
+    activeProjectId.value = projectId;
   }
 
   async function createTask(projectId: string, payload: Partial<Task>) {
@@ -107,22 +88,17 @@ function createVaultStore() {
         body: JSON.stringify(payload),
       });
       const created: Task = await res.json();
-      tasks.value.push(created);
-      if (allTasks.value.length > 0) allTasks.value.push(created);
+      allTasks.value.push(created);
       return created;
     });
   }
 
   async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
     return trackMutation(async () => {
-      const idx = tasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
-      if (idx !== -1) {
-        tasks.value[idx] = { ...tasks.value[idx], ...updates };
-        tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
-      }
       const allIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
       if (allIdx !== -1) {
         allTasks.value[allIdx] = { ...allTasks.value[allIdx], ...updates };
+        allTasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
       }
       const reqSeq = (taskReqSeq.get(taskId) ?? 0) + 1;
       taskReqSeq.set(taskId, reqSeq);
@@ -134,11 +110,9 @@ function createVaultStore() {
       const updated: Task = await res.json();
       // Ignore responses of older PATCHes for the same task (rapid re-moves).
       if (taskReqSeq.get(taskId) !== reqSeq) return updated;
-      const freshIdx = tasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
-      if (freshIdx !== -1) tasks.value[freshIdx] = updated;
-      tasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
       const freshAllIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
       if (freshAllIdx !== -1) allTasks.value[freshAllIdx] = updated;
+      allTasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
       return updated;
     });
   }
@@ -189,8 +163,8 @@ function createVaultStore() {
     if (!proj || !to || from === to) return;
     const next = proj.buckets.map((b) => (b === from ? to : b));
     proj.buckets = next;
-    for (const t of tasks.value) {
-      if (t.status === from) t.status = to;
+    for (const t of allTasks.value) {
+      if (t.project_id === projectId && t.status === from) t.status = to;
     }
     await fetch(`/api/projects/${encodeURIComponent(projectId)}`, {
       method: "PATCH",
@@ -212,7 +186,6 @@ function createVaultStore() {
         method: "DELETE",
       })
     );
-    tasks.value = tasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
     allTasks.value = allTasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
   }
 
@@ -223,22 +196,29 @@ function createVaultStore() {
     activeProjectId?: string | null;
   }) {
     const seq = ++viewLoadSeq;
+    const genAtStart = mutationGen;
     const params = new URLSearchParams();
     if (query?.filter?.trim()) params.set("filter", query.filter.trim());
     if (query?.sort?.trim()) params.set("sort", query.sort.trim());
     if (query?.limit && query.limit > 0) params.set("limit", String(query.limit));
     if (query?.activeProjectId) params.set("active_project", query.activeProjectId);
     const qs = params.toString();
-    const res = await fetch(qs ? `/api/tasks?${qs}` : "/api/tasks");
-    if (!res.ok || seq !== viewLoadSeq) return;
-    allTasks.value = await res.json();
+    try {
+      const res = await fetch(qs ? `/api/tasks?${qs}` : "/api/tasks");
+      if (!res.ok || seq !== viewLoadSeq) return;
+      connectionError.value = false;
+      const data: Task[] = await res.json();
+      if (seq !== viewLoadSeq || pendingMutations > 0 || mutationGen !== genAtStart) return;
+      allTasks.value = data;
+    } catch {
+      connectionError.value = true;
+    }
   }
 
   return reactive({
     allTasks,
     loadAllTasks,
     projects,
-    tasks,
     activeProjectId,
     connectionError,
     loadProjects,

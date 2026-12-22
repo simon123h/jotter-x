@@ -15,7 +15,7 @@ const emit = defineEmits<{
 
 const name = ref(props.view?.name ?? "");
 const layout = ref<ViewLayout>(props.view?.layout ?? "list");
-const cols = ref<number>(props.view?.cols ?? 0);
+const gridCols = ref<number>(props.view?.gridCols ?? 0);
 const group = ref<GroupField>(props.view?.group ?? "status");
 const filter = ref(props.view?.filter ?? "");
 const sort = ref(props.view?.sort ?? "position asc");
@@ -42,7 +42,7 @@ function submit() {
     id: props.view?.id,
     name: name.value.trim(),
     layout: layout.value,
-    cols: layout.value === "columns" && cols.value > 0 ? cols.value : undefined,
+    gridCols: layout.value === "columns" && gridCols.value > 0 ? gridCols.value : undefined,
     columns: parsedColumns.length > 0 ? parsedColumns : undefined,
     group: group.value,
     filter: filter.value.trim() || undefined,
@@ -103,7 +103,7 @@ function submit() {
           </label>
           <label v-if="layout === 'columns'" class="field narrow">
             <span>Grid cols</span>
-            <input v-model.number="cols" type="number" min="0" max="6" />
+            <input v-model.number="gridCols" type="number" min="0" max="6" />
           </label>
           <label class="field narrow">
             <span>Limit</span>

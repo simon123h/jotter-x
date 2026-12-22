@@ -126,7 +126,6 @@ onMounted(async () => {
 
 useEventListener(window, "focus", () => {
   if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value && !viewModal.value) {
-    store.selectProject(store.activeProjectId);
     refreshActiveDslView(true);
   }
 });

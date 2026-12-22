@@ -52,7 +52,7 @@ function createViewsStore() {
       id: input.id && !builtInIds.has(input.id) ? input.id : slugify(input.name),
       name: input.name.trim(),
       layout: input.layout,
-      cols: input.layout === "columns" && input.cols && input.cols > 0 ? input.cols : undefined,
+      gridCols: input.layout === "columns" && input.gridCols && input.gridCols > 0 ? input.gridCols : undefined,
       columns: (() => {
         const cleanCols = input.columns?.map((c) => c.trim()).filter(Boolean);
         return cleanCols && cleanCols.length > 0 ? cleanCols : undefined;

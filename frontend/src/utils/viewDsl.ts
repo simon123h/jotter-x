@@ -14,7 +14,7 @@ export interface ViewDef {
   id: string;
   name: string;
   layout: ViewLayout;
-  cols?: number;
+  gridCols?: number;
   columns?: string[];
   filter?: string;
   group: GroupField;
@@ -35,7 +35,7 @@ export const BUILT_IN_VIEWS: ViewDef[] = [
   { id: "upcoming", name: "Upcoming", layout: "list", filter: "project == $active and status != done and status != archive and (due != null or planned != null)", group: "dateBucket", sort: "due asc" },
   { id: "recents", name: "Recents", layout: "list", filter: "project == $active and status != done and status != archive and created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
   { id: "review", name: "Review", layout: "list", filter: "project == $active and status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
-  { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, filter: "project == $active and status != done and status != archive", group: "eisenhower", sort: "priority desc" },
+  { id: "eisenhower", name: "Eisenhower", layout: "columns", gridCols: 2, filter: "project == $active and status != done and status != archive", group: "eisenhower", sort: "priority desc" },
 ];
 
 export const FILTER_PILL_DSL: Record<string, string> = {
