@@ -11,6 +11,7 @@ import SettingsView from "./components/SettingsView.vue";
 import TaskModal from "./components/TaskModal.vue";
 import TopBar from "./components/TopBar.vue";
 import ViewModal from "./components/ViewModal.vue";
+import { t } from "./stores/i18n";
 import { useVaultStore, type Task } from "./stores/vault";
 import { useViewsStore } from "./stores/views";
 
@@ -218,6 +219,12 @@ async function handleProjectPrompt(value: string) {
       />
 
       <main class="board-area">
+        <div v-if="store.connectionError" class="connection-banner" role="alert">
+          <span>{{ t.backendUnreachable }}</span>
+          <button type="button" class="btn-secondary retry-btn" @click="store.loadProjects(route.params.projectId as string | undefined)">
+            {{ t.retry }}
+          </button>
+        </div>
         <SettingsView v-if="showSettings" @close="showSettings = false" />
         <ViewRenderer
           v-else-if="activeViewId !== 'kanban'"
@@ -297,6 +304,26 @@ async function handleProjectPrompt(value: string) {
   flex-direction: column;
   padding: 0;
   overflow: hidden;
+}
+.connection-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.45rem 1rem;
+  font-size: 0.85rem;
+  background: #fef2f2;
+  color: #dc2626;
+  border-bottom: 1px solid #fecaca;
+}
+.retry-btn {
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-bg-column);
+  color: var(--theme-text-main);
+  cursor: pointer;
 }
 </style>
 
