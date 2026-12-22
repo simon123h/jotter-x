@@ -27,9 +27,11 @@ const sidebarOpen = ref(true);
 const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
-const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
+const initialParams = new URLSearchParams(window.location.search);
+const activeViewId = ref(initialParams.get("view") || "kanban");
 const activeView = computed(() => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]);
-if (typeof route.query.q === "string") filterText.value = route.query.q;
+const initialQ = initialParams.get("q");
+if (initialQ) filterText.value = initialQ;
 const effectiveView = computed(() => ({
   ...activeView.value,
   filter: combineFilters(activeView.value.filter, filterText.value, {
@@ -176,7 +178,7 @@ watch(
 
 function openProject(projectId: string) {
   showSettings.value = false;
-  router.push({ name: "project", params: { projectId } });
+  router.push({ name: "project", params: { projectId }, query: route.query });
 }
 
 async function handleProjectPrompt(value: string) {
