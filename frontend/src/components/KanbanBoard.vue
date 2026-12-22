@@ -97,13 +97,6 @@ function onBoardMouseDown(e: MouseEvent) {
 const newBucketName = ref("");
 const menuBucket = ref<string | null>(null);
 const gridVersion = ref(0);
-const horizonDays = ref<number>(Number(localStorage.getItem("my-notes-horizon") || "0") || 0);
-
-function setHorizon(val: string) {
-  const n = Math.max(0, Number(val) || 0);
-  horizonDays.value = n;
-  localStorage.setItem("my-notes-horizon", String(n));
-}
 
 const visibleBuckets = computed(() =>
   props.project.buckets.filter((b) => {
@@ -154,14 +147,7 @@ const displayedBuckets = computed<Array<{ name: string; ghost?: boolean }>>(() =
 
 function displayedTasks(bucket: string): Array<Task & { _ghost?: boolean }> {
   const dragged = draggedTask.value;
-  const cutoff = horizonDays.value > 0 ? dateIso(horizonDays.value - 1) : null;
-  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => {
-    if (t.status !== bucket) return false;
-    if (cutoff && t.planned_date && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date > cutoff) {
-      return false;
-    }
-    return true;
-  });
+  const list: Array<Task & { _ghost?: boolean }> = props.tasks.filter((t) => t.status === bucket);
   if (!dragged || dropTargetBucket.value !== bucket) return list;
 
   const ghost: Task & { _ghost?: boolean } = {
@@ -372,13 +358,6 @@ function onDrop(targetBucket: string) {
           <Plus :size="15" />
         </button>
       </form>
-
-      <div class="visibility-toggles">
-        <label class="horizon-row" title="Hide tasks planned further away than N days (0 = off)">
-          <span>Horizon (d)</span>
-          <input type="number" min="0" :value="horizonDays" @input="setHorizon(($event.target as HTMLInputElement).value)" />
-        </label>
-      </div>
     </div>
 
     <ColumnModal
@@ -520,24 +499,6 @@ function onDrop(targetBucket: string) {
 .toggle-btn:hover {
   background: var(--theme-bg-column);
   color: var(--theme-text-main);
-}
-.horizon-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  font-size: 0.8rem;
-  color: var(--theme-text-muted);
-  padding: 0.2rem 0.1rem;
-}
-.horizon-row input {
-  width: 56px;
-  padding: 0.25rem 0.4rem;
-  border: 1px solid var(--theme-border);
-  border-radius: 6px;
-  background: var(--theme-bg-card);
-  color: var(--theme-text-input);
-  font-size: 0.8rem;
 }
 .add-column input {
   flex: 1;

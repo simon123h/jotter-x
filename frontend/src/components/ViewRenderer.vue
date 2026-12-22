@@ -69,13 +69,19 @@ function withinDays(iso: string | null | undefined, days: number): boolean {
 }
 
 const kanbanFilteredTasks = computed(() => {
+  const horizonMatch = props.filterText.match(/\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+(\d+)d\s*\)/i);
+  const horizonCutoff = horizonMatch ? dateIso(Number(horizonMatch[1])) : null;
   const base = store.tasks.filter((t) => {
     const s = t.status.toLowerCase();
     if (s === "done" && !showDone.value) return false;
     if (s === "archive" && !showArchive.value) return false;
+    if (horizonCutoff && t.planned_date && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date > horizonCutoff) {
+      return false;
+    }
     return true;
   });
   const stripped = props.filterText
+    .replace(/\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+\d+d\s*\)/gi, "")
     .replace(/\bproject\s*==\s*\$active\b/gi, "")
     .replace(/\bstatus\s*!=\s*(done|archive)\b/gi, "")
     .replace(/\band\b/gi, " ")

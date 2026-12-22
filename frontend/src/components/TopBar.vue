@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { HelpCircle, Menu, Pencil, Plus, Search } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import { hasDslClause, type ViewDef } from "../utils/viewDsl";
@@ -12,6 +12,28 @@ const props = defineProps<{
   views: ViewDef[];
   canEditActiveView?: boolean;
 }>();
+
+const HORIZON_RE = /\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+(\d+)d\s*\)/i;
+
+const horizonDays = computed(() => {
+  const m = props.filterText.match(HORIZON_RE);
+  return m ? Number(m[1]) : 0;
+});
+
+function setHorizonDays(raw: string) {
+  const n = Math.max(0, Math.floor(Number(raw) || 0));
+  const without = props.filterText
+    .replace(HORIZON_RE, "")
+    .replace(/\band\s+and\b/gi, "and")
+    .replace(/^\s*and\s+|\s+and\s*$/gi, "")
+    .trim();
+  if (n <= 0) {
+    emit("update:filterText", without);
+    return;
+  }
+  const clause = `(planned == null or planned <= +${n}d)`;
+  emit("update:filterText", without ? `${without} and ${clause}` : clause);
+}
 
 function isPillActive(token: string): boolean {
   if (props.activeViewId === "kanban" && !token.includes("!=")) {
@@ -129,6 +151,17 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         >
           {{ isPillActive('status != archive') ? t.showArchive : t.hideArchive }}
         </button>
+        <label class="filter-pill horizon-pill" :class="{ active: horizonDays > 0 }" title="Hide tasks planned further away than N days (0 = off)">
+          <span>Horizon</span>
+          <input
+            type="number"
+            min="0"
+            :value="horizonDays || ''"
+            placeholder="∞"
+            @input="setHorizonDays(($event.target as HTMLInputElement).value)"
+          />
+          <span>d</span>
+        </label>
       </div>
     </div>
   </header>
@@ -225,6 +258,26 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   background: var(--theme-primary);
   border-color: var(--theme-primary);
   color: #fff;
+}
+.horizon-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: text;
+}
+.horizon-pill input {
+  width: 36px;
+  padding: 0 0.15rem;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 0.8rem;
+  text-align: center;
+  outline: none;
+}
+.horizon-pill input::placeholder {
+  color: inherit;
+  opacity: 0.7;
 }
 .add-task-btn {
   display: inline-flex;
