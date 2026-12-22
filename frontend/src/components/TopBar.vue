@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { HelpCircle, Menu, Pencil, Plus, Search } from "@lucide/vue";
+import { BookmarkPlus, HelpCircle, Menu, Pencil, Plus, RotateCcw, Search } from "@lucide/vue";
 import { t } from "../stores/i18n";
 import { hasDslClause, type ViewDef } from "../utils/viewDsl";
 
@@ -12,7 +12,14 @@ const props = defineProps<{
   activeViewId: string;
   views: ViewDef[];
   canEditActiveView?: boolean;
+  includeDone?: boolean;
+  includeArchive?: boolean;
+  hasBaseDoneHide?: boolean;
+  hasBaseArchiveHide?: boolean;
 }>();
+
+const doneHidden = computed(() => !!props.hasBaseDoneHide && !props.includeDone);
+const archiveHidden = computed(() => !!props.hasBaseArchiveHide && !props.includeArchive);
 
 const HORIZON_RE = /\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+(\d+)d\s*\)/i;
 
@@ -48,6 +55,8 @@ const emit = defineEmits<{
   (e: "open-shortcuts"): void;
   (e: "select-view", id: string): void;
   (e: "create-view"): void;
+  (e: "save-as-view"): void;
+  (e: "reset-filter"): void;
   (e: "edit-view"): void;
 }>();
 
@@ -74,6 +83,24 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         />
         <span v-if="filterError" class="filter-error" role="alert">{{ filterError }}</span>
       </div>
+      <button
+        v-if="filterText.trim() || includeDone || includeArchive"
+        type="button"
+        class="menu-btn"
+        title="Reset filter"
+        @click="emit('reset-filter')"
+      >
+        <RotateCcw :size="15" />
+      </button>
+      <button
+        v-if="filterText.trim() || includeDone || includeArchive"
+        type="button"
+        class="menu-btn"
+        title="Save current filter as custom view"
+        @click="emit('save-as-view')"
+      >
+        <BookmarkPlus :size="16" />
+      </button>
       <div v-if="hasProject" class="topbar-actions">
         <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')"><Plus :size="16" /> {{ t.addTask }}</button>
         <button type="button" class="menu-btn" title="Keyboard shortcuts (?)" @click="emit('open-shortcuts')">
@@ -136,20 +163,22 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
           {{ t.important }}
         </button>
         <button
+          v-if="hasBaseDoneHide"
           type="button"
           class="filter-pill"
-          :class="{ active: isPillActive('status != done') }"
+          :class="{ active: doneHidden }"
           @click="emit('toggle-filter', 'status != done')"
         >
-          {{ isPillActive('status != done') ? t.showDone : t.hideDone }}
+          {{ doneHidden ? t.showDone : t.hideDone }}
         </button>
         <button
+          v-if="hasBaseArchiveHide"
           type="button"
           class="filter-pill"
-          :class="{ active: isPillActive('status != archive') }"
+          :class="{ active: archiveHidden }"
           @click="emit('toggle-filter', 'status != archive')"
         >
-          {{ isPillActive('status != archive') ? t.showArchive : t.hideArchive }}
+          {{ archiveHidden ? t.showArchive : t.hideArchive }}
         </button>
         <label class="filter-pill horizon-pill" :class="{ active: horizonDays > 0 }" title="Hide tasks planned further away than N days (0 = off)">
           <span>Horizon</span>

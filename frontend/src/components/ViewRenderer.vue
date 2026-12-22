@@ -45,13 +45,16 @@ const focusedTaskId = ref<string | null>(null);
 const selectedIds = ref<Set<string>>(new Set());
 const collapsed = ref<Set<string>>(new Set());
 const dragged = ref<{ task: Task; fromGroup: string } | null>(null);
+const dropTargetGroup = ref<string | null>(null);
+const dropTargetTaskId = ref<string | null>(null);
+const dropAfter = ref(false);
 const menuBucket = ref<string | null>(null);
 const newBucketName = ref("");
 const gridVersion = ref(0);
 
 const isStatusGrouped = computed(() => props.view.group === "status");
-const showDone = computed(() => !hasDslClause(props.filterText, "status != done"));
-const showArchive = computed(() => !hasDslClause(props.filterText, "status != archive"));
+const showDone = computed(() => !hasDslClause(props.view.filter ?? "", "status != done"));
+const showArchive = computed(() => !hasDslClause(props.view.filter ?? "", "status != archive"));
 
 const visibleGroups = computed(() => {
   const raw = groupTasks(props.tasks, props.view, props.project.buckets);
@@ -163,12 +166,44 @@ function confirmRecurringDone(tasks: Task[]): boolean {
   return window.confirm(`${label}. my-tasks does not advance recurring tasks—marking done will stop it from repeating. Continue?`);
 }
 
+function clearDrag() {
+  dragged.value = null;
+  dropTargetGroup.value = null;
+  dropTargetTaskId.value = null;
+  dropAfter.value = false;
+}
+
+function computeDropPosition(targetGroup: string, draggedTask: Task): number {
+  const group = visibleGroups.value.find((g) => g.key === targetGroup);
+  const siblings = (group?.tasks ?? []).filter(
+    (t) => !(t.id === draggedTask.id && t.project_id === draggedTask.project_id),
+  );
+  if (siblings.length === 0) return 1000;
+  if (!dropTargetTaskId.value) return siblings[siblings.length - 1].position + 1000;
+
+  const idx = siblings.findIndex((t) => t.id === dropTargetTaskId.value);
+  if (idx === -1) return siblings[siblings.length - 1].position + 1000;
+  const insertAt = dropAfter.value ? idx + 1 : idx;
+  if (insertAt <= 0) return siblings[0].position - 1000;
+  if (insertAt >= siblings.length) return siblings[siblings.length - 1].position + 1000;
+  return Math.round((siblings[insertAt - 1].position + siblings[insertAt].position) / 2);
+}
+
 async function onDropGroup(targetGroup: string) {
   if (!dragged.value) return;
   const { task, fromGroup } = dragged.value;
-  dragged.value = null;
-  const patch = getDropMutation(props.view.group, fromGroup, targetGroup, task);
-  if (!patch) return;
+  const sameGroup = fromGroup === targetGroup;
+  const groupPatch = getDropMutation(props.view.group, fromGroup, targetGroup, task);
+  const hadCardTarget = !!dropTargetTaskId.value && dropTargetGroup.value === targetGroup;
+  const position = hadCardTarget || !sameGroup ? computeDropPosition(targetGroup, task) : undefined;
+  clearDrag();
+
+  const patch: Partial<Task> = {};
+  if (groupPatch) Object.assign(patch, groupPatch);
+  if (position !== undefined && (hadCardTarget || (sameGroup && position !== task.position) || !sameGroup)) {
+    patch.position = position;
+  }
+  if (Object.keys(patch).length === 0) return;
   if (patch.status === "done" && !confirmRecurringDone([task])) return;
   await store.updateTask(task.project_id, task.id, patch);
 }
@@ -339,7 +374,7 @@ defineExpose({ toggleFilter });
       :key="g.key"
       class="view-group"
       :class="`grid-${getGridCols(g.key)}`"
-      @dragover.prevent
+      @dragover.prevent="dropTargetGroup = g.key"
       @drop="onDropGroup(g.key)"
     >
       <header
@@ -385,13 +420,28 @@ defineExpose({ toggleFilter });
           v-for="task in g.tasks"
           :key="`${g.key}:${task.project_id}:${task.id}`"
           draggable="true"
-          @dragstart="dragged = { task, fromGroup: g.key }"
-          @dragend="dragged = null"
+          @dragstart="
+            dragged = { task, fromGroup: g.key };
+            dropTargetGroup = g.key;
+            dropTargetTaskId = task.id;
+            dropAfter = false;
+          "
+          @dragend="clearDrag"
         >
           <TaskCard
             :task="task"
+            :is-dragging="dragged?.task.id === task.id && dragged?.task.project_id === task.project_id"
             :is-focused="focusedTaskId === task.id"
             :is-selected="selectedIds.has(task.id)"
+            @dragover-card="
+              (t, after) => {
+                if (dragged) {
+                  dropTargetGroup = g.key;
+                  dropTargetTaskId = t.id;
+                  dropAfter = after;
+                }
+              }
+            "
             @open="selectedTask = $event"
             @toggle-done="handleToggleDone"
             @toggle-select="toggleSelectTask"

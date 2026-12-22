@@ -164,6 +164,19 @@ export function groupTasks(tasks: Task[], view: ViewDef, projectBuckets: string[
   return Array.from(map.entries()).map(([key, list]) => ({ key, label: key, tasks: list }));
 }
 
+export function combineFilters(base?: string, extra?: string, opts?: { includeDone?: boolean; includeArchive?: boolean }): string | undefined {
+  let b = base?.trim() ?? "";
+  if (b && opts?.includeDone) {
+    b = b.replace(/\band\s+status\s*!=\s*done\b|\bstatus\s*!=\s*done\s+and\b|\bstatus\s*!=\s*done\b/gi, "").replace(/\s+/g, " ").trim();
+  }
+  if (b && opts?.includeArchive) {
+    b = b.replace(/\band\s+status\s*!=\s*archive\b|\bstatus\s*!=\s*archive\s+and\b|\bstatus\s*!=\s*archive\b/gi, "").replace(/\s+/g, " ").trim();
+  }
+  const e = extra?.trim() ?? "";
+  if (b && e) return `(${b}) and (${e})`;
+  return b || e || undefined;
+}
+
 export function inferCreateDefaults(filter?: string, activeProjectId?: string | null): Partial<Task> {
   if (!filter || !filter.trim()) return {};
   // Skip top-level OR expressions since defaults would be ambiguous.
@@ -233,6 +246,22 @@ export function getDropMutation(
     const today = resolveDateToken("today");
     const planned = targetGroup === "Today" ? today : targetGroup === "This Week" ? resolveDateToken("+1d") : null;
     return { planned_date: planned };
+  }
+  if (group === "eisenhower") {
+    const today = resolveDateToken("today");
+    const week = resolveDateToken("+7d");
+    const urgentPlanned = task.planned_date != null && task.planned_date <= week;
+    const urgentDue = task.due_date != null && task.due_date <= week;
+    if (targetGroup === "Do First") return { priority: "urgent" };
+    if (targetGroup === "Schedule") {
+      return urgentPlanned ? { priority: "high", planned_date: null } : { priority: "high" };
+    }
+    if (targetGroup === "Delegate") {
+      return urgentDue ? { priority: "medium" } : { priority: "medium", planned_date: today };
+    }
+    if (targetGroup === "Eliminate") {
+      return urgentPlanned ? { priority: "low", planned_date: null } : { priority: "low" };
+    }
   }
   return null;
 }

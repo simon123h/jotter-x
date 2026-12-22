@@ -71,7 +71,8 @@ Drag-and-drop behavior is bound to the `group` field, so user-defined views inhe
 | `tags` | Remove `fromGroup` from `task.tags`, add `targetGroup` |
 | `dateBucket` | Set `task.planned_date` to the target bucket's start date |
 | `project` | Move task to `targetGroup` project (or disabled if cross-project move unsupported) |
-| `none` / `eisenhower` | Read-only (cross-group drop disabled) |
+| `eisenhower` | Updates `priority` (and `planned_date` if needed) so the task lands in the target quadrant (`Do First`, `Schedule`, `Delegate`, `Eliminate`) |
+| `none` | Intra-group reordering only (`position` updated) |
 
 ## 5. Backend Evaluation
 

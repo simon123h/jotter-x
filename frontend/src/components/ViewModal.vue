@@ -56,7 +56,7 @@ function submit() {
   <div class="modal-backdrop" @click.self="emit('close')">
     <div class="modal-card" @keydown.esc="emit('close')">
       <header class="modal-header">
-        <h3>{{ view ? "Edit View" : "New View" }}</h3>
+        <h3>{{ view?.id ? "Edit View" : "New View" }}</h3>
         <button type="button" class="icon-btn" @click="emit('close')">
           <X :size="18" />
         </button>
@@ -113,7 +113,7 @@ function submit() {
 
         <footer class="modal-footer">
           <button
-            v-if="view"
+            v-if="view?.id"
             type="button"
             class="btn danger"
             @click="emit('delete', view.id)"
@@ -122,7 +122,7 @@ function submit() {
           </button>
           <div class="spacer" />
           <button type="button" class="btn secondary" @click="emit('close')">Cancel</button>
-          <button type="submit" class="btn primary">{{ view ? "Save" : "Create" }}</button>
+          <button type="submit" class="btn primary">{{ view?.id ? "Save" : "Create" }}</button>
         </footer>
       </form>
     </div>

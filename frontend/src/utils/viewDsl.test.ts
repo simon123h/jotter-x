@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILT_IN_VIEWS, getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause } from "./viewDsl";
+import { BUILT_IN_VIEWS, combineFilters, getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause } from "./viewDsl";
 import type { Task } from "../stores/vault";
 
 const baseTask: Task = {
@@ -25,7 +25,10 @@ describe("viewDsl", () => {
     expect(groups.map((g) => g.key)).toEqual(["core", "ui"]);
     expect(getDropMutation("tags", "core", "backend", multi)).toEqual({ tags: ["ui", "backend"] });
     expect(getDropMutation("status", "todo", "doing", multi)).toEqual({ status: "doing" });
-    expect(getDropMutation("eisenhower", "Do First", "Schedule", multi)).toBeNull();
+    expect(getDropMutation("eisenhower", "Schedule", "Do First", multi)).toEqual({ priority: "urgent" });
+    expect(getDropMutation("eisenhower", "Do First", "Schedule", { ...multi, planned_date: new Date().toISOString().slice(0, 10) })).toEqual({ priority: "high", planned_date: null });
+    expect(getDropMutation("eisenhower", "Schedule", "Delegate", multi)).toEqual({ priority: "medium", planned_date: new Date().toISOString().slice(0, 10) });
+    expect(getDropMutation("eisenhower", "Do First", "Eliminate", multi)).toEqual({ priority: "low" });
   });
 
   it("toggles and detects DSL filter pill clauses", () => {
@@ -71,5 +74,13 @@ describe("viewDsl", () => {
     const groups = groupTasks([t1, t2, t3], view);
     expect(groups.map((g) => g.key)).toEqual(["triage", "in-progress", "review"]);
     expect(groups.map((g) => g.tasks.map((t) => t.id))).toEqual([["t2"], [], ["t1"]]);
+  });
+
+  it("combines base view filter with extra search input and done/archive overrides", () => {
+    const base = "project == $active and status != done and status != archive";
+    expect(combineFilters(base, "")).toBe(base);
+    expect(combineFilters(base, "milk")).toBe(`(${base}) and (milk)`);
+    expect(combineFilters(base, undefined, { includeDone: true })).toBe("project == $active and status != archive");
+    expect(combineFilters(base, "milk", { includeDone: true, includeArchive: true })).toBe("(project == $active) and (milk)");
   });
 });

@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useEventListener } from "./composables/useEvent";
 import ViewRenderer from "./components/ViewRenderer.vue";
-import { type ViewDef } from "./utils/viewDsl";
+import { combineFilters, type ViewDef } from "./utils/viewDsl";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
@@ -18,6 +18,8 @@ const viewsStore = useViewsStore();
 const route = useRoute();
 const router = useRouter();
 const filterText = ref("");
+const includeDone = ref(false);
+const includeArchive = ref(false);
 const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
@@ -27,10 +29,13 @@ const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
 const activeViewId = ref(typeof route.query.view === "string" ? route.query.view : "kanban");
 const activeView = computed(() => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]);
-filterText.value = typeof route.query.q === "string" ? route.query.q : (activeView.value.filter ?? "");
+if (typeof route.query.q === "string") filterText.value = route.query.q;
 const effectiveView = computed(() => ({
   ...activeView.value,
-  filter: filterText.value || undefined,
+  filter: combineFilters(activeView.value.filter, filterText.value, {
+    includeDone: includeDone.value,
+    includeArchive: includeArchive.value,
+  }),
 }));
 
 function syncUrlQuery() {
@@ -41,14 +46,44 @@ function syncUrlQuery() {
 }
 
 function handleToggleFilter(token: string) {
+  if (token === "status != done") {
+    includeDone.value = !includeDone.value;
+    refreshActiveDslView(true);
+    return;
+  }
+  if (token === "status != archive") {
+    includeArchive.value = !includeArchive.value;
+    refreshActiveDslView(true);
+    return;
+  }
   viewRendererRef.value?.toggleFilter(token);
 }
 
 function selectView(id: string) {
   activeViewId.value = id;
-  const v = viewsStore.allViews.find((x) => x.id === id);
-  filterText.value = v?.filter ?? "";
+  filterText.value = "";
+  includeDone.value = false;
+  includeArchive.value = false;
   syncUrlQuery();
+}
+
+function openSaveAsView() {
+  viewModal.value = {
+    mode: "create",
+    view: {
+      ...effectiveView.value,
+      id: "",
+      name: `${activeView.value.name} (Copy)`,
+    },
+  };
+}
+
+function resetSearch() {
+  filterText.value = "";
+  includeDone.value = false;
+  includeArchive.value = false;
+  syncUrlQuery();
+  refreshActiveDslView(true);
 }
 
 function handleSaveCustomView(payload: Omit<ViewDef, "id"> & { id?: string }) {
@@ -163,8 +198,14 @@ async function handleProjectPrompt(value: string) {
       :active-view-id="activeViewId"
       :views="viewsStore.allViews"
       :can-edit-active-view="viewsStore.isCustomView(activeViewId)"
+      :include-done="includeDone"
+      :include-archive="includeArchive"
+      :has-base-done-hide="/status\s*!=\s*done/i.test(activeView.filter ?? '')"
+      :has-base-archive-hide="/status\s*!=\s*archive/i.test(activeView.filter ?? '')"
       @select-view="selectView"
       @create-view="viewModal = { mode: 'create' }"
+      @save-as-view="openSaveAsView"
+      @reset-filter="resetSearch"
       @edit-view="viewModal = { mode: 'edit', view: activeView }"
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
@@ -214,7 +255,7 @@ async function handleProjectPrompt(value: string) {
 
     <ViewModal
       v-if="viewModal"
-      :view="viewModal.mode === 'edit' ? viewModal.view : null"
+      :view="viewModal.view ?? null"
       @close="viewModal = null"
       @save="handleSaveCustomView"
       @delete="handleDeleteCustomView"
