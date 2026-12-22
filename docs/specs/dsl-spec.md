@@ -52,11 +52,11 @@ Determines how tasks are bucketed into sections/columns:
 
 | View | `layout` | `cols` | `filter` | `group` | `sort` | `limit` |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Kanban** | `columns` | — | `project == $active and status != archive` | `status` | `position asc` | — |
-| **List** | `list` | — | `project == $active and status != archive` | `status` | `position asc` | — |
-| **Tags** | `columns` | — | `project == $active and status != archive` | `tags` | `position asc` | — |
-| **Upcoming** | `list` | — | `project == $active and (due != null or planned != null)` | `dateBucket` | `due asc` | — |
-| **Recents** | `list` | — | `project == $active and created_at >= -7d` | `none` | `created_at desc` | `50` |
+| **Kanban** | `columns` | — | `project == $active and status != done and status != archive` | `status` | `position asc` | — |
+| **List** | `list` | — | `project == $active and status != done and status != archive` | `status` | `position asc` | — |
+| **Tags** | `columns` | — | `project == $active and status != done and status != archive` | `tags` | `position asc` | — |
+| **Upcoming** | `list` | — | `project == $active and status != done and status != archive and (due != null or planned != null)` | `dateBucket` | `due asc` | — |
+| **Recents** | `list` | — | `project == $active and status != done and status != archive and created_at >= -7d` | `none` | `created_at desc` | `50` |
 | **Review** | `list` | — | `project == $active and status == done and updated_at >= -7d` | `project` | `updated_at desc` | — |
 | **Eisenhower** | `columns` | `2` | `project == $active and status != done and status != archive` | `eisenhower` | `priority desc` | — |
 

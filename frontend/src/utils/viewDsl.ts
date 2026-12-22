@@ -29,11 +29,11 @@ export interface ViewGroup {
 }
 
 export const BUILT_IN_VIEWS: ViewDef[] = [
-  { id: "kanban", name: "Kanban", layout: "columns", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
-  { id: "list", name: "List", layout: "list", filter: "project == $active and status != archive", group: "status", sort: "position asc" },
-  { id: "tags", name: "Tags", layout: "columns", filter: "project == $active and status != archive", group: "tags", sort: "position asc" },
-  { id: "upcoming", name: "Upcoming", layout: "list", filter: "project == $active and (due != null or planned != null)", group: "dateBucket", sort: "due asc" },
-  { id: "recents", name: "Recents", layout: "list", filter: "project == $active and created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
+  { id: "kanban", name: "Kanban", layout: "columns", filter: "project == $active and status != done and status != archive", group: "status", sort: "position asc" },
+  { id: "list", name: "List", layout: "list", filter: "project == $active and status != done and status != archive", group: "status", sort: "position asc" },
+  { id: "tags", name: "Tags", layout: "columns", filter: "project == $active and status != done and status != archive", group: "tags", sort: "position asc" },
+  { id: "upcoming", name: "Upcoming", layout: "list", filter: "project == $active and status != done and status != archive and (due != null or planned != null)", group: "dateBucket", sort: "due asc" },
+  { id: "recents", name: "Recents", layout: "list", filter: "project == $active and status != done and status != archive and created_at >= -7d", group: "none", sort: "created_at desc", limit: 50 },
   { id: "review", name: "Review", layout: "list", filter: "project == $active and status == done and updated_at >= -7d", group: "project", sort: "updated_at desc" },
   { id: "eisenhower", name: "Eisenhower", layout: "columns", cols: 2, filter: "project == $active and status != done and status != archive", group: "eisenhower", sort: "priority desc" },
 ];
