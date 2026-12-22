@@ -14,7 +14,7 @@ Experimental fork of `my-tasks` exploring a server-side View DSL architecture ov
 ## Constraints & Conventions
 
 - **Node.js 24+** for frontend development/CI (`engines.node >= 24.0.0`); runtime deployment via release `.zip` requires Python 3.10+ only.
-- **Vite build:** `build.minify` is `false` for readable output.
+- **Vite build:** Standard single-bundle Vite build (`dist/assets/index-*.js`, no custom vendor split).
 - **No database/index:** Reads and writes `<vault>/<project>/<task>.md` directly using atomic writes (`os.replace()`), preserving unknown frontmatter keys.
 - **Commits:** Use Conventional Commits (`feat`, `fix`, `style`, `refactor`, `test`, `docs`, `chore`, `ci`).
 

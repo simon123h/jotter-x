@@ -21,7 +21,7 @@ Every view queries the full set of **all tasks** (`GET /api/tasks`). Filtering b
 ## 2. DSL Clauses
 
 ### `filter`
-Boolean expression over task fields (`status`, `priority`, `tags`, `due`, `planned`, `updated_at`, `project`, `title`):
+Boolean expression over task fields (`status`, `priority`, `tags`, `due`, `planned`, `created_at`, `updated_at`, `project`, `title`):
 - Operators: `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `contains`, `and`, `or`, `not`
 - Relative dates: `today`, `-7d`, `+7d`, `-30d`
 - Dynamic variables: `$active` (currently selected project ID, for `project` field)
@@ -72,6 +72,8 @@ Drag-and-drop behavior is bound to the `group` field, so user-defined views inhe
 | `project` | Move task to `targetGroup` project (or disabled if cross-project move unsupported) |
 | `none` / `eisenhower` | Read-only (cross-group drop disabled) |
 
-## 5. Backend Requirement
+## 5. Backend Evaluation
 
-- Add `GET /api/tasks` (leveraging `_TASK_CACHE`) to return tasks across all projects for `scope: all` views.
+- `backend/view_dsl.py` is the single source of truth for `filter`, `sort`, `limit`, and `$active` project binding.
+- `GET /api/tasks` accepts `filter`, `sort`, `limit`, `active_project`, and `exclude` query parameters.
+- The frontend (`frontend/src/utils/viewDsl.ts`) only handles grouping (`groupTasks`) and drag-and-drop mutations (`getDropMutation`).
