@@ -36,9 +36,6 @@ function setHorizonDays(raw: string) {
 }
 
 function isPillActive(token: string): boolean {
-  if (props.activeViewId === "kanban" && !token.includes("!=")) {
-    return props.filterText.split(/\s+/).includes(token);
-  }
   return hasDslClause(props.filterText, token);
 }
 

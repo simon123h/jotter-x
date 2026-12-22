@@ -3,7 +3,6 @@ import { computed, ref } from "vue";
 import { ChevronDown, ChevronRight } from "@lucide/vue";
 import { useKeyboard } from "../composables/useKeyboard";
 import { useVaultStore, type Project, type Task } from "../stores/vault";
-import { dateIso } from "../utils/dates";
 import { getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
 import BulkActionBar from "./BulkActionBar.vue";
 import BulkColorModal from "./BulkColorModal.vue";
@@ -62,88 +61,7 @@ function visibleColumnBuckets(): string[] {
   });
 }
 
-function withinDays(iso: string | null | undefined, days: number): boolean {
-  if (!iso) return false;
-  const ms = Date.parse(iso);
-  return !Number.isNaN(ms) && Date.now() - ms <= days * 86_400_000;
-}
-
-const kanbanFilteredTasks = computed(() => {
-  const horizonMatch = props.filterText.match(/\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+(\d+)d\s*\)/i);
-  const horizonCutoff = horizonMatch ? dateIso(Number(horizonMatch[1])) : null;
-  const base = store.tasks.filter((t) => {
-    const s = t.status.toLowerCase();
-    if (s === "done" && !showDone.value) return false;
-    if (s === "archive" && !showArchive.value) return false;
-    if (horizonCutoff && t.planned_date && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date > horizonCutoff) {
-      return false;
-    }
-    return true;
-  });
-  const stripped = props.filterText
-    .replace(/\(\s*planned\s*==\s*null\s+or\s+planned\s*<=\s*\+\d+d\s*\)/gi, "")
-    .replace(/\bproject\s*==\s*\$active\b/gi, "")
-    .replace(/\bstatus\s*!=\s*(done|archive)\b/gi, "")
-    .replace(/\band\b/gi, " ")
-    .trim()
-    .toLowerCase();
-  if (!stripped) return base;
-  const tokens = stripped.split(/\s+/);
-  return base.filter((t) =>
-    tokens.every((tok) => {
-      if (tok.startsWith("#")) return t.tags.some((tag) => tag.includes(tok.slice(1)));
-      if (tok === "!important") return t.priority === "high" || t.priority === "urgent";
-      const pMap: Record<string, string> = {
-        "!p0": "none",
-        "!p1": "low",
-        "!p2": "medium",
-        "!p3": "high",
-        "!p4": "urgent",
-      };
-      if (tok in pMap) return t.priority === pMap[tok];
-      if (tok.startsWith("!")) return t.priority === tok.slice(1);
-      const recentMatch = tok.match(/^recent:(\d+)d$/);
-      if (recentMatch) return withinDays(t.created_at, Number(recentMatch[1]));
-      const reviewMatch = tok.match(/^review:(\d+)d$/);
-      if (reviewMatch) return t.status === "done" && withinDays(t.updated_at, Number(reviewMatch[1]));
-      if (tok === "due:today") return t.due_date === dateIso();
-      const dueDaysMatch = tok.match(/^due:(\d+)d$/);
-      if (dueDaysMatch) {
-        const cutoff = dateIso(Math.max(1, Number(dueDaysMatch[1])) - 1);
-        return !!t.due_date && t.status !== "done" && t.due_date <= cutoff;
-      }
-      if (tok === "due:overdue") {
-        return !!t.due_date && t.status !== "done" && t.due_date < dateIso();
-      }
-      if (tok.startsWith("due:")) return t.due_date === tok.slice(4);
-      if (tok === "plan:today") {
-        return (
-          !!t.planned_date &&
-          t.status !== "done" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
-          t.planned_date <= dateIso()
-        );
-      }
-      if (tok === "plan:overdue") {
-        return (
-          !!t.planned_date &&
-          t.status !== "done" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) &&
-          t.planned_date < dateIso()
-        );
-      }
-      const planDaysMatch = tok.match(/^plan:(\d+)d$/);
-      if (planDaysMatch) {
-        const cutoff = dateIso(Math.max(1, Number(planDaysMatch[1])) - 1);
-        return !!t.planned_date && t.status !== "done" && /^\d{4}-\d{2}-\d{2}$/.test(t.planned_date) && t.planned_date <= cutoff;
-      }
-      if (tok.startsWith("plan:")) return t.planned_date === tok.slice(5);
-      return t.title.toLowerCase().includes(tok) || t.body.toLowerCase().includes(tok);
-    })
-  );
-});
-
-const activeTasks = computed(() => (isKanban.value ? kanbanFilteredTasks.value : props.tasks));
+const activeTasks = computed(() => props.tasks);
 const groups = computed(() => groupTasks(props.tasks, props.view, props.project.buckets));
 const totalTasks = computed(() => groups.value.reduce((sum, g) => sum + g.tasks.length, 0));
 const isCollapsible = computed(() => props.view.layout === "list" && props.view.group !== "none");
@@ -307,20 +225,7 @@ function toggleSelectTask(task: Task) {
 }
 
 function toggleFilter(token: string) {
-  if (!isKanban.value || token.includes("!=")) {
-    emit("update:filterText", toggleDslClause(props.filterText, token));
-    return;
-  }
-  const current = props.filterText.trim();
-  const parts = current ? current.split(/\s+/) : [];
-  if (parts.includes(token)) {
-    emit("update:filterText", parts.filter((p) => p !== token).join(" "));
-    return;
-  }
-  if (token.startsWith("review:") && !showDone.value) {
-    emit("update:filterText", toggleDslClause(props.filterText, "status != done"));
-  }
-  emit("update:filterText", [...parts, token].join(" "));
+  emit("update:filterText", toggleDslClause(props.filterText, token));
 }
 
 useKeyboard({
@@ -340,7 +245,7 @@ useKeyboard({
     isKanban.value
       ? visibleColumnBuckets().map((key) => ({
           key,
-          tasks: kanbanFilteredTasks.value.filter((t) => t.status === key),
+          tasks: props.tasks.filter((t) => t.status === key),
         }))
       : groups.value
           .filter((g) => !isCollapsible.value || !collapsed.value.has(g.key))
@@ -389,7 +294,7 @@ defineExpose({ toggleFilter });
   <KanbanBoard
     v-if="isKanban"
     :project="project"
-    :tasks="kanbanFilteredTasks"
+    :tasks="props.tasks"
     :focused-task-id="focusedTaskId"
     :selected-ids="selectedIds"
     :show-done="showDone"

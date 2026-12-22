@@ -66,7 +66,6 @@ function handleDeleteCustomView(id: string) {
 let viewQueryTimer: ReturnType<typeof setTimeout> | null = null;
 
 function refreshActiveDslView(immediate = false) {
-  if (activeViewId.value === "kanban") return;
   const run = () => {
     store.loadAllTasks({
       filter: effectiveView.value.filter,
@@ -115,7 +114,7 @@ onMounted(async () => {
   await router.isReady();
   const paramId = route.params.projectId as string | undefined;
   await store.loadProjects(paramId);
-  if (activeViewId.value !== "kanban") refreshActiveDslView(true);
+  refreshActiveDslView(true);
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     router.replace({
       name: "project",
