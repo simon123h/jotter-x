@@ -1,5 +1,4 @@
-import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { BUILT_IN_VIEWS, type ViewDef } from "../utils/viewDsl";
 
 const STORAGE_KEY = "my-tasks:custom-views";
@@ -15,7 +14,7 @@ function loadCustomViews(): ViewDef[] {
   }
 }
 
-export const useViewsStore = defineStore("views", () => {
+function createViewsStore() {
   const customViews = ref<ViewDef[]>(loadCustomViews());
   const builtInIds = new Set(BUILT_IN_VIEWS.map((v) => v.id));
 
@@ -72,11 +71,21 @@ export const useViewsStore = defineStore("views", () => {
     persist();
   }
 
-  return {
+  return reactive({
     customViews,
     allViews,
     isCustomView,
     saveView,
     deleteView,
-  };
-});
+  });
+}
+
+let viewsStore = createViewsStore();
+
+export function useViewsStore() {
+  return viewsStore;
+}
+
+export function resetViewsStore() {
+  viewsStore = createViewsStore();
+}

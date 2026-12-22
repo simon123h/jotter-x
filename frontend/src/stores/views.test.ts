@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createPinia, setActivePinia } from "pinia";
-import { useViewsStore } from "./views";
+import { resetViewsStore, useViewsStore } from "./views";
 
 describe("useViewsStore", () => {
   beforeEach(() => {
@@ -11,7 +10,7 @@ describe("useViewsStore", () => {
       removeItem: (k: string) => data.delete(k),
       clear: () => data.clear(),
     });
-    setActivePinia(createPinia());
+    resetViewsStore();
   });
 
   it("creates, updates, persists, and deletes custom views without touching built-ins", () => {
@@ -37,7 +36,7 @@ describe("useViewsStore", () => {
     expect(store.customViews.find((v) => v.id === created.id)?.limit).toBe(20);
 
     // Re-initialize store to verify persistence
-    setActivePinia(createPinia());
+    resetViewsStore();
     const reloaded = useViewsStore();
     expect(reloaded.customViews.find((v) => v.id === created.id)?.name).toBe("Urgent Tasks");
 

@@ -1,5 +1,4 @@
-import { defineStore } from "pinia";
-import { ref } from "vue";
+import { reactive, ref } from "vue";
 
 export interface Project {
   id: string;
@@ -25,7 +24,7 @@ export interface Task {
   body: string;
 }
 
-export const useVaultStore = defineStore("vault", () => {
+function createVaultStore() {
   const projects = ref<Project[]>([]);
   const tasks = ref<Task[]>([]);
   const allTasks = ref<Task[]>([]);
@@ -249,7 +248,7 @@ export const useVaultStore = defineStore("vault", () => {
     allTasks.value = await res.json();
   }
 
-  return {
+  return reactive({
     allTasks,
     loadAllTasks,
     projects,
@@ -271,5 +270,15 @@ export const useVaultStore = defineStore("vault", () => {
     createTask,
     updateTask,
     deleteTask,
-  };
-});
+  });
+}
+
+let vaultStore = createVaultStore();
+
+export function useVaultStore() {
+  return vaultStore;
+}
+
+export function resetVaultStore() {
+  vaultStore = createVaultStore();
+}
