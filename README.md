@@ -1,6 +1,10 @@
 # Jotter-X
 
 [![CI](https://github.com/simon123h/jotter-x/actions/workflows/ci.yml/badge.svg)](https://github.com/simon123h/jotter-x/actions/workflows/ci.yml)
+[![Python Version](https://img.shields.io/badge/Python-v3.10+-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Vue Version](https://img.shields.io/badge/Vue.js-v3.5+-4FC08D?logo=vue.js&logoColor=white)](https://vuejs.org/)
+[![Lines of Code](https://img.shields.io/endpoint?url=https%3A%2F%2Ftokei.kojix2.net%2Fbadge%2Fgithub%2Fsimon123h%2Fjotter-x%2Flines)](https://github.com/simon123h/jotter-x)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 
 An experimental fork of [my-tasks](https://github.com/simon123h/my-tasks) (itself inspired by [Jotter](https://github.com/simon123h/jotter)) exploring a **view-DSL architecture**: all tasks from your Markdown vault as a single dataset, with server-side filtering, sorting, and limiting, plus customizable views on top.
 
@@ -24,13 +28,13 @@ An experimental fork of [my-tasks](https://github.com/simon123h/my-tasks) (itsel
 
 ## Run from Source
 
-Requires Python 3.10+ (with `pyyaml`) and Node.js 20+:
+Requires Python 3.10+ (with `pyyaml`) and Node.js 24+:
 
 ```bash
 npm install
-npm run dev     # starts backend (:8421) + Vite dev server (:5173)
+npm run dev     # starts backend (:8080) + Vite dev server (:5173)
 npm run build   # builds frontend/dist/
-npm run serve   # serves backend + frontend/dist/ on :8421
+npm run serve   # serves backend + frontend/dist/ on :8080
 ```
 
 ## Testing

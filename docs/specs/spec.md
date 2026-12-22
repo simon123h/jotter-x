@@ -8,9 +8,9 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 
 - **Backend:** Python 3.10+ using stdlib `http.server` (`ThreadingHTTPServer`) + `pyyaml` (no web framework). Defaults to port `8080` and serves `../frontend/dist` when present.
 - **Frontend:** Vue 3 (Composition API) + TypeScript + Vite (`build.minify: false`).
-  - **Runtime dependencies:** `vue`, `pinia`, `vue-router`, `@lucide/vue`, `@vueuse/core`.
-  - **Dev dependencies:** `vite` (^6.2.3), `@vitejs/plugin-vue`, `typescript`, `vue-tsc` (^3.3.13), `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`.
-- **Node.js:** Must be compatible with **Node 20** (no Node 22+-only APIs or tooling versions that drop Node 20).
+  - **Runtime dependencies:** `vue`, `vue-router`, `@lucide/vue`.
+  - **Dev dependencies:** `vite` (^8.4.4), `@vitejs/plugin-vue`, `esbuild`, `oxlint`, `typescript`, `vue-tsc` (^3.3.13), `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`.
+- **Node.js:** **Node 24+** for frontend development and CI (`engines.node >= 24.0.0`).
 - **Storage:** Direct filesystem reads/writes to the configured vault directory. No SQLite index (`tasks.db`), no background file watchers.
 - **UI Preferences (`localStorage`):** Color theme (`my-notes-theme`), language `en`/`de` (`my-notes-lang`), per-column 1/2/3-col grid (`my-notes-col-grid:*`), sidebar project order (`my-notes-project-order`), and planning horizon (`my-notes-horizon`).
 
@@ -64,6 +64,7 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 | Method   | Path                                         | Description                                   |
 | :------- | :------------------------------------------- | :-------------------------------------------- |
 | `GET`    | `/api/projects`                              | List all projects (`id`, `title`, `buckets`)  |
+| `GET`    | `/api/tasks`                                 | List/query all tasks via View DSL (`filter`, `sort`, `limit`, `active_project`, `exclude`) |
 | `GET`    | `/api/projects/{project_id}/tasks`           | List all tasks in a project                   |
 | `POST`   | `/api/projects/{project_id}/tasks`           | Create a new task                             |
 | `PATCH`  | `/api/projects/{project_id}/tasks/{task_id}` | Update task fields, status, position, or body |
@@ -71,6 +72,6 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 
 ## 5. Vault & Frontmatter Rules
 
-- **Vault path:** Configured via CLI argument or environment variable (e.g. `JOTTER_VAULT`).
+- **Vault path:** Configured via `--vault` CLI argument or `VAULT_PATH` environment variable (defaults to `./vault`).
 - **Frontmatter:** YAML between `---` lines. Known keys (`type`, `id`, `project_id`, `title`, `status`, `position`, `tags`, `due_date`, `planned_date`, `priority`, `created_at`, `updated_at`) are updated; unknown keys are preserved as-is.
 - **Atomic writes:** Write to a temporary file in the same directory and `os.replace()` to prevent partial writes.

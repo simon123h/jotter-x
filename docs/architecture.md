@@ -1,21 +1,21 @@
-# Architecture (`my-tasks`)
+# Architecture (`jotter-x`)
 
 This document follows the **arc42** template.
 
 ## 1. Introduction and Goals
 
-`my-tasks` is a minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
+`jotter-x` is an experimental fork of `my-tasks` exploring a server-side View DSL over a Jotter-compatible Markdown vault.
 
 - **Quality Goals:**
   - **Simplicity:** Minimal dependency footprint and small, auditable codebase.
   - **Compatibility:** Full read/write compatibility with Jotter Vault Format v1 (including preserving unknown frontmatter keys).
-  - **Portability:** Python 3.10+ backend and Node.js 20+ frontend.
+  - **Portability:** Python 3.10+ backend and Node.js 24+ frontend (build/CI).
 
 ## 2. Architecture Constraints
 
 - **Backend:** Python 3.10+ using stdlib `http.server` and `pyyaml` only.
-- **Frontend:** Vue 3 (Composition API), TypeScript, Vite, Pinia, Vue Router, `@lucide/vue`, `@vueuse/core`.
-- **Node.js:** Hard requirement on Node.js 20 compatibility.
+- **Frontend:** Vue 3 (Composition API), TypeScript, Vite, Vue Router, `@lucide/vue`.
+- **Node.js:** Node.js 24+ for frontend development and CI (`engines.node >= 24.0.0`).
 - **Storage:** Direct filesystem access to `<vault>/<project>/<task>.md`—no SQLite index or background sync.
 
 ## 3. System Scope and Context
@@ -35,9 +35,12 @@ flowchart LR
 ## 5. Building Block View
 
 - `backend/server.py`: HTTP request handler (`VaultHandler`), YAML frontmatter parser/writer, and slug generator.
-- `frontend/src/stores/vault.ts`: Pinia store managing projects, tasks, and API calls.
-- `frontend/src/App.vue`: Sidebar + Kanban board layout.
-- `frontend/src/router.ts`: Project routing.
+- `backend/view_dsl.py`: Server-side DSL filter, sort, and limit evaluator.
+- `frontend/src/stores/vault.ts`: Plain Vue `ref()`/`reactive()` store managing projects, tasks, and API calls.
+- `frontend/src/stores/views.ts`: Plain Vue `ref()`/`reactive()` store for built-in and custom views (`localStorage`).
+- `frontend/src/components/ViewRenderer.vue`: Generic `columns` / `list` renderer for DSL views.
+- `frontend/src/App.vue`: Sidebar + Kanban / ViewRenderer layout.
+- `frontend/src/router.ts`: Project routing and DSL query sync via Vue Router.
 
 ## 6. Runtime View
 

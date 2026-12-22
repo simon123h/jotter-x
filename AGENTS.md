@@ -1,18 +1,15 @@
-# my-tasks: notes for agents
+# jotter-x: notes for agents
 
-Minimal, local-first Kanban web UI for managing a Markdown task vault.
+Experimental fork of `my-tasks` exploring a server-side View DSL architecture over a Markdown task vault.
 
 ## Structure
 
-- `backend/server.py`: Python 3.10+ stdlib `ThreadingHTTPServer` + `pyyaml` API and static file server (defaults `--static` to `../frontend/dist`, `--port` to `8080`, `--vault` from `.env` `VAULT_PATH` or `./vault`).
+- `backend/server.py`: Python 3.10+ stdlib `ThreadingHTTPServer` + `pyyaml` API and static server.
+- `backend/view_dsl.py`: Server-side DSL filter/sort/limit evaluator used by `GET /api/tasks`.
 - `backend/tests/`: `pytest` unit tests and golden vault-format fixture tests (`tests/fixtures/`).
-- `frontend/src/`: Vue 3 (Composition API) + TypeScript + Pinia + Vue Router + `@lucide/vue` + `@vueuse/core`.
-  - `components/`: `TopBar.vue`, `ProjectSidebar.vue`, `KanbanBoard.vue`, `TaskCard.vue`, `TaskModal.vue`, `ColumnModal.vue`, `PromptModal.vue`, `SettingsModal.vue`, `ShortcutsModal.vue`, `BulkActionBar.vue`, `BulkPickModal.vue`, `BulkColorModal.vue`, `BulkDateModal.vue`, `BulkTagModal.vue`.
-  - `composables/useKeyboard.ts`: Keyboard navigation and shortcut handlers.
-  - `stores/`: `vault.ts`, `theme.ts`, `i18n.ts`.
-  - `utils/quickAdd.ts`: Inline token parser (`#tag`, `!priority`, `due:`, `plan:`).
-- `docs/`: `architecture.md` (arc42), `specs/spec.md`, and `adr/`.
-- `.github/workflows/`: `ci.yml` (Python `pytest` + Node 20 `npm run build` & `vitest`) and `release.yml` (builds `my-tasks-vX.Y.Z.zip` with `frontend/dist/` and vendored pure-Python `pyyaml`, stripping `_yaml` native binaries).
+- `frontend/src/`: Vue 3 (Composition API) + TypeScript + Vue Router + `@lucide/vue` (plain `ref()`/`reactive()` stores, shared CSS in `styles/`, `composables/`, `utils/`, `components/`).
+- `docs/`: `architecture.md` (arc42), `specs/dsl-spec.md`, `specs/spec.md`, and `adr/`.
+- `.github/workflows/`: `ci.yml` (`pytest`, `npm ci`, build, `vitest`) and `release.yml` (zip with `frontend/dist/` and pure-Python `pyyaml`, stripping `_yaml` binaries).
 
 ## Constraints & Conventions
 
@@ -27,4 +24,4 @@ Minimal, local-first Kanban web UI for managing a Markdown task vault.
 - `npm run dev`: starts `backend/server.py` (:8080) and Vite (:5173).
 - `npm run build`: runs `vue-tsc -b && vite build`.
 - `npm run serve`: serves `backend/server.py` + `frontend/dist/` on :8080.
-- `pytest` (backend) and `npm --prefix frontend test` (frontend).
+- `pytest` (backend), `npm --prefix frontend run lint` (`oxlint`), and `npm --prefix frontend test` (frontend).
