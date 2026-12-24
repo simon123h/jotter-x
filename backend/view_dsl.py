@@ -17,7 +17,7 @@ PRIORITY_RANK: dict[str, int] = {
 
 DATE_FIELDS = {"due", "planned", "updated_at", "created_at"}
 _REL_DATE_RE = re.compile(r"^([+-]?\d+)d$")
-_ATOM_RE = re.compile(r"^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$")
+_VALID_OPS = frozenset({"==", "!=", "<=", ">=", "<", ">", "in", "contains"})
 _BAD_OP_RE = re.compile(r"^(===|!==|<>|=)$")
 
 
@@ -60,17 +60,27 @@ def _resolve_value_token(val: str, field: str, active_project_id: str | None) ->
     return val
 
 
+def _parse_atom(trimmed: str) -> tuple[str, str, str] | None:
+    parts = trimmed.split(None, 2)
+    if len(parts) != 3:
+        return None
+    field, op, raw_val = parts
+    if not field or not all(c.isalnum() or c == "_" for c in field) or op not in _VALID_OPS:
+        return None
+    return field, op, raw_val
+
+
 def _eval_atom(task: dict[str, Any], expr: str, active_project_id: str | None) -> bool:
     trimmed = expr.strip()
     if not trimmed:
         return True
-    match = _ATOM_RE.match(trimmed)
-    if not match:
+    parsed = _parse_atom(trimmed)
+    if parsed is None:
         # Free-text fallback: search task title and body case-insensitively.
         needle = _strip_quotes(trimmed).lower()
         haystack = f"{task.get('title', '')}\n{task.get('body', '')}".lower()
         return needle in haystack
-    field, op, raw_val = match.groups()
+    field, op, raw_val = parsed
     actual = _get_field(task, field)
     val_str = _strip_quotes(raw_val)
 
