@@ -18,7 +18,6 @@ PRIORITY_RANK: dict[str, int] = {
 DATE_FIELDS = {"due", "planned", "updated_at", "created_at"}
 _REL_DATE_RE = re.compile(r"^([+-]?\d+)d$")
 _ATOM_RE = re.compile(r"^(\w+)\s+(==|!=|<=|>=|<|>|in|contains)\s+(.+)$")
-_TOKEN_RE = re.compile(r"""\s*(?:(\()|(\))|(\[[^\]]*\])|("[^"]*"|'[^']*')|([^\s()]+))""")
 _BAD_OP_RE = re.compile(r"^(===|!==|<>|=)$")
 
 
@@ -115,9 +114,35 @@ def _eval_atom(task: dict[str, Any], expr: str, active_project_id: str | None) -
 
 def _tokenize(expr: str) -> list[str]:
     tokens: list[str] = []
-    for m in _TOKEN_RE.finditer(expr):
-        tok = next(g for g in m.groups() if g is not None)
-        tokens.append(tok)
+    n = len(expr)
+    pos = 0
+    while pos < n:
+        while pos < n and expr[pos].isspace():
+            pos += 1
+        if pos >= n:
+            break
+        ch = expr[pos]
+        if ch in ("(", ")"):
+            tokens.append(ch)
+            pos += 1
+            continue
+        if ch == "[":
+            close = expr.find("]", pos + 1)
+            if close != -1:
+                tokens.append(expr[pos : close + 1])
+                pos = close + 1
+                continue
+        if ch in ('"', "'"):
+            close = expr.find(ch, pos + 1)
+            if close != -1:
+                tokens.append(expr[pos : close + 1])
+                pos = close + 1
+                continue
+        end = pos
+        while end < n and not expr[end].isspace() and expr[end] not in ("(", ")"):
+            end += 1
+        tokens.append(expr[pos:end])
+        pos = end
     return tokens
 
 
