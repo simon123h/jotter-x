@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Minimal HTTP API for managing a Jotter-compatible Markdown vault."""
 
 from __future__ import annotations
@@ -384,12 +383,12 @@ class VaultHandler(BaseHTTPRequestHandler):
             return {}
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
+    def do_OPTIONS(self) -> None:
         if not self._guard_local():
             return
         self._send_json(HTTPStatus.NO_CONTENT, {})
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         if not self._guard_local():
             return
         parts = self._parts()
@@ -444,7 +443,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
             self._send_json(HTTPStatus.OK, tasks)
             return
-        if self.static_dir and not parts[:1] == ["api"]:
+        if self.static_dir and parts[:1] != ["api"]:
             rel = "/".join(parts) or "index.html"
             target = (self.static_dir / rel).resolve()
             if not target.is_file() or self.static_dir.resolve() not in target.parents:
@@ -462,7 +461,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                 return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         if not self._guard_local():
             return
         parts = self._parts()
@@ -508,7 +507,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_PATCH(self) -> None:  # noqa: N802
+    def do_PATCH(self) -> None:
         if not self._guard_local():
             return
         parts = self._parts()
@@ -599,7 +598,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_DELETE(self) -> None:  # noqa: N802
+    def do_DELETE(self) -> None:
         if not self._guard_local():
             return
         parts = self._parts()

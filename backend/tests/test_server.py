@@ -203,7 +203,7 @@ def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
     def _writer(i: int) -> None:
         try:
             atomic_write(target, f"value-{i}")
-        except Exception as exc:  # pragma: no cover
+        except OSError as exc:  # pragma: no cover
             errors.append(exc)
 
     threads = [threading.Thread(target=_writer, args=(i,)) for i in range(12)]

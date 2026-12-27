@@ -8,7 +8,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-from server import read_task_file  # noqa: E402
+from server import read_task_file
 
 TASK_FIXTURES = sorted((ROOT / "tests" / "fixtures" / "tasks").glob("*.md"))
 
