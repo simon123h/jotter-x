@@ -12,7 +12,7 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
   - **Dev dependencies:** `vite` (^8.4.4), `@vitejs/plugin-vue`, `esbuild`, `oxlint`, `typescript`, `vue-tsc` (^3.3.13), `vitest`, `@vitest/coverage-v8`, `@vue/test-utils`.
 - **Node.js:** **Node 24+** for frontend development and CI (`engines.node >= 24.0.0`).
 - **Storage:** Direct filesystem reads/writes to the configured vault directory. No SQLite index (`tasks.db`), no background file watchers.
-- **UI Preferences (`localStorage`):** Color theme (`my-notes-theme`), language `en`/`de` (`my-notes-lang`), per-column 1/2/3-col grid (`my-notes-col-grid:*`), sidebar project order (`my-notes-project-order`), and planning horizon (`my-notes-horizon`).
+- **UI Preferences (`localStorage`):** Color theme (`my-notes-theme`), language `en`/`de` (`my-notes-lang`), per-column 1/2/3-col grid (`my-notes-col-grid:*`), and planning horizon (`my-notes-horizon`). Project ordering is persisted in each project's `index.md` (`position`, per ADR 0003).
 
 ## 3. Scope
 
