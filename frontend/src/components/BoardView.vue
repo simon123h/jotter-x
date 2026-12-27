@@ -83,10 +83,10 @@ const filteredTasks = computed(() => {
       if (tok === "!important") return t.priority === "high" || t.priority === "urgent";
       const pMap: Record<string, string> = {
         "!p0": "none",
-        "!p1": "low",
-        "!p2": "medium",
-        "!p3": "high",
-        "!p4": "urgent",
+        "!p1": "urgent",
+        "!p2": "high",
+        "!p3": "medium",
+        "!p4": "low",
       };
       if (tok in pMap) return t.priority === pMap[tok];
       if (tok.startsWith("!")) return t.priority === tok.slice(1);
