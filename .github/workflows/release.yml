@@ -23,9 +23,10 @@ jobs:
       - name: Package release zip
         run: |
           mkdir -p release/my-tasks/backend release/my-tasks/frontend
-          cp backend/server.py release/my-tasks/backend/
+          cp backend/server.py backend/view_dsl.py release/my-tasks/backend/
           pip install --no-binary :all: --no-build-isolation --target release/my-tasks/backend "pyyaml>=6.0.5"
           rm -rf release/my-tasks/backend/_yaml release/my-tasks/backend/yaml/_yaml* release/my-tasks/backend/*/__pycache__
+          python3 release/my-tasks/backend/server.py --help >/dev/null
           cp -r frontend/dist release/my-tasks/frontend/dist
           cp README.md release/my-tasks/
           (cd release && zip -r "../my-tasks-${{ github.ref_name }}.zip" my-tasks)

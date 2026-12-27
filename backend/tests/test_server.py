@@ -163,11 +163,90 @@ def test_static_serving_and_no_store(tmp_path: Path) -> None:
             assert resp.headers.get("Cache-Control") == "no-store"
             assert resp.read() == b"<html>app</html>"
 
-        # Static hashed assets do not get no-store
+        # Static assets use ETag + no-cache and return 304 when unchanged
         with urlopen(f"{base}/assets/app.js") as resp:
             assert resp.status == 200
-            assert resp.headers.get("Cache-Control") is None
+            assert resp.headers.get("Cache-Control") == "no-cache"
+            etag = resp.headers.get("ETag")
+            assert etag
             assert resp.read() == b"console.log('ok');"
+
+        from urllib.error import HTTPError
+
+        try:
+            urlopen(Request(f"{base}/assets/app.js", headers={"If-None-Match": etag}))
+            raise AssertionError("Expected 304 Not Modified")
+        except HTTPError as err:
+            assert err.code == 304
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
+    import pytest
+
+    from server import is_local_request_allowed, resolve_within
+
+    proj = tmp_path / "work"
+    proj.mkdir()
+    assert resolve_within(tmp_path, "work") == proj.resolve()
+    assert resolve_within(tmp_path, "work", "task.md") == (proj / "task.md").resolve()
+
+    for bad in ("..", ".", "../etc", "a/b", "a\\b", ""):
+        with pytest.raises(ValueError):
+            resolve_within(tmp_path, bad)
+
+    assert is_local_request_allowed("127.0.0.1", "127.0.0.1:8080", None) is True
+    assert is_local_request_allowed("127.0.0.1", "localhost:8080", "http://localhost:5173") is True
+    assert is_local_request_allowed("127.0.0.1", "evil.example:8080", None) is False
+    assert is_local_request_allowed("127.0.0.1", "127.0.0.1:8080", "https://evil.example") is False
+    assert is_local_request_allowed("0.0.0.0", "myhost.local:8080", "https://any.example") is True
+
+
+def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
+    from server import _TASK_CACHE, atomic_write, list_tasks
+
+    target = tmp_path / "note.md"
+    errors: list[Exception] = []
+
+    def _writer(i: int) -> None:
+        try:
+            atomic_write(target, f"value-{i}")
+        except Exception as exc:  # pragma: no cover
+            errors.append(exc)
+
+    threads = [threading.Thread(target=_writer, args=(i,)) for i in range(12)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert not errors
+    assert target.read_text(encoding="utf-8").startswith("value-")
+    assert list(tmp_path.glob(".*.tmp")) == []
+
+    # Cache eviction on delete and cross-project move
+    (tmp_path / "p1").mkdir()
+    (tmp_path / "p2").mkdir()
+    (tmp_path / "p1" / "t1.md").write_text("---\ntitle: T1\nstatus: todo\n---\n", encoding="utf-8")
+    (tmp_path / "p1" / "t2.md").write_text("---\ntitle: T2\nstatus: todo\n---\n", encoding="utf-8")
+    list_tasks(tmp_path / "p1", "p1")
+    t1_path = tmp_path / "p1" / "t1.md"
+    t2_path = tmp_path / "p1" / "t2.md"
+    assert t1_path in _TASK_CACHE and t2_path in _TASK_CACHE
+
+    VaultHandler.vault_dir = tmp_path
+    VaultHandler.static_dir = None
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), VaultHandler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        _req(f"{base}/api/projects/p1/tasks/t1", "PATCH", {"project_id": "p2"})
+        assert t1_path not in _TASK_CACHE
+        _req(f"{base}/api/projects/p1/tasks/t2", "DELETE")
+        assert t2_path not in _TASK_CACHE
     finally:
         srv.shutdown()
         srv.server_close()
