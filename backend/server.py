@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Minimal HTTP API for managing a Jotter-compatible Markdown vault."""
 
 from __future__ import annotations
@@ -300,10 +299,10 @@ class VaultHandler(BaseHTTPRequestHandler):
             return {}
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
+    def do_OPTIONS(self) -> None:
         self._send_json(HTTPStatus.NO_CONTENT, {})
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
         match self._parts():
             case ["api", "projects"]:
                 self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
@@ -348,7 +347,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             case _:
                 self._not_found()
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
         match self._parts():
             case ["api", "projects"]:
                 payload = self._read_json()
@@ -392,7 +391,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             case _:
                 self._not_found()
 
-    def do_PATCH(self) -> None:  # noqa: N802
+    def do_PATCH(self) -> None:
         match self._parts():
             case ["api", "projects", pid]:
                 proj_dir = self.vault_dir / pid
@@ -459,19 +458,23 @@ class VaultHandler(BaseHTTPRequestHandler):
                     current["project_id"] = target_proj
                     write_task_file(target_dir / f"{tid}.md", current, existing_meta)
                     task_path.unlink()
+                    with _CACHE_LOCK:
+                        _TASK_CACHE.pop(task_path, None)
                 else:
                     write_task_file(task_path, current, existing_meta)
                 self._send_json(HTTPStatus.OK, current)
             case _:
                 self._not_found()
 
-    def do_DELETE(self) -> None:  # noqa: N802
+    def do_DELETE(self) -> None:
         match self._parts():
             case ["api", "projects", pid, "tasks", tid]:
                 task_path = self.vault_dir / pid / f"{tid}.md"
                 if not task_path.is_file():
                     return self._not_found("Task not found")
                 task_path.unlink()
+                with _CACHE_LOCK:
+                    _TASK_CACHE.pop(task_path, None)
                 self._send_json(HTTPStatus.NO_CONTENT, {})
             case _:
                 self._not_found()
