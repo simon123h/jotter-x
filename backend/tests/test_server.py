@@ -163,21 +163,11 @@ def test_static_serving_and_no_store(tmp_path: Path) -> None:
             assert resp.headers.get("Cache-Control") == "no-store"
             assert resp.read() == b"<html>app</html>"
 
-        # Static assets use ETag + no-cache and return 304 when unchanged
+        # Static hashed assets do not get no-store
         with urlopen(f"{base}/assets/app.js") as resp:
             assert resp.status == 200
-            assert resp.headers.get("Cache-Control") == "no-cache"
-            etag = resp.headers.get("ETag")
-            assert etag
+            assert resp.headers.get("Cache-Control") is None
             assert resp.read() == b"console.log('ok');"
-
-        from urllib.error import HTTPError
-
-        try:
-            urlopen(Request(f"{base}/assets/app.js", headers={"If-None-Match": etag}))
-            raise AssertionError("Expected 304 Not Modified")
-        except HTTPError as err:
-            assert err.code == 304
     finally:
         srv.shutdown()
         srv.server_close()

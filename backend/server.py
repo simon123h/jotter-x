@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import mimetypes
 import os
@@ -453,22 +452,13 @@ class VaultHandler(BaseHTTPRequestHandler):
             if target.is_file():
                 mime, _ = mimetypes.guess_type(str(target))
                 raw = target.read_bytes()
-                etag = (
-                    None
-                    if target.name == "index.html"
-                    else f'"{hashlib.sha256(raw).hexdigest()[:16]}"'
-                )
-                not_modified = etag is not None and self.headers.get("If-None-Match") == etag
-                self.send_response(HTTPStatus.NOT_MODIFIED if not_modified else HTTPStatus.OK)
-                self.send_header("Cache-Control", "no-store" if etag is None else "no-cache")
-                if etag is not None:
-                    self.send_header("ETag", etag)
-                if not not_modified:
-                    self.send_header("Content-Type", mime or "application/octet-stream")
-                    self.send_header("Content-Length", str(len(raw)))
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", mime or "application/octet-stream")
+                self.send_header("Content-Length", str(len(raw)))
+                if target.name == "index.html":
+                    self.send_header("Cache-Control", "no-store")
                 self.end_headers()
-                if not not_modified:
-                    self.wfile.write(raw)
+                self.wfile.write(raw)
                 return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
@@ -680,10 +670,7 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
 def main() -> None:
     load_dotenv()
     default_vault = os.environ.get("VAULT_PATH") or "./vault"
-    here = Path(__file__).resolve().parent
-    default_static = (
-        here / "static" if (here / "static").is_dir() else here.parent / "frontend" / "dist"
-    )
+    default_static = Path(__file__).resolve().parent.parent / "frontend" / "dist"
     default_purge = int(os.environ.get("PURGE_DONE_DAYS") or 90)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vault", type=Path, default=Path(default_vault), help="Path to the vault")
