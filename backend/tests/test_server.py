@@ -120,7 +120,6 @@ def test_purge_old_done(tmp_path: Path) -> None:
 def test_list_tasks_skip_errors(tmp_path: Path) -> None:
     import pytest
     import yaml
-
     from server import list_tasks
 
     proj = tmp_path / "demo"
@@ -175,7 +174,6 @@ def test_static_serving_and_no_store(tmp_path: Path) -> None:
 
 def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     import pytest
-
     from server import is_local_request_allowed, resolve_within
 
     proj = tmp_path / "work"

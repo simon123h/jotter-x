@@ -40,7 +40,7 @@ def test_filter_operators_and_active_project() -> None:
 
 
 def test_relative_dates_sort_and_limit() -> None:
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now().date().isoformat()
     recent = _base_task(
         id="t1",
         status="done",

@@ -23,7 +23,6 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
-
 from view_dsl import FilterSyntaxError, query_tasks
 
 IGNORED_FILES = {"index.md", "readme.md"}
