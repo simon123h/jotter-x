@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import { X } from "@lucide/vue";
 import type { GroupField, ViewDef, ViewLayout } from "../utils/viewDsl";
+import { t } from "../stores/i18n";
 
 const props = defineProps<{
   view?: ViewDef | null;
@@ -64,20 +65,20 @@ function submit() {
 
       <form class="modal-body" @submit.prevent="submit">
         <label class="field">
-          <span>Name</span>
+          <span>{{ t.viewName }}</span>
           <input v-model="name" type="text" required placeholder="e.g. High Priority Work" autofocus />
         </label>
 
         <div class="field-row">
           <label class="field">
-            <span>Layout</span>
+            <span>{{ t.viewLayout }}</span>
             <select v-model="layout">
-              <option value="list">List</option>
-              <option value="columns">Columns</option>
+              <option value="list">{{ t.viewLayoutList }}</option>
+              <option value="columns">{{ t.viewLayoutColumns }}</option>
             </select>
           </label>
           <label class="field">
-            <span>Group by</span>
+            <span>{{ t.viewGroupBy }}</span>
             <select v-model="group">
               <option v-for="opt in GROUP_OPTIONS" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
@@ -87,26 +88,26 @@ function submit() {
         </div>
 
         <label class="field">
-          <span>Filter (DSL)</span>
+          <span>{{ t.viewFilterDsl }}</span>
           <input v-model="filter" type="text" placeholder="project == $active and status != archive" />
         </label>
 
         <label v-if="group !== 'none'" class="field">
-          <span>Pinned columns (optional, comma-separated)</span>
+          <span>{{ t.viewPinnedColumns }}</span>
           <input v-model="columnsText" type="text" placeholder="triage, in-progress, review, blocked" />
         </label>
 
         <div class="field-row">
           <label class="field">
-            <span>Sort</span>
+            <span>{{ t.viewSort }}</span>
             <input v-model="sort" type="text" placeholder="due asc, priority desc" />
           </label>
           <label v-if="layout === 'columns'" class="field narrow">
-            <span>Grid cols</span>
+            <span>{{ t.viewGridCols }}</span>
             <input v-model.number="gridCols" type="number" min="0" max="6" />
           </label>
           <label class="field narrow">
-            <span>Limit</span>
+            <span>{{ t.viewLimit }}</span>
             <input v-model.number="limit" type="number" min="0" />
           </label>
         </div>
@@ -121,7 +122,7 @@ function submit() {
             Delete
           </button>
           <div class="spacer" />
-          <button type="button" class="btn secondary" @click="emit('close')">Cancel</button>
+          <button type="button" class="btn secondary" @click="emit('close')">{{ t.cancel }}</button>
           <button type="submit" class="btn primary">{{ view?.id ? "Save" : "Create" }}</button>
         </footer>
       </form>

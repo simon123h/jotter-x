@@ -217,7 +217,7 @@ function confirmRecurringDone(tasks: Task[]): boolean {
   const recurring = tasks.filter((task) => task.recurrence && task.status !== "done");
   if (recurring.length === 0) return true;
   const label = recurring.length === 1 ? `"${recurring[0].title}" is a recurring task` : `${recurring.length} selected tasks are recurring`;
-  return window.confirm(`${label}. my-tasks does not advance recurring tasks—marking done will stop it from repeating. Continue?`);
+  return window.confirm(`${label}${t.value.confirmRecurringSuffix}`);
 }
 
 function clearDrag() {
@@ -288,7 +288,7 @@ async function bulkDelete() {
   if (!targetIds.value.length) return;
   const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
   const label = affected.length === 1 ? "this task" : `${affected.length} selected tasks`;
-  if (!window.confirm(`Delete ${label}? This cannot be undone.`)) return;
+  if (!window.confirm(`${t.value.confirmDeletePrefix} ${label}${t.value.confirmDeleteSuffix}`)) return;
   selectedIds.value = new Set();
   await Promise.all(affected.map((task) => store.deleteTask(task.project_id, task.id)));
 }
@@ -335,7 +335,7 @@ async function handleSaveTask(updates: Partial<Task>) {
 
 async function handleDeleteTask() {
   if (!selectedTask.value) return;
-  if (!window.confirm(`Delete "${selectedTask.value.title}"? This cannot be undone.`)) return;
+  if (!window.confirm(`${t.value.confirmDeletePrefix} "${selectedTask.value.title}"${t.value.confirmDeleteSuffix}`)) return;
   const { project_id, id } = selectedTask.value;
   await store.deleteTask(project_id, id);
   selectedTask.value = null;
@@ -415,7 +415,7 @@ defineExpose({ toggleFilter });
 
 <template>
   <div v-if="totalTasks === 0 && !isStatusGrouped" class="view-empty">
-    <p>No matching tasks</p>
+    <p>{{ t.noMatchingTasks }}</p>
   </div>
   <div
     v-else
@@ -450,7 +450,7 @@ defineExpose({ toggleFilter });
             v-if="view.group !== 'none' && view.group !== 'eisenhower'"
             type="button"
             class="col-action"
-            title="Add task"
+            :title="t.addTask"
             @click="openCreateModal(g.key)"
           >
             <Plus :size="14" />
@@ -459,7 +459,7 @@ defineExpose({ toggleFilter });
             v-if="isStatusGrouped"
             type="button"
             class="col-action"
-            title="Column options"
+            :title="t.columnOptions"
             @click="menuBucket = g.key"
           >
             <MoreVertical :size="14" />
