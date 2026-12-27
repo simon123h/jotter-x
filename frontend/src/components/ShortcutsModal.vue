@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onKeyStroke } from "../composables/useEvent";
 import { X } from "@lucide/vue";
+import { t } from "../stores/i18n";
 
 const emit = defineEmits<{ (e: "close"): void }>();
 
@@ -46,8 +47,8 @@ const GROUPS = [
   <div class="backdrop" @click.self="emit('close')">
     <div class="modal">
       <header class="modal-header">
-        <h3>Keyboard Shortcuts</h3>
-        <button type="button" class="icon-btn" title="Close" @click="emit('close')">
+        <h3>{{ t.keyboardShortcuts }}</h3>
+        <button type="button" class="icon-btn" :title="t.close" @click="emit('close')">
           <X :size="18" />
         </button>
       </header>

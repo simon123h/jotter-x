@@ -67,7 +67,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
 <template>
   <header class="topbar">
     <div class="topbar-row">
-      <button class="menu-btn" title="Toggle sidebar" @click="emit('toggle-sidebar')">
+      <button class="menu-btn" :title="t.toggleSidebar" @click="emit('toggle-sidebar')">
         <Menu :size="18" />
       </button>
       <h2>{{ projectTitle }}</h2>
@@ -87,7 +87,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         v-if="filterText.trim() || includeDone || includeArchive"
         type="button"
         class="menu-btn"
-        title="Reset filter"
+        :title="t.resetFilter"
         @click="emit('reset-filter')"
       >
         <RotateCcw :size="15" />
@@ -96,14 +96,14 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         v-if="filterText.trim() || includeDone || includeArchive"
         type="button"
         class="menu-btn"
-        title="Save current filter as custom view"
+        :title="t.saveAsCustomView"
         @click="emit('save-as-view')"
       >
         <BookmarkPlus :size="16" />
       </button>
       <div v-if="hasProject" class="topbar-actions">
         <button class="add-task-btn" title="Add task (q)" @click="emit('add-task')"><Plus :size="16" /> {{ t.addTask }}</button>
-        <button type="button" class="menu-btn" title="Keyboard shortcuts (?)" @click="emit('open-shortcuts')">
+        <button type="button" class="menu-btn" :title="`${t.keyboardShortcuts} (?)`" @click="emit('open-shortcuts')">
           <HelpCircle :size="17" />
         </button>
       </div>
@@ -123,7 +123,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
           v-if="canEditActiveView"
           type="button"
           class="view-pill icon-pill"
-          title="Edit custom view"
+          :title="t.editCustomView"
           @click="emit('edit-view')"
         >
           <Pencil :size="12" />
@@ -131,7 +131,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         <button
           type="button"
           class="view-pill icon-pill"
-          title="New custom view"
+          :title="t.newCustomView"
           @click="emit('create-view')"
         >
           <Plus :size="13" />
@@ -180,8 +180,8 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
         >
           {{ archiveHidden ? t.showArchive : t.hideArchive }}
         </button>
-        <label class="filter-pill horizon-pill" :class="{ active: horizonDays > 0 }" title="Hide tasks planned further away than N days (0 = off)">
-          <span>Horizon</span>
+        <label class="filter-pill horizon-pill" :class="{ active: horizonDays > 0 }" :title="t.horizonTitle">
+          <span>{{ t.horizonLabel }}</span>
           <input
             type="number"
             min="0"
