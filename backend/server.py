@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import mimetypes
 import os
@@ -29,6 +28,7 @@ from vault import (
     update_project,
     update_task,
 )
+from view_dsl import FilterSyntaxError, query_tasks
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
 
@@ -117,6 +117,8 @@ class VaultHandler(BaseHTTPRequestHandler):
     def _run(self, fn: Any, ok_status: int = HTTPStatus.OK) -> None:
         try:
             self._send_json(ok_status, fn())
+        except FilterSyntaxError as err:
+            self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(err)})
         except ValueError as err:
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(err)})
         except VaultNotFoundError as err:
@@ -138,18 +140,13 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         mime, _ = mimetypes.guess_type(str(target))
         raw = target.read_bytes()
-        etag = None if target.name == "index.html" else f'"{hashlib.sha256(raw).hexdigest()[:16]}"'
-        not_modified = etag is not None and self.headers.get("If-None-Match") == etag
-        self.send_response(HTTPStatus.NOT_MODIFIED if not_modified else HTTPStatus.OK)
-        self.send_header("Cache-Control", "no-store" if etag is None else "no-cache")
-        if etag is not None:
-            self.send_header("ETag", etag)
-        if not not_modified:
-            self.send_header("Content-Type", mime or "application/octet-stream")
-            self.send_header("Content-Length", str(len(raw)))
+        self.send_response(HTTPStatus.OK)
+        if target.name == "index.html":
+            self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Type", mime or "application/octet-stream")
+        self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
-        if not not_modified:
-            self.wfile.write(raw)
+        self.wfile.write(raw)
 
     def do_OPTIONS(self) -> None:
         if self._guard_local():
@@ -161,6 +158,39 @@ class VaultHandler(BaseHTTPRequestHandler):
         match self._parts():
             case ["api", "projects"]:
                 self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
+            case ["api", "tasks"]:
+
+                def _list_all() -> list[dict[str, Any]]:
+                    query = parse_qs(urlparse(self.path).query)
+                    excluded = {
+                        s.strip().lower()
+                        for s in query.get("exclude", [""])[0].split(",")
+                        if s.strip()
+                    }
+                    filter_expr = query.get("filter", [None])[0]
+                    sort_expr = query.get("sort", [None])[0]
+                    active_project = query.get("active_project", [None])[0]
+                    limit_raw = query.get("limit", [None])[0]
+                    limit = int(limit_raw) if limit_raw and limit_raw.isdigit() else None
+                    tasks: list[dict[str, Any]] = []
+                    for proj_dir in sorted(self.vault_dir.iterdir()):
+                        if not proj_dir.is_dir() or proj_dir.name.startswith("."):
+                            continue
+                        tasks.extend(list_tasks(proj_dir, proj_dir.name))
+                    if excluded:
+                        tasks = [t for t in tasks if t["status"].lower() not in excluded]
+                    if filter_expr or sort_expr or limit:
+                        return query_tasks(
+                            tasks,
+                            filter_expr=filter_expr,
+                            sort_expr=sort_expr,
+                            limit=limit,
+                            active_project_id=active_project,
+                        )
+                    tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
+                    return tasks
+
+                self._run(_list_all)
             case ["api", "projects", pid, "tasks"]:
 
                 def _list() -> list[dict[str, Any]]:

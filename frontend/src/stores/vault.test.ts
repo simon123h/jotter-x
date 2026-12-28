@@ -52,13 +52,15 @@ describe("useVaultStore", () => {
     const store = useVaultStore();
     await store.loadProjects();
     expect(store.activeProjectId).toBe("work");
-    expect(store.tasks).toHaveLength(1);
+
+    await store.loadAllTasks({ filter: "project == $active", activeProjectId: "work" });
+    expect(store.allTasks).toHaveLength(1);
 
     await store.createTask("work", { title: "Task 2" });
-    expect(store.tasks).toHaveLength(2);
+    expect(store.allTasks).toHaveLength(2);
 
     await store.updateTask("work", "t1", { status: "doing" });
-    expect(store.tasks.find((t) => t.id === "t1")?.status).toBe("doing");
+    expect(store.allTasks.find((t) => t.id === "t1")?.status).toBe("doing");
 
     await store.renameProject("work", "Work 2");
     expect(store.projects[0].title).toBe("Work 2");
@@ -73,10 +75,7 @@ describe("useVaultStore", () => {
     expect(store.projects[0].buckets).not.toContain("review");
 
     await store.deleteTask("work", "t2");
-    expect(store.tasks).toHaveLength(1);
-
-    await store.toggleHiddenColumn("done");
-    expect(store.showDone).toBe(true);
+    expect(store.allTasks).toHaveLength(1);
   });
 
   it("creates projects and reorders projects and buckets", async () => {
@@ -84,9 +83,7 @@ describe("useVaultStore", () => {
     const p2 = { id: "home", title: "Home", buckets: ["todo", "done"] };
     globalThis.fetch = mockFetch([
       { json: [p1] },
-      { json: [] },
       { json: p2 },
-      { json: [] },
       { json: {} },
       { json: {} },
     ]);
@@ -140,7 +137,6 @@ describe("useVaultStore", () => {
       };
       globalThis.fetch = mockFetch([
         { json: [proj] },
-        { json: [task] },
         { json: { ...task, id: "t2" } },
         { json: [task, { ...task, id: "t2" }] },
       ]);
@@ -151,7 +147,7 @@ describe("useVaultStore", () => {
       expect(postMessage).toHaveBeenCalledWith({ type: "tasks", projectId: "work" });
 
       instances[0].onmessage?.({ data: { type: "tasks", projectId: "work" } } as MessageEvent);
-      await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(4));
+      await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(3));
 
       resetVaultStore();
       expect(close).toHaveBeenCalledTimes(1);
@@ -184,9 +180,10 @@ describe("useVaultStore", () => {
 
     const store = useVaultStore();
     await store.loadProjects();
+    await store.loadAllTasks();
     await expect(
       store.updateTask("work", "t1", { body: "local edit", expected_body_hash: "abc" })
     ).rejects.toBeInstanceOf(ConflictError);
-    expect(store.tasks[0].body).toBe("original");
+    expect(store.allTasks[0].body).toBe("original");
   });
 });

@@ -2,30 +2,135 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { useEventListener } from "./composables/useEvent";
 import { useProjectRoute } from "./router";
-import BoardView from "./components/BoardView.vue";
 import ProjectSidebar from "./components/ProjectSidebar.vue";
 import PromptModal from "./components/PromptModal.vue";
 import SettingsView from "./components/SettingsView.vue";
 import TopBar from "./components/TopBar.vue";
+import ViewModal from "./components/ViewModal.vue";
+import ViewRenderer from "./components/ViewRenderer.vue";
 import { t } from "./stores/i18n";
 import { useVaultStore } from "./stores/vault";
+import { useViewsStore } from "./stores/views";
+import { combineFilters, type ViewDef } from "./utils/viewDsl";
 
 const store = useVaultStore();
+const viewsStore = useViewsStore();
 const route = useProjectRoute();
-const filterText = ref(new URLSearchParams(window.location.search).get("q") ?? "");
+const initialParams = new URLSearchParams(window.location.search);
+const filterText = ref(initialParams.get("q") ?? "");
+const includeDone = ref(false);
+const includeArchive = ref(false);
 const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
 const sidebarOpen = ref(window.innerWidth > 640);
+const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
-const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
+const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
+const activeViewId = ref(initialParams.get("view") || "kanban");
+const activeView = computed(
+  () => viewsStore.allViews.find((v) => v.id === activeViewId.value) ?? viewsStore.allViews[0]
+);
+const effectiveView = computed(() => ({
+  ...activeView.value,
+  filter: combineFilters(activeView.value.filter, filterText.value, {
+    includeDone: includeDone.value,
+    includeArchive: includeArchive.value,
+  }),
+}));
+
 const projectPrompt = ref<{
   mode: "create" | "rename";
   projectId?: string;
   initial?: string;
 } | null>(null);
 
-const activeProject = computed(() => store.projects.find((p) => p.id === store.activeProjectId) ?? null);
+const activeProject = computed(
+  () => store.projects.find((p) => p.id === store.activeProjectId) ?? null
+);
+
+function syncUrlQuery() {
+  const params = new URLSearchParams();
+  if (activeViewId.value !== "kanban") params.set("view", activeViewId.value);
+  if (filterText.value.trim()) params.set("q", filterText.value.trim());
+  const qs = params.toString();
+  const next = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+  if (`${window.location.pathname}${window.location.search}` !== next) {
+    window.history.replaceState(null, "", next);
+  }
+}
+
+function handleToggleFilter(token: string) {
+  if (token === "status != done") {
+    includeDone.value = !includeDone.value;
+    refreshActiveDslView(true);
+    return;
+  }
+  if (token === "status != archive") {
+    includeArchive.value = !includeArchive.value;
+    refreshActiveDslView(true);
+    return;
+  }
+  viewRendererRef.value?.toggleFilter(token);
+}
+
+function selectView(id: string) {
+  activeViewId.value = id;
+  filterText.value = "";
+  includeDone.value = false;
+  includeArchive.value = false;
+  syncUrlQuery();
+}
+
+function openSaveAsView() {
+  viewModal.value = {
+    mode: "create",
+    view: {
+      ...effectiveView.value,
+      id: "",
+      name: `${activeView.value.name} (Copy)`,
+    },
+  };
+}
+
+function resetSearch() {
+  filterText.value = "";
+  includeDone.value = false;
+  includeArchive.value = false;
+  syncUrlQuery();
+  refreshActiveDslView(true);
+}
+
+function handleSaveCustomView(payload: Omit<ViewDef, "id"> & { id?: string }) {
+  const saved = viewsStore.saveView(payload);
+  viewModal.value = null;
+  selectView(saved.id);
+}
+
+function handleDeleteCustomView(id: string) {
+  viewsStore.deleteView(id);
+  viewModal.value = null;
+  if (activeViewId.value === id) selectView("kanban");
+}
+
+let viewQueryTimer: ReturnType<typeof setTimeout> | null = null;
+
+function refreshActiveDslView(immediate = false) {
+  const run = () => {
+    store.loadAllTasks({
+      filter: effectiveView.value.filter,
+      sort: effectiveView.value.sort,
+      limit: effectiveView.value.limit,
+      activeProjectId: store.activeProjectId,
+    });
+  };
+  if (viewQueryTimer) clearTimeout(viewQueryTimer);
+  if (immediate) {
+    run();
+  } else {
+    viewQueryTimer = setTimeout(run, 120);
+  }
+}
 
 watch(
   activeProject,
@@ -36,29 +141,36 @@ watch(
   { immediate: true }
 );
 
+watch(filterText, () => {
+  syncUrlQuery();
+  refreshActiveDslView();
+});
+
+watch(
+  () => [activeViewId.value, store.activeProjectId] as const,
+  () => {
+    refreshActiveDslView(true);
+  }
+);
+
 onMounted(async () => {
   const paramId = route.projectId.value;
   await store.loadProjects(paramId);
   if (store.activeProjectId && store.activeProjectId !== paramId) {
     route.replace(store.activeProjectId);
   }
+  refreshActiveDslView(true);
 });
 
 useEventListener(window, "focus", () => {
-  if (store.activeProjectId && !isCreatingTask.value && !showSettings.value && !showShortcuts.value && !projectPrompt.value) {
-    store.selectProject(store.activeProjectId);
-  }
-});
-
-watch(filterText, (val) => {
-  const params = new URLSearchParams(window.location.search);
-  const trimmed = val.trim();
-  if (trimmed) params.set("q", trimmed);
-  else params.delete("q");
-  const qs = params.toString();
-  const next = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-  if (`${window.location.pathname}${window.location.search}` !== next) {
-    window.history.replaceState(null, "", next);
+  if (
+    !isCreatingTask.value &&
+    !showSettings.value &&
+    !showShortcuts.value &&
+    !projectPrompt.value &&
+    !viewModal.value
+  ) {
+    refreshActiveDslView(true);
   }
 });
 
@@ -89,10 +201,23 @@ async function handleProjectPrompt(value: string) {
     <TopBar
       ref="topBarRef"
       v-model:filter-text="filterText"
+      :filter-error="store.filterError"
+      :active-view-id="activeViewId"
+      :views="viewsStore.allViews"
+      :can-edit-active-view="viewsStore.isCustomView(activeViewId)"
+      :include-done="includeDone"
+      :include-archive="includeArchive"
+      :has-base-done-hide="/status\s*!=\s*done/i.test(activeView.filter ?? '')"
+      :has-base-archive-hide="/status\s*!=\s*archive/i.test(activeView.filter ?? '')"
       :project-title="activeProject?.title ?? 'Create or select a project'"
       :has-project="!!activeProject"
+      @select-view="selectView"
+      @create-view="viewModal = { mode: 'create' }"
+      @save-as-view="openSaveAsView"
+      @reset-filter="resetSearch"
+      @edit-view="viewModal = { mode: 'edit', view: activeView }"
       @toggle-sidebar="sidebarOpen = !sidebarOpen"
-      @toggle-filter="boardViewRef?.toggleFilter($event)"
+      @toggle-filter="handleToggleFilter"
       @add-task="isCreatingTask = true"
       @open-shortcuts="showShortcuts = true"
     />
@@ -113,22 +238,29 @@ async function handleProjectPrompt(value: string) {
       <main class="board-area">
         <div v-if="store.connectionError" class="connection-banner" role="alert">
           <span>{{ t.backendUnreachable }}</span>
-          <button type="button" class="btn-secondary retry-btn" @click="store.loadProjects(route.projectId.value)">
+          <button
+            type="button"
+            class="btn-secondary retry-btn"
+            @click="store.loadProjects(route.projectId.value)"
+          >
             {{ t.retry }}
           </button>
         </div>
         <SettingsView v-if="showSettings" @close="showSettings = false" />
-        <BoardView
+        <ViewRenderer
           v-else-if="activeProject"
-          ref="boardViewRef"
+          ref="viewRendererRef"
           v-model:filter-text="filterText"
           v-model:is-creating-task="isCreatingTask"
           v-model:show-shortcuts="showShortcuts"
+          :view="effectiveView"
           :project="activeProject"
+          :tasks="store.allTasks"
           @focus-search="topBarRef?.focusSearch()"
           @close-app-modals="
             showSettings = false;
             projectPrompt = null;
+            viewModal = null;
           "
         />
       </main>
@@ -141,6 +273,14 @@ async function handleProjectPrompt(value: string) {
       placeholder="Project name..."
       @close="projectPrompt = null"
       @submit="handleProjectPrompt"
+    />
+
+    <ViewModal
+      v-if="viewModal"
+      :view="viewModal.view ?? null"
+      @close="viewModal = null"
+      @save="handleSaveCustomView"
+      @delete="handleDeleteCustomView"
     />
   </div>
 </template>
