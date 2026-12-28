@@ -22,6 +22,16 @@ export interface Task {
   created_at?: string | null;
   updated_at?: string | null;
   body: string;
+  body_hash?: string;
+}
+
+export class ConflictError extends Error {
+  readonly status = 409;
+  readonly currentBodyHash?: string;
+  constructor(currentBodyHash?: string) {
+    super("Task body was modified externally");
+    this.currentBodyHash = currentBodyHash;
+  }
 }
 
 function createVaultStore() {
@@ -113,11 +123,17 @@ function createVaultStore() {
     });
   }
 
-  async function updateTask(projectId: string, taskId: string, updates: Partial<Task>) {
+  async function updateTask(
+    projectId: string,
+    taskId: string,
+    updates: Partial<Task> & { expected_body_hash?: string }
+  ) {
     return trackMutation(async () => {
       const allIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
+      const previous = allIdx !== -1 ? { ...allTasks.value[allIdx] } : null;
+      const { expected_body_hash: _expected, ...taskPatch } = updates;
       if (allIdx !== -1) {
-        allTasks.value[allIdx] = { ...allTasks.value[allIdx], ...updates };
+        allTasks.value[allIdx] = { ...allTasks.value[allIdx], ...taskPatch };
         allTasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
       }
       const reqSeq = (taskReqSeq.get(taskId) ?? 0) + 1;
@@ -127,6 +143,15 @@ function createVaultStore() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
+      if (res.status === 409) {
+        if (previous && taskReqSeq.get(taskId) === reqSeq) {
+          const rollbackIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
+          if (rollbackIdx !== -1) allTasks.value[rollbackIdx] = previous;
+          allTasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
+        }
+        const errBody = (await res.json().catch(() => ({}))) as { current_body_hash?: string };
+        throw new ConflictError(errBody.current_body_hash);
+      }
       const updated: Task = await res.json();
       // Ignore responses of older PATCHes for the same task (rapid re-moves).
       if (taskReqSeq.get(taskId) !== reqSeq) return updated;

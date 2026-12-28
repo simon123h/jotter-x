@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import mimetypes
 import os
@@ -276,6 +277,10 @@ def list_tasks(proj_dir: Path, project_id: str, skip_errors: bool = False) -> li
     return tasks
 
 
+def body_hash(body: str) -> str:
+    return hashlib.sha256(body.strip("\n").encode("utf-8")).hexdigest()
+
+
 def read_task_file(
     path: Path,
     project_id: str,
@@ -311,6 +316,7 @@ def read_task_file(
         "updated_at": str(updated) if updated else None,
         "recurrence": str(rec) if rec else None,
         "body": body,
+        "body_hash": body_hash(body),
     }
 
 
@@ -514,6 +520,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                 "color": payload.get("color"),
                 "body": payload.get("body") or "",
             }
+            task["body_hash"] = body_hash(task["body"])
             write_task_file(proj_dir / f"{task_id}.md", task)
             self._send_json(HTTPStatus.CREATED, task)
             return
@@ -578,6 +585,13 @@ class VaultHandler(BaseHTTPRequestHandler):
             existing_meta = parsed[0]
             current = read_task_file(task_path, parts[2], parsed)
             updates = self._read_json()
+            expected_hash = updates.get("expected_body_hash")
+            if isinstance(expected_hash, str) and expected_hash and expected_hash != current["body_hash"]:
+                self._send_json(
+                    HTTPStatus.CONFLICT,
+                    {"error": "conflict", "current_body_hash": current["body_hash"]},
+                )
+                return
             for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "color", "body"):
                 if key in updates:
                     current[key] = updates[key]
@@ -606,6 +620,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                     _TASK_CACHE.pop(task_path, None)
             else:
                 write_task_file(task_path, current, existing_meta)
+            current["body_hash"] = body_hash(current["body"])
             self._send_json(HTTPStatus.OK, current)
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})

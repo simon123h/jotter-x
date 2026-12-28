@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { ChevronDown, ChevronRight, MoreVertical, Plus } from "@lucide/vue";
 import { useKeyboard } from "../composables/useKeyboard";
 import { t } from "../stores/i18n";
-import { useVaultStore, type Project, type Task } from "../stores/vault";
+import { ConflictError, useVaultStore, type Project, type Task } from "../stores/vault";
 import { dateIso } from "../utils/dates";
 import { getDropMutation, groupTasks, hasDslClause, inferCreateDefaults, toggleDslClause, type ViewDef } from "../utils/viewDsl";
 import BulkActionBar from "./BulkActionBar.vue";
@@ -308,7 +308,7 @@ async function handleToggleSubtask(task: Task, lineIdx: number) {
   await store.updateTask(task.project_id, task.id, { body: lines.join("\n") });
 }
 
-async function handleSaveTask(updates: Partial<Task>) {
+async function handleSaveTask(updates: Partial<Task> & { expected_body_hash?: string }) {
   if (props.isCreatingTask) {
     const targetProjectId = createTargetProjectId.value;
     const targetBuckets = store.projects.find((p) => p.id === targetProjectId)?.buckets ?? props.project.buckets;
@@ -327,9 +327,18 @@ async function handleSaveTask(updates: Partial<Task>) {
   }
   if (!selectedTask.value) return;
   const { project_id, id } = selectedTask.value;
-  const updated = await store.updateTask(project_id, id, updates);
-  if (selectedTask.value?.id === id && selectedTask.value?.project_id === project_id) {
-    selectedTask.value = updated;
+  try {
+    const updated = await store.updateTask(project_id, id, updates);
+    if (selectedTask.value?.id === id && selectedTask.value?.project_id === project_id) {
+      selectedTask.value = updated;
+    }
+  } catch (err) {
+    if (err instanceof ConflictError) {
+      window.alert(t.value.conflictWarning);
+      await store.loadAllTasks();
+    } else {
+      throw err;
+    }
   }
 }
 

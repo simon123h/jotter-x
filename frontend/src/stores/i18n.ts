@@ -106,6 +106,7 @@ const MESSAGES = {
     viewSort: "Sort",
     viewGridCols: "Grid cols",
     viewLimit: "Limit",
+    conflictWarning: "This task was modified externally. Reloaded the latest version.",
   },
   de: {
     settings: "Einstellungen",
@@ -201,6 +202,7 @@ const MESSAGES = {
     viewSort: "Sortierung",
     viewGridCols: "Rasterspalten",
     viewLimit: "Limit",
+    conflictWarning: "Diese Aufgabe wurde extern geändert. Die neueste Version wurde geladen.",
   },
 } as const;
 

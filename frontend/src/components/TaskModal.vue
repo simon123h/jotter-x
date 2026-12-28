@@ -14,7 +14,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "close"): void;
-  (e: "save", updates: Partial<Task>): void;
+  (e: "save", updates: Partial<Task> & { expected_body_hash?: string }): void;
   (e: "delete"): void;
 }>();
 
@@ -142,6 +142,7 @@ function submit() {
       planned_date: plannedDate.value || null,
       tags: manualTags,
       body: body.value,
+      ...(props.task.body_hash ? { expected_body_hash: props.task.body_hash } : {}),
     });
   }
   emit("close");

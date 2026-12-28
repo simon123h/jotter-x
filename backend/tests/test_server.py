@@ -329,3 +329,51 @@ def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_optimistic_body_locking(tmp_path: Path) -> None:
+    from urllib.error import HTTPError
+
+    (tmp_path / "p1").mkdir()
+    VaultHandler.vault_dir = tmp_path
+    VaultHandler.static_dir = None
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), VaultHandler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        _, created = _req(
+            f"{base}/api/projects/p1/tasks", "POST", {"title": "Note", "body": "initial"}
+        )
+        assert isinstance(created, dict) and created.get("body_hash")
+        tid = created["id"]
+        h0 = created["body_hash"]
+
+        status, updated = _req(
+            f"{base}/api/projects/p1/tasks/{tid}",
+            "PATCH",
+            {"body": "second", "expected_body_hash": h0},
+        )
+        assert status == 200 and isinstance(updated, dict)
+        h1 = updated["body_hash"]
+        assert h1 != h0
+
+        try:
+            _req(
+                f"{base}/api/projects/p1/tasks/{tid}",
+                "PATCH",
+                {"body": "overwrite", "expected_body_hash": h0},
+            )
+            raise AssertionError("Expected 409 Conflict")
+        except HTTPError as err:
+            assert err.code == 409
+            payload = json.loads(err.read())
+            assert payload["current_body_hash"] == h1
+        assert "second" in (tmp_path / "p1" / f"{tid}.md").read_text(encoding="utf-8")
+
+        status, _ = _req(f"{base}/api/projects/p1/tasks/{tid}", "PATCH", {"status": "done"})
+        assert status == 200
+    finally:
+        srv.shutdown()
+        srv.server_close()
