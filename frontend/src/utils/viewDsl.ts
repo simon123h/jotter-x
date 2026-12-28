@@ -76,13 +76,20 @@ export function toggleDslClause(filter: string, tokenOrClause: string): string {
   return next.join(" and ");
 }
 
+function formatLocalDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 function resolveDateToken(token: string): string {
   const m = token.match(/^([+-]?\d+)d$/);
   const d = new Date();
-  if (token === "today") return d.toISOString().slice(0, 10);
+  if (token === "today") return formatLocalDate(d);
   if (m) {
     d.setDate(d.getDate() + Number(m[1]));
-    return d.toISOString().slice(0, 10);
+    return formatLocalDate(d);
   }
   return token;
 }
@@ -236,6 +243,7 @@ export function getDropMutation(
 ): Partial<Task> | null {
   if (fromGroup === targetGroup) return null;
   if (group === "status") return { status: targetGroup };
+  if (group === "project") return { project_id: targetGroup };
   if (group === "priority") return { priority: targetGroup as Task["priority"] };
   if (group === "tags") {
     const next = task.tags.filter((t) => t !== fromGroup);

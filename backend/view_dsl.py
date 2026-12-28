@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from functools import cmp_to_key
 from typing import Any
 
@@ -26,7 +26,7 @@ class FilterSyntaxError(ValueError):
 
 
 def _resolve_date_token(token: str) -> str:
-    now = datetime.now(timezone.utc).date()
+    now = datetime.now().date()
     if token == "today":
         return now.isoformat()
     match = _REL_DATE_RE.match(token)

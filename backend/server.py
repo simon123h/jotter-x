@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Minimal HTTP API for managing a Jotter-compatible Markdown vault."""
 
 from __future__ import annotations
@@ -11,6 +10,7 @@ import random
 import re
 import string
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -23,7 +23,6 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
-
 from view_dsl import FilterSyntaxError, query_tasks
 
 IGNORED_FILES = {"index.md", "readme.md"}
@@ -87,10 +86,66 @@ def dump_frontmatter(meta: dict[str, Any], body: str = "") -> str:
     return f"---\n{yaml_text}\n---\n\n{body}" if body else f"---\n{yaml_text}\n---\n"
 
 
+_LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+
+
+def _host_without_port(raw_host: str) -> str:
+    host = raw_host.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end != -1 else host
+    return host.split(":", 1)[0]
+
+
+def is_local_request_allowed(
+    bind_host: str, host_header: str | None, origin_header: str | None
+) -> bool:
+    if _host_without_port(bind_host) not in _LOOPBACK_HOSTS:
+        return True
+    if host_header and _host_without_port(host_header) not in _LOOPBACK_HOSTS:
+        return False
+    if origin_header:
+        parsed = urlparse(origin_header)
+        origin_host = (parsed.hostname or "").lower()
+        if origin_host not in _LOOPBACK_HOSTS:
+            return False
+    return True
+
+
+def resolve_within(base: Path, *parts: str) -> Path:
+    """Resolve `base / parts` and ensure the result stays strictly inside `base`."""
+    base_resolved = base.resolve()
+    for part in parts:
+        if not part or "/" in part or "\\" in part or "\x00" in part or part in {".", ".."}:
+            raise ValueError("Invalid path segment")
+    candidate = base_resolved.joinpath(*parts).resolve()
+    if not candidate.is_relative_to(base_resolved) or candidate == base_resolved:
+        raise ValueError("Path escapes base directory")
+    return candidate
+
+
 def atomic_write(path: Path, content: str) -> None:
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(content, encoding="utf-8")
-    os.replace(tmp, path)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    tmp_path = Path(tmp_name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        last_err: OSError | None = None
+        for attempt in range(6):
+            try:
+                os.replace(tmp_path, path)
+                return
+            except PermissionError as err:
+                last_err = err
+                if attempt < 5:
+                    time.sleep(0.01 * (2**attempt))
+        if last_err is not None:
+            raise last_err
+    except BaseException:
+        tmp_path.unlink(missing_ok=True)
+        raise
 
 
 def slugify(title: str, used_ids: set[str]) -> str:
@@ -291,7 +346,10 @@ class VaultHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, status: int, payload: Any) -> None:
         self.send_response(status)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        if origin and (urlparse(origin).hostname or "").lower() in _LOOPBACK_HOSTS:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         if status == HTTPStatus.NO_CONTENT:
@@ -303,6 +361,18 @@ class VaultHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    def _guard_local(self) -> bool:
+        bind_host = str(self.server.server_address[0])
+        if not is_local_request_allowed(
+            bind_host, self.headers.get("Host"), self.headers.get("Origin")
+        ):
+            self._send_json(HTTPStatus.FORBIDDEN, {"error": "Forbidden"})
+            return False
+        return True
+
+    def _bad_request(self, msg: str = "Invalid path") -> None:
+        self._send_json(HTTPStatus.BAD_REQUEST, {"error": msg})
+
     def _parts(self) -> list[str]:
         return [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
 
@@ -312,10 +382,14 @@ class VaultHandler(BaseHTTPRequestHandler):
             return {}
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
-    def do_OPTIONS(self) -> None:  # noqa: N802
+    def do_OPTIONS(self) -> None:
+        if not self._guard_local():
+            return
         self._send_json(HTTPStatus.NO_CONTENT, {})
 
-    def do_GET(self) -> None:  # noqa: N802
+    def do_GET(self) -> None:
+        if not self._guard_local():
+            return
         parts = self._parts()
         if parts == ["api", "projects"]:
             self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
@@ -352,7 +426,11 @@ class VaultHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, tasks)
             return
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
-            proj_dir = self.vault_dir / parts[2]
+            try:
+                proj_dir = resolve_within(self.vault_dir, parts[2])
+            except ValueError:
+                self._bad_request("Invalid project id")
+                return
             if not proj_dir.is_dir():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
                 return
@@ -364,7 +442,7 @@ class VaultHandler(BaseHTTPRequestHandler):
             tasks.sort(key=lambda t: (t["position"], t["title"].lower()))
             self._send_json(HTTPStatus.OK, tasks)
             return
-        if self.static_dir and not parts[:1] == ["api"]:
+        if self.static_dir and parts[:1] != ["api"]:
             rel = "/".join(parts) or "index.html"
             target = (self.static_dir / rel).resolve()
             if not target.is_file() or self.static_dir.resolve() not in target.parents:
@@ -382,21 +460,27 @@ class VaultHandler(BaseHTTPRequestHandler):
                 return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_POST(self) -> None:  # noqa: N802
+    def do_POST(self) -> None:
+        if not self._guard_local():
+            return
         parts = self._parts()
         if parts == ["api", "projects"]:
             payload = self._read_json()
             title = str(payload.get("title") or "Untitled Project").strip() or "Untitled Project"
             used_ids = {p.name.lower() for p in self.vault_dir.iterdir() if p.is_dir()}
             project_id = slugify(title, used_ids)
-            proj_dir = self.vault_dir / project_id
+            proj_dir = resolve_within(self.vault_dir, project_id)
             proj_dir.mkdir(parents=True, exist_ok=True)
             buckets = list(DEFAULT_BUCKETS)
             atomic_write(proj_dir / "index.md", dump_frontmatter({"title": title, "buckets": buckets}))
             self._send_json(HTTPStatus.CREATED, {"id": project_id, "title": title, "buckets": buckets})
             return
         if len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
-            proj_dir = self.vault_dir / parts[2]
+            try:
+                proj_dir = resolve_within(self.vault_dir, parts[2])
+            except ValueError:
+                self._bad_request("Invalid project id")
+                return
             if not proj_dir.is_dir():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
                 return
@@ -422,10 +506,16 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_PATCH(self) -> None:  # noqa: N802
+    def do_PATCH(self) -> None:
+        if not self._guard_local():
+            return
         parts = self._parts()
         if len(parts) == 3 and parts[:2] == ["api", "projects"]:
-            proj_dir = self.vault_dir / parts[2]
+            try:
+                proj_dir = resolve_within(self.vault_dir, parts[2])
+            except ValueError:
+                self._bad_request("Invalid project id")
+                return
             if not proj_dir.is_dir():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Project not found"})
                 return
@@ -463,7 +553,11 @@ class VaultHandler(BaseHTTPRequestHandler):
             self._send_json(HTTPStatus.OK, {"id": parts[2], "buckets": _extract_buckets(meta)})
             return
         if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
-            task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
+            try:
+                task_path = resolve_within(self.vault_dir, parts[2], f"{parts[4]}.md")
+            except ValueError:
+                self._bad_request("Invalid project or task id")
+                return
             if not task_path.is_file():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Task not found"})
                 return
@@ -476,7 +570,12 @@ class VaultHandler(BaseHTTPRequestHandler):
                     current[key] = updates[key]
             target_proj = str(updates.get("project_id") or parts[2])
             if target_proj != parts[2]:
-                target_dir = self.vault_dir / target_proj
+                try:
+                    target_dir = resolve_within(self.vault_dir, target_proj)
+                    target_task_path = resolve_within(target_dir, f"{parts[4]}.md")
+                except ValueError:
+                    self._bad_request("Invalid target project id")
+                    return
                 if not target_dir.is_dir():
                     self._send_json(HTTPStatus.NOT_FOUND, {"error": "Target project not found"})
                     return
@@ -488,22 +587,32 @@ class VaultHandler(BaseHTTPRequestHandler):
                 if current["status"] not in target_buckets:
                     current["status"] = target_buckets[0]
                 current["project_id"] = target_proj
-                write_task_file(target_dir / f"{parts[4]}.md", current, existing_meta)
+                write_task_file(target_task_path, current, existing_meta)
                 task_path.unlink()
+                with _CACHE_LOCK:
+                    _TASK_CACHE.pop(task_path, None)
             else:
                 write_task_file(task_path, current, existing_meta)
             self._send_json(HTTPStatus.OK, current)
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})
 
-    def do_DELETE(self) -> None:  # noqa: N802
+    def do_DELETE(self) -> None:
+        if not self._guard_local():
+            return
         parts = self._parts()
         if len(parts) == 5 and parts[:2] == ["api", "projects"] and parts[3] == "tasks":
-            task_path = self.vault_dir / parts[2] / f"{parts[4]}.md"
+            try:
+                task_path = resolve_within(self.vault_dir, parts[2], f"{parts[4]}.md")
+            except ValueError:
+                self._bad_request("Invalid project or task id")
+                return
             if not task_path.is_file():
                 self._send_json(HTTPStatus.NOT_FOUND, {"error": "Task not found"})
                 return
             task_path.unlink()
+            with _CACHE_LOCK:
+                _TASK_CACHE.pop(task_path, None)
             self._send_json(HTTPStatus.NO_CONTENT, {})
             return
         self._send_json(HTTPStatus.NOT_FOUND, {"error": "Not found"})

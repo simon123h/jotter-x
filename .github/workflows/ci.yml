@@ -14,7 +14,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install -e "backend[dev]"
+      - run: pip install -e "backend[dev]" ruff
+      - run: ruff check backend
       - run: |
           {
             echo "### Backend Coverage"
@@ -35,6 +36,7 @@ jobs:
           node-version: "24"
       - run: npm ci
         working-directory: .
+      - run: npx oxlint src
       - run: npm run build
       - env:
           NO_COLOR: "1"

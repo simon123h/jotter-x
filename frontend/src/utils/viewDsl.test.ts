@@ -83,4 +83,9 @@ describe("viewDsl", () => {
     expect(combineFilters(base, undefined, { includeDone: true })).toBe("project == $active and status != archive");
     expect(combineFilters(base, "milk", { includeDone: true, includeArchive: true })).toBe("(project == $active) and (milk)");
   });
+
+  it("wires cross-project drop mutation when grouped by project", () => {
+    expect(getDropMutation("project", "work", "personal", baseTask)).toEqual({ project_id: "personal" });
+    expect(getDropMutation("project", "work", "work", baseTask)).toBeNull();
+  });
 });

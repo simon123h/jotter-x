@@ -21,4 +21,11 @@ describe("parseQuickAdd", () => {
     expect(res.tags).toEqual(["ops"]);
     expect(res.priority).toBe("low");
   });
+
+  it("does not treat ambiguous 'tom' as a date keyword", () => {
+    const res = parseQuickAdd("Call Tom about release");
+    expect(res.title).toBe("Call Tom about release");
+    expect(res.due_date).toBeNull();
+    expect(res.planned_date).toBeNull();
+  });
 });
