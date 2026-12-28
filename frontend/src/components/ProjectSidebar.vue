@@ -153,4 +153,21 @@ function onDragEnd() {
 .project-list li.drag-ghost {
   opacity: 0.4;
 }
+@media (max-width: 768px) {
+  .sidebar {
+    width: 190px;
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 640px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(240px, 80vw);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+}
 </style>
