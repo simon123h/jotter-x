@@ -179,4 +179,38 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   font-weight: 500;
   cursor: pointer;
 }
+@media (max-width: 900px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .topbar h2 {
+    min-width: 0;
+  }
+  .search-box {
+    flex: 1 1 200px;
+  }
+  .search-box input {
+    width: 100%;
+  }
+  .topbar-right {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 640px) {
+  .topbar {
+    padding: 0.5rem 0.65rem;
+  }
+  .topbar h2 {
+    font-size: 1.05rem;
+  }
+  .search-box {
+    flex: 1 1 100%;
+  }
+  .filter-pill {
+    padding: 0.25rem 0.55rem;
+    font-size: 0.75rem;
+  }
+}
 </style>
