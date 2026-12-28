@@ -18,6 +18,8 @@ from typing import Any
 
 import yaml
 
+from recurrence import roll_over
+
 IGNORED_FILES = {"index.md", "readme.md"}
 
 
@@ -343,3 +345,160 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
             loaded += 1
     load_elapsed = max(0.0, time.perf_counter() - t0 - purge_elapsed)
     return loaded, purged, load_elapsed, purge_elapsed
+
+
+class VaultNotFoundError(LookupError):
+    """Raised when a referenced project or task does not exist."""
+
+
+class VaultConflictError(RuntimeError):
+    """Raised when an optimistic body-hash check fails."""
+
+    def __init__(self, current_body_hash: str) -> None:
+        super().__init__("conflict")
+        self.current_body_hash = current_body_hash
+
+
+def create_project(vault_dir: Path, raw_title: Any) -> dict[str, Any]:
+    title = str(raw_title or "Untitled Project").strip() or "Untitled Project"
+    used_ids = {p.name.lower() for p in vault_dir.iterdir() if p.is_dir()}
+    project_id = slugify(title, used_ids)
+    proj_dir = resolve_within(vault_dir, project_id)
+    proj_dir.mkdir(parents=True, exist_ok=True)
+    buckets = list(DEFAULT_BUCKETS)
+    atomic_write(proj_dir / "index.md", dump_frontmatter({"title": title, "buckets": buckets}))
+    return {"id": project_id, "title": title, "buckets": buckets}
+
+
+def update_project(vault_dir: Path, pid: str, updates: dict[str, Any]) -> dict[str, Any]:
+    proj_dir = resolve_within(vault_dir, pid)
+    if not proj_dir.is_dir():
+        raise VaultNotFoundError("Project not found")
+    index_path = proj_dir / "index.md"
+    meta: dict[str, Any] = {}
+    body = ""
+    if index_path.is_file():
+        meta, body = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+    if isinstance(updates.get("title"), str) and updates["title"].strip():
+        meta["title"] = updates["title"].strip()
+    if "position" in updates:
+        meta["position"] = float(updates["position"])
+    rename = updates.get("rename_bucket")
+    rename_pair: tuple[str, str] | None = None
+    if isinstance(rename, dict) and rename.get("from") and rename.get("to"):
+        old_b, new_b = str(rename["from"]), str(rename["to"])
+        rename_pair = (old_b, new_b)
+        for p in proj_dir.glob("*.md"):
+            if not is_task_file(p.name):
+                continue
+            parsed = parse_frontmatter(p.read_text(encoding="utf-8"))
+            t = read_task_file(p, pid, parsed)
+            if t["status"] == old_b:
+                t["status"] = new_b
+                write_task_file(p, t, parsed[0])
+    requested = updates.get("buckets")
+    if isinstance(requested, list):
+        meta["buckets"] = _merge_buckets(meta.get("buckets"), requested, rename_pair)
+    elif rename_pair:
+        old_b, new_b = rename_pair
+        renamed = [new_b if b == old_b else b for b in _extract_buckets(meta)]
+        meta["buckets"] = _merge_buckets(meta.get("buckets"), renamed, rename_pair)
+    atomic_write(index_path, dump_frontmatter(meta, body))
+    return {"id": pid, "buckets": _extract_buckets(meta)}
+
+
+def create_task(vault_dir: Path, pid: str, payload: dict[str, Any]) -> dict[str, Any]:
+    proj_dir = resolve_within(vault_dir, pid)
+    if not proj_dir.is_dir():
+        raise VaultNotFoundError("Project not found")
+    used_ids = {p.stem.lower() for p in vault_dir.glob("*/*.md")}
+    title = str(payload.get("title") or "Untitled Task").strip() or "Untitled Task"
+    task_id = slugify(title, used_ids)
+    task = {
+        "id": task_id,
+        "project_id": pid,
+        "title": title,
+        "status": str(payload.get("status") or "todo"),
+        "position": float(payload.get("position") or 1000),
+        "tags": payload.get("tags") or [],
+        "due_date": payload.get("due_date"),
+        "planned_date": payload.get("planned_date"),
+        "priority": payload.get("priority") or "none",
+        "color": payload.get("color"),
+        "repeat": payload.get("repeat") if isinstance(payload.get("repeat"), dict) else None,
+        "body": payload.get("body") or "",
+    }
+    task["body_hash"] = body_hash(task["body"])
+    write_task_file(proj_dir / f"{task_id}.md", task)
+    return task
+
+
+def update_task(vault_dir: Path, pid: str, tid: str, updates: dict[str, Any]) -> dict[str, Any]:
+    task_path = resolve_within(vault_dir, pid, f"{tid}.md")
+    if not task_path.is_file():
+        raise VaultNotFoundError("Task not found")
+    parsed = parse_frontmatter(task_path.read_text(encoding="utf-8"))
+    existing_meta = parsed[0]
+    current = read_task_file(task_path, pid, parsed)
+    expected_hash = updates.get("expected_body_hash")
+    if isinstance(expected_hash, str) and expected_hash and expected_hash != current["body_hash"]:
+        raise VaultConflictError(current["body_hash"])
+    prev_status = current["status"]
+    for key in (
+        "title",
+        "status",
+        "position",
+        "tags",
+        "due_date",
+        "planned_date",
+        "priority",
+        "color",
+        "repeat",
+        "body",
+    ):
+        if key in updates:
+            current[key] = updates[key]
+    target_proj = str(updates.get("project_id") or pid)
+    if target_proj == pid and prev_status != "done" and current["status"] == "done":
+        proj_buckets = list(DEFAULT_BUCKETS)
+        proj_index = task_path.parent / "index.md"
+        if proj_index.is_file():
+            idx_meta, _ = parse_frontmatter(proj_index.read_text(encoding="utf-8"))
+            proj_buckets = _extract_buckets(idx_meta)
+        roll_over(
+            current,
+            existing_meta,
+            datetime.now().date(),
+            proj_buckets[0],
+            previous_bucket=prev_status if prev_status != "archive" else None,
+        )
+    if target_proj != pid:
+        target_dir = resolve_within(vault_dir, target_proj)
+        target_task_path = resolve_within(target_dir, f"{tid}.md")
+        if not target_dir.is_dir():
+            raise VaultNotFoundError("Target project not found")
+        target_buckets = list(DEFAULT_BUCKETS)
+        target_index = target_dir / "index.md"
+        if target_index.is_file():
+            idx_meta, _ = parse_frontmatter(target_index.read_text(encoding="utf-8"))
+            target_buckets = _extract_buckets(idx_meta)
+        if current["status"] not in target_buckets:
+            current["status"] = target_buckets[0]
+        current["project_id"] = target_proj
+        write_task_file(target_task_path, current, existing_meta)
+        task_path.unlink()
+        with _CACHE_LOCK:
+            _TASK_CACHE.pop(task_path, None)
+    else:
+        write_task_file(task_path, current, existing_meta)
+    current["body_hash"] = body_hash(current["body"])
+    return current
+
+
+def delete_task(vault_dir: Path, pid: str, tid: str) -> None:
+    task_path = resolve_within(vault_dir, pid, f"{tid}.md")
+    if not task_path.is_file():
+        raise VaultNotFoundError("Task not found")
+    task_path.unlink()
+    with _CACHE_LOCK:
+        _TASK_CACHE.pop(task_path, None)

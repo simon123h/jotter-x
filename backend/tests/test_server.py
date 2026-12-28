@@ -7,7 +7,8 @@ from urllib.request import Request, urlopen
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from server import VaultHandler, list_projects, parse_frontmatter, slugify
+from server import VaultHandler
+from vault import list_projects, parse_frontmatter, slugify
 
 
 def test_parse_frontmatter_and_slugify() -> None:
@@ -115,7 +116,7 @@ def test_purge_old_done(tmp_path: Path) -> None:
         encoding="utf-8",
     )
 
-    from server import purge_old_done
+    from vault import purge_old_done
 
     loaded, purged, load_s, purge_s = purge_old_done(tmp_path, 90)
     assert loaded == 2
@@ -133,7 +134,7 @@ def test_list_tasks_skip_errors(tmp_path: Path) -> None:
     import pytest
     import yaml
 
-    from server import list_tasks
+    from vault import list_tasks
 
     proj = tmp_path / "demo"
     proj.mkdir()
@@ -282,7 +283,8 @@ def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
 def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     import pytest
 
-    from server import _safe_loopback_origin, is_local_request_allowed, resolve_within
+    from server import _safe_loopback_origin, is_local_request_allowed
+    from vault import resolve_within
 
     proj = tmp_path / "work"
     proj.mkdir()
@@ -308,7 +310,7 @@ def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
 
 
 def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
-    from server import _TASK_CACHE, atomic_write, list_tasks
+    from vault import _TASK_CACHE, atomic_write, list_tasks
 
     target = tmp_path / "note.md"
     errors: list[Exception] = []

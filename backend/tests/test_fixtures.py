@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from datetime import date
 
 from recurrence import roll_over
-from server import read_task_file
+from vault import read_task_file
 
 TASK_FIXTURES = sorted((ROOT / "tests" / "fixtures" / "tasks").glob("*.md"))
 REPEAT_CASES = json.loads(
