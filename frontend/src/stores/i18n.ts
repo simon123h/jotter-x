@@ -93,6 +93,14 @@ const MESSAGES = {
     confirmRecurringSuffix:
       ". my-tasks does not advance recurring tasks—marking done will stop it from repeating. Continue?",
     conflictWarning: "This task was modified externally. Reloaded the latest version.",
+    repeat: "Repeat",
+    repeatNone: "None",
+    repeatDay: "Day(s)",
+    repeatWeek: "Week(s)",
+    repeatMonth: "Month(s)",
+    repeatYear: "Year(s)",
+    repeatFromCompletion: "from completion",
+    repeatFromDue: "from due date",
   },
   de: {
     settings: "Einstellungen",
@@ -175,6 +183,14 @@ const MESSAGES = {
     confirmRecurringSuffix:
       ". my-tasks setzt wiederkehrende Aufgaben nicht fort – als erledigt markieren beendet die Wiederholung. Fortfahren?",
     conflictWarning: "Diese Aufgabe wurde extern geändert. Die neueste Version wurde geladen.",
+    repeat: "Wiederholung",
+    repeatNone: "Keine",
+    repeatDay: "Tag(e)",
+    repeatWeek: "Woche(n)",
+    repeatMonth: "Monat(e)",
+    repeatYear: "Jahr(e)",
+    repeatFromCompletion: "ab Erledigung",
+    repeatFromDue: "ab Fälligkeit",
   },
 } as const;
 

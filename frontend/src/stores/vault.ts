@@ -7,6 +7,13 @@ export interface Project {
   position?: number;
 }
 
+export interface RepeatRule {
+  every: number;
+  unit: "day" | "week" | "month" | "year";
+  from: "completion" | "due";
+  weekdays?: string[];
+}
+
 export interface Task {
   id: string;
   project_id: string;
@@ -17,6 +24,7 @@ export interface Task {
   due_date: string | null;
   planned_date: string | null;
   recurrence?: string | null;
+  repeat?: RepeatRule | null;
   priority: string;
   color: string | null;
   created_at?: string | null;

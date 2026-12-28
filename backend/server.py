@@ -314,6 +314,7 @@ def read_task_file(
         "created_at": str(created) if created else None,
         "updated_at": str(updated) if updated else None,
         "recurrence": str(rec) if rec else None,
+        "repeat": meta.get("repeat") if isinstance(meta.get("repeat"), dict) else None,
         "body": body,
         "body_hash": body_hash(body),
     }
@@ -330,7 +331,7 @@ def write_task_file(
     meta["title"] = data["title"]
     meta["status"] = data["status"]
     meta["position"] = data["position"]
-    for key in ("tags", "due_date", "planned_date", "color"):
+    for key in ("tags", "due_date", "planned_date", "color", "repeat"):
         if data.get(key):
             meta[key] = data[key]
         else:
@@ -505,6 +506,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                     "planned_date": payload.get("planned_date"),
                     "priority": payload.get("priority") or "none",
                     "color": payload.get("color"),
+                    "repeat": payload.get("repeat") if isinstance(payload.get("repeat"), dict) else None,
                     "body": payload.get("body") or "",
                 }
                 task["body_hash"] = body_hash(task["body"])
@@ -579,6 +581,7 @@ class VaultHandler(BaseHTTPRequestHandler):
                     "planned_date",
                     "priority",
                     "color",
+                    "repeat",
                     "body",
                 ):
                     if key in updates:
