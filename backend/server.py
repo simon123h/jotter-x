@@ -393,6 +393,13 @@ class VaultHandler(BaseHTTPRequestHandler):
     def _bad_request(self, msg: str = "Invalid path") -> None:
         self._send_json(HTTPStatus.BAD_REQUEST, {"error": msg})
 
+    def _resolve_or_400(self, base: Path, *parts: str, msg: str = "Invalid path") -> Path | None:
+        try:
+            return resolve_within(base, *parts)
+        except ValueError:
+            self._bad_request(msg)
+            return None
+
     def _parts(self) -> list[str]:
         return [unquote(p) for p in urlparse(self.path).path.strip("/").split("/") if p]
 
@@ -417,10 +424,8 @@ class VaultHandler(BaseHTTPRequestHandler):
             case ["api", "projects"]:
                 self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
             case ["api", "projects", pid, "tasks"]:
-                try:
-                    proj_dir = resolve_within(self.vault_dir, pid)
-                except ValueError:
-                    return self._bad_request("Invalid project id")
+                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                    return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
                 query = parse_qs(urlparse(self.path).query)
@@ -481,10 +486,8 @@ class VaultHandler(BaseHTTPRequestHandler):
                     HTTPStatus.CREATED, {"id": project_id, "title": title, "buckets": buckets}
                 )
             case ["api", "projects", pid, "tasks"]:
-                try:
-                    proj_dir = resolve_within(self.vault_dir, pid)
-                except ValueError:
-                    return self._bad_request("Invalid project id")
+                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                    return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
                 payload = self._read_json()
@@ -515,10 +518,8 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         match self._parts():
             case ["api", "projects", pid]:
-                try:
-                    proj_dir = resolve_within(self.vault_dir, pid)
-                except ValueError:
-                    return self._bad_request("Invalid project id")
+                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                    return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
                 updates = self._read_json()
@@ -554,10 +555,8 @@ class VaultHandler(BaseHTTPRequestHandler):
                 atomic_write(index_path, dump_frontmatter(meta, body))
                 self._send_json(HTTPStatus.OK, {"id": pid, "buckets": _extract_buckets(meta)})
             case ["api", "projects", pid, "tasks", tid]:
-                try:
-                    task_path = resolve_within(self.vault_dir, pid, f"{tid}.md")
-                except ValueError:
-                    return self._bad_request("Invalid project or task id")
+                if (task_path := self._resolve_or_400(self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id")) is None:
+                    return
                 if not task_path.is_file():
                     return self._not_found("Task not found")
                 parsed = parse_frontmatter(task_path.read_text(encoding="utf-8"))
@@ -599,11 +598,10 @@ class VaultHandler(BaseHTTPRequestHandler):
                         previous_bucket=prev_status if prev_status != "archive" else None,
                     )
                 if target_proj != pid:
-                    try:
-                        target_dir = resolve_within(self.vault_dir, target_proj)
-                        target_task_path = resolve_within(target_dir, f"{tid}.md")
-                    except ValueError:
-                        return self._bad_request("Invalid target project id")
+                    if (target_dir := self._resolve_or_400(self.vault_dir, target_proj, msg="Invalid target project id")) is None:
+                        return
+                    if (target_task_path := self._resolve_or_400(target_dir, f"{tid}.md", msg="Invalid target project id")) is None:
+                        return
                     if not target_dir.is_dir():
                         return self._not_found("Target project not found")
                     target_buckets = list(DEFAULT_BUCKETS)
@@ -630,10 +628,8 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         match self._parts():
             case ["api", "projects", pid, "tasks", tid]:
-                try:
-                    task_path = resolve_within(self.vault_dir, pid, f"{tid}.md")
-                except ValueError:
-                    return self._bad_request("Invalid project or task id")
+                if (task_path := self._resolve_or_400(self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id")) is None:
+                    return
                 if not task_path.is_file():
                     return self._not_found("Task not found")
                 task_path.unlink()
