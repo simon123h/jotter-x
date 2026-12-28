@@ -134,10 +134,6 @@ const filteredTasks = computed(() => {
 async function bulkUpdate(updates: Partial<Task>) {
   if (!targetIds.value.length) return;
   const ids = [...targetIds.value];
-  if (updates.status === "done") {
-    const affected = store.tasks.filter((t) => ids.includes(t.id));
-    if (!confirmRecurringDone(affected)) return;
-  }
   selectedIds.value = new Set();
   await Promise.all(ids.map((id) => store.updateTask(props.project.id, id, updates)));
   if (updates.project_id && updates.project_id !== props.project.id) {
@@ -178,20 +174,11 @@ async function bulkDelete() {
   await Promise.all(ids.map((id) => store.deleteTask(props.project.id, id)));
 }
 
-function confirmRecurringDone(tasks: Task[]): boolean {
-  const recurring = tasks.filter((t) => t.recurrence && t.status !== "done");
-  if (recurring.length === 0) return true;
-  const label = recurring.length === 1 ? `"${recurring[0].title}" is a recurring task` : `${recurring.length} selected tasks are recurring`;
-  return window.confirm(`${label}${t.value.confirmRecurringSuffix}`);
-}
-
 async function handleMoveTask(task: Task, targetBucket: string, position?: number) {
-  if (targetBucket === "done" && !confirmRecurringDone([task])) return;
   await store.updateTask(props.project.id, task.id, position !== undefined ? { status: targetBucket, position } : { status: targetBucket });
 }
 
 async function handleMoveTasks(moves: Array<{ task: Task; position?: number }>, targetBucket: string) {
-  if (targetBucket === "done" && !confirmRecurringDone(moves.map((m) => m.task))) return;
   await Promise.all(
     moves.map(({ task, position }) =>
       store.updateTask(props.project.id, task.id, position !== undefined ? { status: targetBucket, position } : { status: targetBucket })
@@ -201,7 +188,6 @@ async function handleMoveTasks(moves: Array<{ task: Task; position?: number }>, 
 
 async function handleToggleDone(task: Task) {
   const target = task.status === "done" ? (props.project.buckets[0] ?? "todo") : "done";
-  if (target === "done" && !confirmRecurringDone([task])) return;
   await store.updateTask(props.project.id, task.id, { status: target });
 }
 
