@@ -213,13 +213,6 @@ function toggleGroup(key: string) {
   collapsed.value = next;
 }
 
-function confirmRecurringDone(tasks: Task[]): boolean {
-  const recurring = tasks.filter((task) => task.recurrence && task.status !== "done");
-  if (recurring.length === 0) return true;
-  const label = recurring.length === 1 ? `"${recurring[0].title}" is a recurring task` : `${recurring.length} selected tasks are recurring`;
-  return window.confirm(`${label}${t.value.confirmRecurringSuffix}`);
-}
-
 function clearDrag() {
   dragged.value = null;
   dropTargetGroup.value = null;
@@ -258,14 +251,12 @@ async function onDropGroup(targetGroup: string) {
     patch.position = position;
   }
   if (Object.keys(patch).length === 0) return;
-  if (patch.status === "done" && !confirmRecurringDone([task])) return;
   await store.updateTask(task.project_id, task.id, patch);
 }
 
 async function bulkUpdate(updates: Partial<Task>) {
   if (!targetIds.value.length) return;
   const affected = targetIds.value.map((id) => findTaskById(id)).filter((task): task is Task => !!task);
-  if (updates.status === "done" && !confirmRecurringDone(affected)) return;
   selectedIds.value = new Set();
   await Promise.all(affected.map((task) => store.updateTask(task.project_id, task.id, updates)));
 }
@@ -296,7 +287,6 @@ async function bulkDelete() {
 async function handleToggleDone(task: Task) {
   const buckets = store.projects.find((p) => p.id === task.project_id)?.buckets ?? props.project.buckets;
   const target = task.status === "done" ? (buckets[0] ?? "todo") : "done";
-  if (target === "done" && !confirmRecurringDone([task])) return;
   await store.updateTask(task.project_id, task.id, { status: target });
 }
 

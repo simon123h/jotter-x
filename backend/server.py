@@ -24,6 +24,7 @@ from typing import Any
 from urllib.parse import parse_qs, unquote, urlparse
 
 import yaml
+from recurrence import roll_over
 from view_dsl import FilterSyntaxError, query_tasks
 
 IGNORED_FILES = {"index.md", "readme.md"}
@@ -590,10 +591,24 @@ class VaultHandler(BaseHTTPRequestHandler):
                     {"error": "conflict", "current_body_hash": current["body_hash"]},
                 )
                 return
+            prev_status = current["status"]
             for key in ("title", "status", "position", "tags", "due_date", "planned_date", "priority", "color", "body"):
                 if key in updates:
                     current[key] = updates[key]
             target_proj = str(updates.get("project_id") or parts[2])
+            if target_proj == parts[2] and prev_status != "done" and current["status"] == "done":
+                proj_buckets = list(DEFAULT_BUCKETS)
+                proj_index = task_path.parent / "index.md"
+                if proj_index.is_file():
+                    idx_meta, _ = parse_frontmatter(proj_index.read_text(encoding="utf-8"))
+                    proj_buckets = _extract_buckets(idx_meta)
+                roll_over(
+                    current,
+                    existing_meta,
+                    datetime.now().date(),
+                    proj_buckets[0],
+                    previous_bucket=prev_status if prev_status != "archive" else None,
+                )
             if target_proj != parts[2]:
                 try:
                     target_dir = resolve_within(self.vault_dir, target_proj)

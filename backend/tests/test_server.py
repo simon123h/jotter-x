@@ -377,3 +377,44 @@ def test_optimistic_body_locking(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_recurring_task_rolls_over_on_done(tmp_path: Path) -> None:
+    proj = tmp_path / "p1"
+    proj.mkdir()
+    (proj / "index.md").write_text("---\ntitle: P1\nbuckets: [todo, doing, done]\n---\n")
+    (proj / "habit.md").write_text(
+        "---\n"
+        "title: Weekly Review\n"
+        "status: doing\n"
+        "due_date: '2026-10-12'\n"
+        "planned_date: '2026-10-12'\n"
+        "repeat:\n"
+        "  every: 1\n"
+        "  unit: week\n"
+        "  from: due\n"
+        "---\n\n"
+        "- [x] Step 1\n- [x] Step 2\n",
+        encoding="utf-8",
+    )
+
+    VaultHandler.vault_dir = tmp_path
+    VaultHandler.static_dir = None
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), VaultHandler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        status, updated = _req(
+            f"{base}/api/projects/p1/tasks/habit", "PATCH", {"status": "done"}
+        )
+        assert status == 200 and isinstance(updated, dict)
+        assert updated["status"] == "doing"
+        assert "- [ ] Step 1" in updated["body"]
+        assert "- [ ] Step 2" in updated["body"]
+        assert updated["due_date"] > "2026-10-12"
+        assert updated["planned_date"] == updated["due_date"]
+    finally:
+        srv.shutdown()
+        srv.server_close()
