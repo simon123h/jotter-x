@@ -99,6 +99,7 @@ def test_http_crud_exclude_and_cross_project_move(tmp_path: Path) -> None:
         srv.server_close()
 
 
+
 def test_purge_old_done(tmp_path: Path) -> None:
     proj = tmp_path / "demo"
     proj.mkdir()
@@ -195,6 +196,7 @@ def test_static_serving_and_no_store(tmp_path: Path) -> None:
         srv.server_close()
 
 
+
 def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
     proj = tmp_path / "rich"
     proj.mkdir()
@@ -279,6 +281,7 @@ def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
         srv.server_close()
 
 
+
 def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     import pytest
 
@@ -350,6 +353,56 @@ def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
         assert t1_path not in _TASK_CACHE
         _req(f"{base}/api/projects/p1/tasks/t2", "DELETE")
         assert t2_path not in _TASK_CACHE
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+def test_optimistic_body_locking(tmp_path: Path) -> None:
+    from urllib.error import HTTPError
+
+    (tmp_path / "p1").mkdir()
+    VaultHandler.vault_dir = tmp_path
+    VaultHandler.static_dir = None
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), VaultHandler)
+    port = srv.server_address[1]
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        base = f"http://127.0.0.1:{port}"
+        _, created = _req(
+            f"{base}/api/projects/p1/tasks", "POST", {"title": "Note", "body": "initial"}
+        )
+        assert isinstance(created, dict) and created.get("body_hash")
+        tid = created["id"]
+        h0 = created["body_hash"]
+
+        # Matching hash succeeds and returns updated hash
+        status, updated = _req(
+            f"{base}/api/projects/p1/tasks/{tid}",
+            "PATCH",
+            {"body": "second", "expected_body_hash": h0},
+        )
+        assert status == 200 and isinstance(updated, dict)
+        h1 = updated["body_hash"]
+        assert h1 != h0
+
+        # Stale hash returns 409 and leaves disk untouched
+        try:
+            _req(
+                f"{base}/api/projects/p1/tasks/{tid}",
+                "PATCH",
+                {"body": "overwrite", "expected_body_hash": h0},
+            )
+            raise AssertionError("Expected 409 Conflict")
+        except HTTPError as err:
+            assert err.code == 409
+            payload = json.loads(err.read())
+            assert payload["current_body_hash"] == h1
+        assert "second" in (tmp_path / "p1" / f"{tid}.md").read_text(encoding="utf-8")
+
+        # Omitted hash preserves backward compatibility
+        status, _ = _req(f"{base}/api/projects/p1/tasks/{tid}", "PATCH", {"status": "done"})
+        assert status == 200
     finally:
         srv.shutdown()
         srv.server_close()

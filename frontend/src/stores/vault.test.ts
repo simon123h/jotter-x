@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetVaultStore, useVaultStore } from "./vault";
+import { ConflictError, resetVaultStore, useVaultStore } from "./vault";
 
 function mockFetch(responses: Array<{ status?: number; json: unknown }>) {
   const queue = [...responses];
@@ -158,5 +158,35 @@ describe("useVaultStore", () => {
     } finally {
       vi.stubGlobal("BroadcastChannel", orig);
     }
+  });
+
+  it("rolls back optimistic update and throws ConflictError on 409", async () => {
+    const proj = { id: "work", title: "Work", buckets: ["todo", "done"] };
+    const task = {
+      id: "t1",
+      project_id: "work",
+      title: "Task 1",
+      status: "todo",
+      position: 1000,
+      tags: [],
+      due_date: null,
+      planned_date: null,
+      priority: "none",
+      color: null,
+      body: "original",
+      body_hash: "abc",
+    };
+    globalThis.fetch = mockFetch([
+      { json: [proj] },
+      { json: [task] },
+      { status: 409, json: { error: "conflict", current_body_hash: "def" } },
+    ]);
+
+    const store = useVaultStore();
+    await store.loadProjects();
+    await expect(
+      store.updateTask("work", "t1", { body: "local edit", expected_body_hash: "abc" })
+    ).rejects.toBeInstanceOf(ConflictError);
+    expect(store.tasks[0].body).toBe("original");
   });
 });

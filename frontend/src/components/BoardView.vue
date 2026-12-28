@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useKeyboard } from "../composables/useKeyboard";
-import { useVaultStore, type Project, type Task } from "../stores/vault";
+import { ConflictError, useVaultStore, type Project, type Task } from "../stores/vault";
 import { t } from "../stores/i18n";
 import { dateIso } from "../utils/dates";
 import BulkActionBar from "./BulkActionBar.vue";
@@ -213,7 +213,7 @@ async function handleToggleSubtask(task: Task, lineIdx: number) {
   await store.updateTask(props.project.id, task.id, { body: lines.join("\n") });
 }
 
-async function handleSaveTask(updates: Partial<Task>) {
+async function handleSaveTask(updates: Partial<Task> & { expected_body_hash?: string }) {
   if (props.isCreatingTask) {
     const bucket = updates.status || props.project.buckets[0] || "todo";
     const maxPos = store.tasks.filter((t) => t.status === bucket).reduce((m, t) => Math.max(m, t.position), 0);
@@ -226,8 +226,17 @@ async function handleSaveTask(updates: Partial<Task>) {
   }
   if (!selectedTask.value) return;
   const taskId = selectedTask.value.id;
-  const updated = await store.updateTask(props.project.id, taskId, updates);
-  if (selectedTask.value?.id === taskId) selectedTask.value = updated;
+  try {
+    const updated = await store.updateTask(props.project.id, taskId, updates);
+    if (selectedTask.value?.id === taskId) selectedTask.value = updated;
+  } catch (err) {
+    if (err instanceof ConflictError) {
+      window.alert(t.value.conflictWarning);
+      await store.selectProject(props.project.id, true);
+    } else {
+      throw err;
+    }
+  }
 }
 
 async function handleDeleteTask() {
