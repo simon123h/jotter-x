@@ -21,11 +21,7 @@ import yaml
 from recurrence import roll_over
 
 IGNORED_FILES = {"index.md", "readme.md"}
-
-
 DEFAULT_BUCKETS = ["todo", "doing", "done"]
-
-
 RESERVED_NAMES = {
     "index",
     "readme",
@@ -36,8 +32,6 @@ RESERVED_NAMES = {
     *(f"com{i}" for i in range(1, 10)),
     *(f"lpt{i}" for i in range(1, 10)),
 }
-
-
 CHAR_REPLACEMENTS = str.maketrans(
     {
         "ä": "ae",
@@ -51,8 +45,6 @@ CHAR_REPLACEMENTS = str.maketrans(
         "đ": "d",
     }
 )
-
-
 KNOWN_TASK_KEYS = (
     "type",
     "id",
@@ -160,6 +152,14 @@ def _extract_buckets(meta: dict[str, Any]) -> list[str]:
     return list(DEFAULT_BUCKETS)
 
 
+def _project_buckets(proj_dir: Path) -> list[str]:
+    index_path = proj_dir / "index.md"
+    if not index_path.is_file():
+        return list(DEFAULT_BUCKETS)
+    meta, _ = parse_frontmatter(index_path.read_text(encoding="utf-8"))
+    return _extract_buckets(meta)
+
+
 def _merge_buckets(
     existing_raw: Any,
     requested: list[Any],
@@ -199,9 +199,13 @@ def list_projects(vault_dir: Path) -> list[dict[str, Any]]:
 
 
 _TASK_CACHE: dict[Path, tuple[int, dict[str, Any]]] = {}
-
-
 _CACHE_LOCK = threading.Lock()
+
+
+def _unlink_task(path: Path) -> None:
+    path.unlink()
+    with _CACHE_LOCK:
+        _TASK_CACHE.pop(path, None)
 
 
 def list_tasks(proj_dir: Path, project_id: str, skip_errors: bool = False) -> list[dict[str, Any]]:
@@ -334,9 +338,7 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
                     if datetime.fromisoformat(task["updated_at"]).timestamp() < cutoff:
                         md_file = proj_dir / f"{task['id']}.md"
                         tp0 = time.perf_counter()
-                        md_file.unlink()
-                        with _CACHE_LOCK:
-                            _TASK_CACHE.pop(md_file, None)
+                        _unlink_task(md_file)
                         purge_elapsed += time.perf_counter() - tp0
                         purged += 1
                         continue
@@ -460,16 +462,11 @@ def update_task(vault_dir: Path, pid: str, tid: str, updates: dict[str, Any]) ->
             current[key] = updates[key]
     target_proj = str(updates.get("project_id") or pid)
     if target_proj == pid and prev_status != "done" and current["status"] == "done":
-        proj_buckets = list(DEFAULT_BUCKETS)
-        proj_index = task_path.parent / "index.md"
-        if proj_index.is_file():
-            idx_meta, _ = parse_frontmatter(proj_index.read_text(encoding="utf-8"))
-            proj_buckets = _extract_buckets(idx_meta)
         roll_over(
             current,
             existing_meta,
             datetime.now().date(),
-            proj_buckets[0],
+            _project_buckets(task_path.parent)[0],
             previous_bucket=prev_status if prev_status != "archive" else None,
         )
     if target_proj != pid:
@@ -477,18 +474,12 @@ def update_task(vault_dir: Path, pid: str, tid: str, updates: dict[str, Any]) ->
         target_task_path = resolve_within(target_dir, f"{tid}.md")
         if not target_dir.is_dir():
             raise VaultNotFoundError("Target project not found")
-        target_buckets = list(DEFAULT_BUCKETS)
-        target_index = target_dir / "index.md"
-        if target_index.is_file():
-            idx_meta, _ = parse_frontmatter(target_index.read_text(encoding="utf-8"))
-            target_buckets = _extract_buckets(idx_meta)
+        target_buckets = _project_buckets(target_dir)
         if current["status"] not in target_buckets:
             current["status"] = target_buckets[0]
         current["project_id"] = target_proj
         write_task_file(target_task_path, current, existing_meta)
-        task_path.unlink()
-        with _CACHE_LOCK:
-            _TASK_CACHE.pop(task_path, None)
+        _unlink_task(task_path)
     else:
         write_task_file(task_path, current, existing_meta)
     current["body_hash"] = body_hash(current["body"])
@@ -499,6 +490,4 @@ def delete_task(vault_dir: Path, pid: str, tid: str) -> None:
     task_path = resolve_within(vault_dir, pid, f"{tid}.md")
     if not task_path.is_file():
         raise VaultNotFoundError("Task not found")
-    task_path.unlink()
-    with _CACHE_LOCK:
-        _TASK_CACHE.pop(task_path, None)
+    _unlink_task(task_path)
