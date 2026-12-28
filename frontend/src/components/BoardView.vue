@@ -79,7 +79,7 @@ const filteredTasks = computed(() => {
   const tokens = q.split(/\s+/);
   return store.tasks.filter((t) =>
     tokens.every((tok) => {
-      if (tok.startsWith("#")) return t.tags.some((tag) => tag.includes(tok.slice(1)));
+      if (tok.startsWith("#")) return t.tags.some((tag) => tag.toLowerCase() === tok.slice(1));
       if (tok === "!important") return t.priority === "high" || t.priority === "urgent";
       const pMap: Record<string, string> = {
         "!p0": "none",
