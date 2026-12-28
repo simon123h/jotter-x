@@ -282,7 +282,7 @@ def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
 def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     import pytest
 
-    from server import is_local_request_allowed, resolve_within
+    from server import _safe_loopback_origin, is_local_request_allowed, resolve_within
 
     proj = tmp_path / "work"
     proj.mkdir()
@@ -298,6 +298,13 @@ def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     assert is_local_request_allowed("127.0.0.1", "evil.example:8080", None) is False
     assert is_local_request_allowed("127.0.0.1", "127.0.0.1:8080", "https://evil.example") is False
     assert is_local_request_allowed("0.0.0.0", "myhost.local:8080", "https://any.example") is True
+    assert _safe_loopback_origin("http://localhost:5173") == "http://localhost:5173"
+    assert _safe_loopback_origin("http://127.0.0.1:8080/path") == "http://127.0.0.1:8080"
+    assert _safe_loopback_origin("http://[::1]:5173") == "http://[::1]:5173"
+    assert _safe_loopback_origin("http://localhost:5173\r\nX-Injected: 1") is None
+    assert _safe_loopback_origin("ftp://localhost:5173") is None
+    assert _safe_loopback_origin("http://localhost:badport") is None
+    assert _safe_loopback_origin("https://evil.example") is None
 
 
 def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
