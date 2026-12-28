@@ -2,7 +2,7 @@
 import { onMounted, ref, watch } from "vue";
 import { Archive, Check, Trash2 } from "@lucide/vue";
 import { t } from "../stores/i18n";
-import type { Task } from "../stores/vault";
+import type { RepeatRule, Task } from "../stores/vault";
 import { parseQuickAdd } from "../utils/quickAdd";
 
 const props = defineProps<{
@@ -38,6 +38,9 @@ const dueDate = ref(props.task?.due_date ?? props.defaults?.due_date ?? "");
 const plannedDate = ref(props.task?.planned_date ?? props.defaults?.planned_date ?? "");
 const tagsText = ref(props.task?.tags.join(", ") ?? props.defaults?.tags?.join(", ") ?? "");
 const body = ref(props.task?.body ?? "");
+const repeatUnit = ref<"" | RepeatRule["unit"]>(props.task?.repeat?.unit ?? "");
+const repeatEvery = ref(props.task?.repeat?.every ?? 1);
+const repeatFrom = ref<RepeatRule["from"]>(props.task?.repeat?.from ?? "completion");
 const newChecklistItem = ref("");
 const ignoredTokens = ref<Set<string>>(new Set());
 const detectedTokens = ref<string[]>([]);
@@ -65,6 +68,9 @@ watch(
     plannedDate.value = t?.planned_date ?? "";
     tagsText.value = t?.tags.join(", ") ?? "";
     body.value = t?.body ?? "";
+    repeatUnit.value = t?.repeat?.unit ?? "";
+    repeatEvery.value = t?.repeat?.every ?? 1;
+    repeatFrom.value = t?.repeat?.from ?? "completion";
     ignoredTokens.value = new Set();
     detectedTokens.value = [];
   }
@@ -113,11 +119,25 @@ function toggleCurrentLine(e: KeyboardEvent) {
   });
 }
 
+function buildRepeatRule(): RepeatRule | null {
+  if (!repeatUnit.value) return null;
+  const rule: RepeatRule = {
+    every: Math.max(1, Number(repeatEvery.value) || 1),
+    unit: repeatUnit.value,
+    from: repeatFrom.value,
+  };
+  if (repeatUnit.value === "week" && props.task?.repeat?.weekdays?.length) {
+    rule.weekdays = [...props.task.repeat.weekdays];
+  }
+  return rule;
+}
+
 function submit() {
   const manualTags = tagsText.value
     .split(",")
     .map((t) => t.trim().replace(/^#/, "").toLowerCase())
     .filter(Boolean);
+  const repeat = buildRepeatRule();
 
   if (!props.task) {
     const parsed = parseQuickAdd(title.value, props.buckets, ignoredTokens.value);
@@ -130,6 +150,7 @@ function submit() {
       due_date: dueDate.value || parsed.due_date || null,
       planned_date: plannedDate.value || parsed.planned_date || null,
       tags,
+      repeat,
       body: body.value,
     });
   } else {
@@ -141,6 +162,7 @@ function submit() {
       due_date: dueDate.value || null,
       planned_date: plannedDate.value || null,
       tags: manualTags,
+      repeat,
       body: body.value,
       ...(props.task.body_hash ? { expected_body_hash: props.task.body_hash } : {}),
     });
@@ -212,6 +234,30 @@ function submit() {
         <label>
           {{ t.planned }}
           <input v-model="plannedDate" type="date" />
+        </label>
+      </div>
+
+      <div class="fields">
+        <label>
+          {{ t.repeat }}
+          <select v-model="repeatUnit">
+            <option value="">{{ t.repeatNone }}</option>
+            <option value="day">{{ t.repeatDay }}</option>
+            <option value="week">{{ t.repeatWeek }}</option>
+            <option value="month">{{ t.repeatMonth }}</option>
+            <option value="year">{{ t.repeatYear }}</option>
+          </select>
+        </label>
+        <label v-if="repeatUnit">
+          &times;
+          <input v-model.number="repeatEvery" type="number" min="1" />
+        </label>
+        <label v-if="repeatUnit">
+          &nbsp;
+          <select v-model="repeatFrom">
+            <option value="completion">{{ t.repeatFromCompletion }}</option>
+            <option value="due">{{ t.repeatFromDue }}</option>
+          </select>
         </label>
       </div>
 

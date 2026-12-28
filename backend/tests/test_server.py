@@ -415,6 +415,14 @@ def test_recurring_task_rolls_over_on_done(tmp_path: Path) -> None:
         assert "- [ ] Step 2" in updated["body"]
         assert updated["due_date"] > "2026-10-12"
         assert updated["planned_date"] == updated["due_date"]
+        assert updated["repeat"] == {"every": 1, "unit": "week", "from": "due"}
+
+        # Clearing repeat removes it from task frontmatter
+        status, cleared = _req(
+            f"{base}/api/projects/p1/tasks/habit", "PATCH", {"repeat": None}
+        )
+        assert status == 200 and isinstance(cleared, dict)
+        assert cleared["repeat"] is None
     finally:
         srv.shutdown()
         srv.server_close()
