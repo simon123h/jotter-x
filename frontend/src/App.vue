@@ -16,7 +16,7 @@ const filterText = ref(new URLSearchParams(window.location.search).get("q") ?? "
 const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
-const sidebarOpen = ref(true);
+const sidebarOpen = ref(window.innerWidth > 640);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const boardViewRef = ref<InstanceType<typeof BoardView> | null>(null);
 const projectPrompt = ref<{
@@ -70,6 +70,7 @@ watch(route.projectId, (id) => {
 
 function openProject(projectId: string) {
   showSettings.value = false;
+  if (window.innerWidth <= 640) sidebarOpen.value = false;
   route.push(projectId);
 }
 
@@ -97,6 +98,7 @@ async function handleProjectPrompt(value: string) {
     />
 
     <div class="main-body">
+      <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
       <ProjectSidebar
         v-if="sidebarOpen"
         :projects="store.projects"
@@ -162,6 +164,18 @@ async function handleProjectPrompt(value: string) {
   display: flex;
   flex: 1;
   overflow: hidden;
+}
+.sidebar-backdrop {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(0, 0, 0, 0.35);
+  }
 }
 .board-area {
   flex: 1;
