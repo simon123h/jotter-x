@@ -218,11 +218,41 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   flex-wrap: wrap;
 }
 .topbar-actions,
-.filter-pills {
+.filter-pills,
+.view-pills {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   flex-shrink: 0;
+}
+.view-pills {
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.view-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: transparent;
+  color: var(--theme-text-muted);
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.view-pill:hover {
+  color: var(--theme-text-main);
+  background: var(--theme-bg-column);
+}
+.view-pill.active {
+  background: var(--theme-primary);
+  border-color: var(--theme-primary);
+  color: #fff;
+}
+.view-pill.icon-pill {
+  padding: 0.3rem 0.45rem;
 }
 .menu-btn {
   background: transparent;
@@ -349,7 +379,7 @@ defineExpose({ focusSearch: () => searchInputRef.value?.focus() });
   .search-box input {
     width: 100%;
   }
-  .topbar-right {
+  .filter-pills {
     flex-wrap: wrap;
   }
 }
