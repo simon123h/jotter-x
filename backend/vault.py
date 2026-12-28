@@ -343,4 +343,3 @@ def purge_old_done(vault_dir: Path, days: int) -> tuple[int, int, float, float]:
             loaded += 1
     load_elapsed = max(0.0, time.perf_counter() - t0 - purge_elapsed)
     return loaded, purged, load_elapsed, purge_elapsed
-

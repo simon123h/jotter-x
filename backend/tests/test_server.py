@@ -99,7 +99,6 @@ def test_http_crud_exclude_and_cross_project_move(tmp_path: Path) -> None:
         srv.server_close()
 
 
-
 def test_purge_old_done(tmp_path: Path) -> None:
     proj = tmp_path / "demo"
     proj.mkdir()
@@ -196,7 +195,6 @@ def test_static_serving_and_no_store(tmp_path: Path) -> None:
         srv.server_close()
 
 
-
 def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
     proj = tmp_path / "rich"
     proj.mkdir()
@@ -281,7 +279,6 @@ def test_patch_project_preserves_index_metadata(tmp_path: Path) -> None:
         srv.server_close()
 
 
-
 def test_resolve_within_and_local_guard(tmp_path: Path) -> None:
     import pytest
 
@@ -356,6 +353,7 @@ def test_atomic_write_concurrent_and_cache_eviction(tmp_path: Path) -> None:
     finally:
         srv.shutdown()
         srv.server_close()
+
 
 def test_optimistic_body_locking(tmp_path: Path) -> None:
     from urllib.error import HTTPError
@@ -435,9 +433,7 @@ def test_recurring_task_rolls_over_on_done(tmp_path: Path) -> None:
     th.start()
     try:
         base = f"http://127.0.0.1:{port}"
-        status, updated = _req(
-            f"{base}/api/projects/p1/tasks/habit", "PATCH", {"status": "done"}
-        )
+        status, updated = _req(f"{base}/api/projects/p1/tasks/habit", "PATCH", {"status": "done"})
         assert status == 200 and isinstance(updated, dict)
         assert updated["status"] == "doing"
         assert "- [ ] Step 1" in updated["body"]
@@ -447,9 +443,7 @@ def test_recurring_task_rolls_over_on_done(tmp_path: Path) -> None:
         assert updated["repeat"] == {"every": 1, "unit": "week", "from": "due"}
 
         # Clearing repeat removes it from task frontmatter
-        status, cleared = _req(
-            f"{base}/api/projects/p1/tasks/habit", "PATCH", {"repeat": None}
-        )
+        status, cleared = _req(f"{base}/api/projects/p1/tasks/habit", "PATCH", {"repeat": None})
         assert status == 200 and isinstance(cleared, dict)
         assert cleared["repeat"] is None
     finally:

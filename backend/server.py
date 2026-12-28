@@ -146,7 +146,9 @@ class VaultHandler(BaseHTTPRequestHandler):
             case ["api", "projects"]:
                 self._send_json(HTTPStatus.OK, list_projects(self.vault_dir))
             case ["api", "projects", pid, "tasks"]:
-                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                if (
+                    proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")
+                ) is None:
                     return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
@@ -208,7 +210,9 @@ class VaultHandler(BaseHTTPRequestHandler):
                     HTTPStatus.CREATED, {"id": project_id, "title": title, "buckets": buckets}
                 )
             case ["api", "projects", pid, "tasks"]:
-                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                if (
+                    proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")
+                ) is None:
                     return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
@@ -227,7 +231,9 @@ class VaultHandler(BaseHTTPRequestHandler):
                     "planned_date": payload.get("planned_date"),
                     "priority": payload.get("priority") or "none",
                     "color": payload.get("color"),
-                    "repeat": payload.get("repeat") if isinstance(payload.get("repeat"), dict) else None,
+                    "repeat": payload.get("repeat")
+                    if isinstance(payload.get("repeat"), dict)
+                    else None,
                     "body": payload.get("body") or "",
                 }
                 task["body_hash"] = body_hash(task["body"])
@@ -241,7 +247,9 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         match self._parts():
             case ["api", "projects", pid]:
-                if (proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")) is None:
+                if (
+                    proj_dir := self._resolve_or_400(self.vault_dir, pid, msg="Invalid project id")
+                ) is None:
                     return
                 if not proj_dir.is_dir():
                     return self._not_found("Project not found")
@@ -278,7 +286,11 @@ class VaultHandler(BaseHTTPRequestHandler):
                 atomic_write(index_path, dump_frontmatter(meta, body))
                 self._send_json(HTTPStatus.OK, {"id": pid, "buckets": _extract_buckets(meta)})
             case ["api", "projects", pid, "tasks", tid]:
-                if (task_path := self._resolve_or_400(self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id")) is None:
+                if (
+                    task_path := self._resolve_or_400(
+                        self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id"
+                    )
+                ) is None:
                     return
                 if not task_path.is_file():
                     return self._not_found("Task not found")
@@ -287,7 +299,11 @@ class VaultHandler(BaseHTTPRequestHandler):
                 current = read_task_file(task_path, pid, parsed)
                 updates = self._read_json()
                 expected_hash = updates.get("expected_body_hash")
-                if isinstance(expected_hash, str) and expected_hash and expected_hash != current["body_hash"]:
+                if (
+                    isinstance(expected_hash, str)
+                    and expected_hash
+                    and expected_hash != current["body_hash"]
+                ):
                     return self._send_json(
                         HTTPStatus.CONFLICT,
                         {"error": "conflict", "current_body_hash": current["body_hash"]},
@@ -322,9 +338,17 @@ class VaultHandler(BaseHTTPRequestHandler):
                         previous_bucket=prev_status if prev_status != "archive" else None,
                     )
                 if target_proj != pid:
-                    if (target_dir := self._resolve_or_400(self.vault_dir, target_proj, msg="Invalid target project id")) is None:
+                    if (
+                        target_dir := self._resolve_or_400(
+                            self.vault_dir, target_proj, msg="Invalid target project id"
+                        )
+                    ) is None:
                         return
-                    if (target_task_path := self._resolve_or_400(target_dir, f"{tid}.md", msg="Invalid target project id")) is None:
+                    if (
+                        target_task_path := self._resolve_or_400(
+                            target_dir, f"{tid}.md", msg="Invalid target project id"
+                        )
+                    ) is None:
                         return
                     if not target_dir.is_dir():
                         return self._not_found("Target project not found")
@@ -352,7 +376,11 @@ class VaultHandler(BaseHTTPRequestHandler):
             return
         match self._parts():
             case ["api", "projects", pid, "tasks", tid]:
-                if (task_path := self._resolve_or_400(self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id")) is None:
+                if (
+                    task_path := self._resolve_or_400(
+                        self.vault_dir, pid, f"{tid}.md", msg="Invalid project or task id"
+                    )
+                ) is None:
                     return
                 if not task_path.is_file():
                     return self._not_found("Task not found")
@@ -430,9 +458,6 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nShutting down...")
         server.server_close()
-
-
-
 
 
 if __name__ == "__main__":

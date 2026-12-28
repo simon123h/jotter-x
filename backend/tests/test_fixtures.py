@@ -14,7 +14,9 @@ from recurrence import roll_over
 from server import read_task_file
 
 TASK_FIXTURES = sorted((ROOT / "tests" / "fixtures" / "tasks").glob("*.md"))
-REPEAT_CASES = json.loads((ROOT / "tests" / "fixtures" / "repeat" / "roll.json").read_text(encoding="utf-8"))["cases"]
+REPEAT_CASES = json.loads(
+    (ROOT / "tests" / "fixtures" / "repeat" / "roll.json").read_text(encoding="utf-8")
+)["cases"]
 
 
 @pytest.mark.parametrize("md_path", TASK_FIXTURES, ids=lambda p: p.name)
