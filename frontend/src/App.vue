@@ -23,7 +23,7 @@ const includeArchive = ref(false);
 const isCreatingTask = ref(false);
 const showSettings = ref(false);
 const showShortcuts = ref(false);
-const sidebarOpen = ref(true);
+const sidebarOpen = ref(window.innerWidth > 640);
 const viewModal = ref<{ mode: "create" | "edit"; view?: ViewDef } | null>(null);
 const topBarRef = ref<InstanceType<typeof TopBar> | null>(null);
 const viewRendererRef = ref<InstanceType<typeof ViewRenderer> | null>(null);
@@ -178,6 +178,7 @@ watch(
 
 function openProject(projectId: string) {
   showSettings.value = false;
+  if (window.innerWidth <= 640) sidebarOpen.value = false;
   router.push({ name: "project", params: { projectId }, query: route.query });
 }
 
@@ -218,6 +219,7 @@ async function handleProjectPrompt(value: string) {
     />
 
     <div class="main-body">
+      <div v-if="sidebarOpen" class="sidebar-backdrop" @click="sidebarOpen = false" />
       <ProjectSidebar
         v-if="sidebarOpen"
         :projects="store.projects"
@@ -293,6 +295,18 @@ async function handleProjectPrompt(value: string) {
   display: flex;
   flex: 1;
   overflow: hidden;
+}
+.sidebar-backdrop {
+  display: none;
+}
+@media (max-width: 640px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(0, 0, 0, 0.35);
+  }
 }
 .board-area {
   flex: 1;
