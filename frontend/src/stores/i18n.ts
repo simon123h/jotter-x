@@ -90,8 +90,6 @@ const MESSAGES = {
     clearSelection: "Clear selection (Esc)",
     confirmDeletePrefix: "Delete",
     confirmDeleteSuffix: "? This cannot be undone.",
-    confirmRecurringSuffix:
-      ". my-tasks does not advance recurring tasks—marking done will stop it from repeating. Continue?",
     noMatchingTasks: "No matching tasks",
     resetFilter: "Reset filter",
     saveAsCustomView: "Save current filter as custom view",
@@ -195,8 +193,6 @@ const MESSAGES = {
     clearSelection: "Auswahl aufheben (Esc)",
     confirmDeletePrefix: "Löschen:",
     confirmDeleteSuffix: "? Dies kann nicht rückgängig gemacht werden.",
-    confirmRecurringSuffix:
-      ". my-tasks setzt wiederkehrende Aufgaben nicht fort – als erledigt markieren beendet die Wiederholung. Fortfahren?",
     noMatchingTasks: "Keine passenden Aufgaben",
     resetFilter: "Filter zurücksetzen",
     saveAsCustomView: "Aktuellen Filter als Ansicht speichern",
