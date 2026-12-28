@@ -107,4 +107,56 @@ describe("useVaultStore", () => {
       "todo",
     ]);
   });
+
+  it("broadcasts mutations across tabs via BroadcastChannel", async () => {
+    const postMessage = vi.fn();
+    const close = vi.fn();
+    const instances: Array<{ onmessage: ((e: MessageEvent) => void) | null }> = [];
+    const orig = globalThis.BroadcastChannel;
+    class MockBroadcastChannel {
+      onmessage: ((e: MessageEvent) => void) | null = null;
+      postMessage = postMessage;
+      close = close;
+      constructor() {
+        instances.push(this);
+      }
+    }
+    vi.stubGlobal("BroadcastChannel", MockBroadcastChannel);
+    try {
+      resetVaultStore();
+      const proj = { id: "work", title: "Work", buckets: ["todo", "done"] };
+      const task = {
+        id: "t1",
+        project_id: "work",
+        title: "Task 1",
+        status: "todo",
+        position: 1000,
+        tags: [],
+        due_date: null,
+        planned_date: null,
+        priority: "none",
+        color: null,
+        body: "",
+      };
+      globalThis.fetch = mockFetch([
+        { json: [proj] },
+        { json: [task] },
+        { json: { ...task, id: "t2" } },
+        { json: [task, { ...task, id: "t2" }] },
+      ]);
+
+      const store = useVaultStore();
+      await store.loadProjects();
+      await store.createTask("work", { title: "Task 2" });
+      expect(postMessage).toHaveBeenCalledWith({ type: "tasks", projectId: "work" });
+
+      instances[0].onmessage?.({ data: { type: "tasks", projectId: "work" } } as MessageEvent);
+      await vi.waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(4));
+
+      resetVaultStore();
+      expect(close).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.stubGlobal("BroadcastChannel", orig);
+    }
+  });
 });
