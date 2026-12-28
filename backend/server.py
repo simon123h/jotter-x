@@ -124,9 +124,7 @@ def is_local_request_allowed(
         return True
     if host_header and _host_without_port(host_header) not in _LOOPBACK_HOSTS:
         return False
-    if origin_header and _safe_loopback_origin(origin_header) is None:
-        return False
-    return True
+    return not (origin_header and _safe_loopback_origin(origin_header) is None)
 
 
 def resolve_within(base: Path, *parts: str) -> Path:
