@@ -97,6 +97,22 @@ def _host_without_port(raw_host: str) -> str:
     return host.split(":", 1)[0]
 
 
+def _safe_loopback_origin(origin: str | None) -> str | None:
+    """Return a sanitized loopback Origin string, or None if invalid/non-loopback."""
+    if not origin or "\r" in origin or "\n" in origin:
+        return None
+    parsed = urlparse(origin)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in {"http", "https"} or host not in _LOOPBACK_HOSTS:
+        return None
+    try:
+        port = f":{parsed.port}" if parsed.port is not None else ""
+    except ValueError:
+        return None
+    bracketed = f"[{host}]" if ":" in host else host
+    return f"{parsed.scheme}://{bracketed}{port}"
+
+
 def is_local_request_allowed(
     bind_host: str, host_header: str | None, origin_header: str | None
 ) -> bool:
@@ -104,11 +120,8 @@ def is_local_request_allowed(
         return True
     if host_header and _host_without_port(host_header) not in _LOOPBACK_HOSTS:
         return False
-    if origin_header:
-        parsed = urlparse(origin_header)
-        origin_host = (parsed.hostname or "").lower()
-        if origin_host not in _LOOPBACK_HOSTS:
-            return False
+    if origin_header and _safe_loopback_origin(origin_header) is None:
+        return False
     return True
 
 
@@ -346,9 +359,9 @@ class VaultHandler(BaseHTTPRequestHandler):
 
     def _send_json(self, status: int, payload: Any) -> None:
         self.send_response(status)
-        origin = self.headers.get("Origin")
-        if origin and (urlparse(origin).hostname or "").lower() in _LOOPBACK_HOSTS:
-            self.send_header("Access-Control-Allow-Origin", origin)
+        safe_origin = _safe_loopback_origin(self.headers.get("Origin"))
+        if safe_origin:
+            self.send_header("Access-Control-Allow-Origin", safe_origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
