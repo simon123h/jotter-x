@@ -39,6 +39,23 @@ function createVaultStore() {
   let viewLoadSeq = 0;
   const taskReqSeq = new Map<string, number>();
 
+  const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("my-tasks-sync") : null;
+  if (channel) {
+    channel.onmessage = (event: MessageEvent<{ type: "tasks" | "projects"; projectId?: string }>) => {
+      const msg = event.data;
+      if (!msg) return;
+      if (msg.type === "projects") {
+        void loadProjects(activeProjectId.value ?? undefined);
+      } else if (msg.type === "tasks" && activeProjectId.value && (!msg.projectId || msg.projectId === activeProjectId.value)) {
+        void loadAllTasks();
+      }
+    };
+  }
+
+  function notifyChanged(type: "tasks" | "projects", projectId?: string) {
+    channel?.postMessage({ type, projectId });
+  }
+
   async function trackMutation<T>(fn: () => Promise<T>): Promise<T> {
     pendingMutations++;
     mutationGen++;
@@ -74,6 +91,7 @@ function createVaultStore() {
     const created: Project = await res.json();
     projects.value.push(created);
     await selectProject(created.id);
+    notifyChanged("projects", created.id);
     return created;
   }
 
@@ -90,6 +108,7 @@ function createVaultStore() {
       });
       const created: Task = await res.json();
       allTasks.value.push(created);
+      notifyChanged("tasks", projectId);
       return created;
     });
   }
@@ -114,6 +133,7 @@ function createVaultStore() {
       const freshAllIdx = allTasks.value.findIndex((t) => t.id === taskId && t.project_id === projectId);
       if (freshAllIdx !== -1) allTasks.value[freshAllIdx] = updated;
       allTasks.value.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
+      notifyChanged("tasks", projectId);
       return updated;
     });
   }
@@ -126,6 +146,7 @@ function createVaultStore() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ title }),
     });
+    notifyChanged("projects", projectId);
   }
 
   async function reorderProjects(orderedIds: string[]) {
@@ -140,6 +161,7 @@ function createVaultStore() {
         })
       )
     );
+    notifyChanged("projects");
   }
 
   async function reorderBuckets(projectId: string, buckets: string[]) {
@@ -150,6 +172,7 @@ function createVaultStore() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ buckets }),
     });
+    notifyChanged("projects", projectId);
   }
 
   async function addBucket(projectId: string, name: string) {
@@ -172,6 +195,7 @@ function createVaultStore() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ buckets: next, rename_bucket: { from, to } }),
     });
+    notifyChanged("projects", projectId);
   }
 
   async function removeBucket(projectId: string, name: string) {
@@ -188,6 +212,7 @@ function createVaultStore() {
       })
     );
     allTasks.value = allTasks.value.filter((t) => !(t.id === taskId && t.project_id === projectId));
+    notifyChanged("tasks", projectId);
   }
 
   async function loadAllTasks(query?: {
@@ -243,6 +268,7 @@ function createVaultStore() {
     createTask,
     updateTask,
     deleteTask,
+    dispose: () => channel?.close(),
   });
 }
 
@@ -253,5 +279,6 @@ export function useVaultStore() {
 }
 
 export function resetVaultStore() {
+  vaultStore.dispose();
   vaultStore = createVaultStore();
 }
