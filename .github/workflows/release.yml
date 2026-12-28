@@ -23,7 +23,7 @@ jobs:
       - name: Package release zips
         run: |
           mkdir -p release/my-tasks
-          cp backend/server.py backend/recurrence.py release/my-tasks/
+          cp backend/server.py backend/vault.py backend/recurrence.py release/my-tasks/
           cp -r frontend/dist release/my-tasks/static
           (cd release && zip -r "../my-tasks-${{ github.ref_name }}-slim.zip" my-tasks)
           pip install --no-binary :all: --no-build-isolation --target release/my-tasks "pyyaml>=6.0.5"

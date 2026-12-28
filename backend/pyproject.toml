@@ -8,7 +8,7 @@ dependencies = ["pyyaml>=6.0.5"]
 dev = ["pytest>=9.2.0", "pytest-cov>=7.1.0"]
 
 [tool.setuptools]
-py-modules = ["server", "recurrence"]
+py-modules = ["server", "vault", "recurrence"]
 
 [tool.ruff]
 line-length = 100
