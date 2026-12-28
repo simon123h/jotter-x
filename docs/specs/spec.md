@@ -64,6 +64,7 @@ Provide a minimal, zero-database Kanban web application for managing a Jotter-co
 | Method   | Path                                         | Description                                   |
 | :------- | :------------------------------------------- | :-------------------------------------------- |
 | `GET`    | `/api/projects`                              | List all projects (`id`, `title`, `buckets`)  |
+| `GET`    | `/api/tasks`                                 | List/query all tasks via View DSL (`filter`, `sort`, `limit`, `active_project`, `exclude`) |
 | `GET`    | `/api/projects/{project_id}/tasks`           | List all tasks in a project                   |
 | `POST`   | `/api/projects/{project_id}/tasks`           | Create a new task                             |
 | `PATCH`  | `/api/projects/{project_id}/tasks/{task_id}` | Update task fields, status, position, or body |

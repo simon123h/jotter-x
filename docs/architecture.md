@@ -1,10 +1,10 @@
-# Architecture (`my-tasks`)
+# Architecture (`jotter-x`)
 
 This document follows the **arc42** template.
 
 ## 1. Introduction and Goals
 
-`my-tasks` is a minimal, local-first Kanban web UI for managing a Jotter-compatible Markdown vault.
+`jotter-x` is an experimental fork of `my-tasks` exploring a server-side View DSL over a Jotter-compatible Markdown vault.
 
 - **Quality Goals:**
   - **Simplicity:** Minimal dependency footprint and small, auditable codebase.
@@ -34,9 +34,14 @@ flowchart LR
 
 ## 5. Building Block View
 
-- `backend/server.py`: HTTP request handler (`VaultHandler`), YAML frontmatter parser/writer, and slug generator.
+- `backend/server.py`: HTTP request handler (`VaultHandler`) and static file server.
+- `backend/vault.py`: YAML frontmatter parser/writer, caching, atomic writes, slug generator, and vault CRUD.
+- `backend/recurrence.py`: In-place recurring task rollover logic.
+- `backend/view_dsl.py`: Server-side DSL filter, sort, and limit evaluator.
 - `frontend/src/stores/vault.ts`: Plain Vue `ref()`/`reactive()` store managing projects, tasks, and API calls.
-- `frontend/src/App.vue`: Sidebar + Kanban board layout.
+- `frontend/src/stores/views.ts`: Plain Vue `ref()`/`reactive()` store for built-in and custom views (`localStorage`).
+- `frontend/src/components/ViewRenderer.vue`: Generic `columns` / `list` renderer for DSL views.
+- `frontend/src/App.vue`: Sidebar + `ViewRenderer` layout.
 - `frontend/src/router.ts`: Minimal History API helper for `/projects/:projectId`.
 
 ## 6. Runtime View
